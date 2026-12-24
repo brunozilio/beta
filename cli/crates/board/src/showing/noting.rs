@@ -7,6 +7,7 @@ const ABOUT: &str = "about";
 const QUIET: &str = "quiet";
 const ISSUE: &str = "issue";
 const FINISHED: &str = "Finished";
+const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
 const BEFORE: [(&str, &str); 3] = [
     (QUIET, "Saved to {}'s memory: {}"),
     (QUIET, "Older tool outputs were hidden to save room{}"),
@@ -38,7 +39,7 @@ const LOOKS: [(&str, &[&str]); 12] = [
             "Working in a folder of its own, with no repository",
         ],
     ),
-    ("retry", &["{}. Trying again in {}s ({} of {})."]),
+    ("retry", &[RETRY]),
     ("done", &[FINISHED]),
     (
         ISSUE,
@@ -82,6 +83,8 @@ const LOOKS: [(&str, &[&str]); 12] = [
     ),
 ];
 
+pub(crate) const RETRY: &str = "{}. Trying again in {}s ({} of {}).";
+
 fn look(words: &str) -> Option<&'static str> {
     let fits = |template: &&str| words::fits(template, words).is_some();
     let before = BEFORE.iter().find(|(_, template)| fits(template));
@@ -99,6 +102,9 @@ pub(crate) fn marked(about: &str, words: &str) -> Value {
 }
 
 pub(super) fn looked(item: &mut Value) {
+    if text(item, "kind") == "console" && text(item, "text").trim() == INTERRUPTED {
+        set(item, ABOUT, string("interrupted"));
+    }
     if text(item, "kind") != "note" {
         return;
     }

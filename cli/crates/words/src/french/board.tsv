@@ -366,7 +366,7 @@ Queued	En attente
 Images	Images
 Send now	Envoyer maintenant
 Send now: {}	Envoyer maintenant : {}
-Edit queued message: {}	Modifier le message en attente : {}
+Interrupted	Interrompu
 Remove queued message: {}	Retirer le message en attente : {}
 {} image attached	{} image jointe
 {} images attached	{} images jointes
@@ -436,6 +436,7 @@ Next step	Étape suivante
 Next cluster	Groupe suivant
 Reply to {}	Répondre à {}
 Open {} larger	Ouvrir {} en grand
+Back to all options	Retour à toutes les options
 Other changes	Autres changements
 Preview	Aperçu
 Undo	Annuler
@@ -853,6 +854,7 @@ removed a queued message	a supprimé un message en attente
 read the inbox	a lu la boîte de réception
 snoozed something in the inbox	a mis en veille un élément reçu
 created a task	a créé une tâche
+proposed a task	a proposé une tâche
 changed the task	a modifié la tâche
 moved the task	a déplacé la tâche
 started the task	a démarré la tâche
@@ -1089,6 +1091,9 @@ answered a finding	a répondu à un constat
 I found {} point in the changes	J’ai trouvé {} point dans les changements
 I found {} points in the changes	J’ai trouvé {} points dans les changements
 I found nothing to fix	Je n’ai rien trouvé à corriger
+Serious	Grave
+Minor	Mineur
+Stopped after {} rounds	Arrêté après {} tours
 I read only part of the changes	Je n’ai lu qu’une partie des changements
 Ask for another idea	Demander une autre idée
 Screen	Écran
@@ -1124,6 +1129,35 @@ Who used it	Qui l'a utilisé
 Usage limit	Limite d'utilisation
 per month	par mois
 Nobody	Personne
+Dashboard	Tableau de bord
+Now	Maintenant
+Results	Résultats
+Shipped today	Livré aujourd'hui
+Shipped|many	Livrées
+Cycle time	Temps de cycle
+Back to Build	Retours en Construction
+Cost per delivery	Coût par livraison
+In progress	En cours
+Median {}	Médiane {}
+Failed in {}	Échec en {}
+Same as before	Comme avant
+{1} point	{1} point
+{1} points	{1} points
+{1} than the day before	{1} par rapport à la veille
+{1} than the {0} days before	{1} par rapport aux {0} jours précédents
+{} failed|one	{} en échec
+{} failed|many	{} en échec
+{} idle	{} à l'arrêt
+{} idle|many	{} à l'arrêt
+{} queued	{} dans la file
+{} queued|many	{} dans la file
+{} waiting	{} en attente
+{} waiting|many	{} en attente
+{} working	{} en cours
+{} working|many	{} en cours
+{} yesterday	{} hier
+{} call with no known price	{} appel sans prix connu
+{} calls with no known price	{} appels sans prix connu
 Waiting for the queue	Attend la file
 #{} in the queue	N° {} dans la file
 Queue paused by the update	File en pause pour la mise à jour

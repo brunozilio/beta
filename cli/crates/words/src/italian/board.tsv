@@ -366,7 +366,7 @@ Queued	In coda
 Images	Immagini
 Send now	Invia ora
 Send now: {}	Invia ora: {}
-Edit queued message: {}	Modifica il messaggio in coda: {}
+Interrupted	Interrotto
 Remove queued message: {}	Rimuovi il messaggio in coda: {}
 {} image attached	{} immagine allegata
 {} images attached	{} immagini allegate
@@ -436,6 +436,7 @@ Next step	Prossimo passo
 Next cluster	Gruppo successivo
 Reply to {}	Rispondi a {}
 Open {} larger	Apri {} più grande
+Back to all options	Torna a tutte le opzioni
 Other changes	Altre modifiche
 Preview	Anteprima
 Undo	Annulla
@@ -853,6 +854,7 @@ removed a queued message	ha rimosso un messaggio in coda
 read the inbox	ha letto la posta in arrivo
 snoozed something in the inbox	ha rimandato un elemento in arrivo
 created a task	ha creato un'attività
+proposed a task	ha proposto un'attività
 changed the task	ha modificato l'attività
 moved the task	ha spostato l'attività
 started the task	ha avviato l'attività
@@ -1089,6 +1091,9 @@ answered a finding	ha risposto a un rilievo
 I found {} point in the changes	Ho trovato {} punto nelle modifiche
 I found {} points in the changes	Ho trovato {} punti nelle modifiche
 I found nothing to fix	Non ho trovato nulla da correggere
+Serious	Grave
+Minor	Minore
+Stopped after {} rounds	Fermato dopo {} giri
 I read only part of the changes	Ho letto solo parte delle modifiche
 Ask for another idea	Chiedi un'altra idea
 Screen	Schermata
@@ -1124,6 +1129,35 @@ Who used it	Chi l'ha usato
 Usage limit	Limite di utilizzo
 per month	al mese
 Nobody	Nessuno
+Dashboard	Dashboard
+Now	Adesso
+Results	Risultati
+Shipped today	Rilasciato oggi
+Shipped|many	Rilasciate
+Cycle time	Tempo di ciclo
+Back to Build	Tornate in Sviluppo
+Cost per delivery	Costo per rilascio
+In progress	In lavorazione
+Median {}	Mediana {}
+Failed in {}	Fallita in {}
+Same as before	Come prima
+{1} point	{1} punto
+{1} points	{1} punti
+{1} than the day before	{1} rispetto al giorno prima
+{1} than the {0} days before	{1} rispetto ai {0} giorni prima
+{} failed|one	{} fallita
+{} failed|many	{} fallite
+{} idle	{} ferma
+{} idle|many	{} ferme
+{} queued	{} in coda
+{} queued|many	{} in coda
+{} waiting	{} in attesa
+{} waiting|many	{} in attesa
+{} working	{} in corso
+{} working|many	{} in corso
+{} yesterday	{} ieri
+{} call with no known price	{} chiamata senza prezzo noto
+{} calls with no known price	{} chiamate senza prezzo noto
 Waiting for the queue	Attende la coda
 #{} in the queue	N. {} in coda
 Queue paused by the update	Coda in pausa per l'aggiornamento

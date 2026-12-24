@@ -75,13 +75,9 @@ impl Door {
                 "too many people are connecting at once; try again in a minute".to_string(),
             );
         }
-        let until = match found.mark {
-            Some(_) => now() + LASTS,
-            None => found.until,
-        };
         let code = token()?;
         let promise = Promise {
-            entry: Entry::ending(found.principal, found.mark, until),
+            entry: Entry::ending(found.principal, found.mark, now() + LASTS),
             link,
             redirect,
             challenge,

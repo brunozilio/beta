@@ -12,6 +12,7 @@ pub struct Filter {
     pub since: Option<i64>,
     pub until: Option<i64>,
     pub edges: Vec<i64>,
+    pub tasks: bool,
 }
 
 fn plain(query: &str, name: &str) -> Result<String, String> {
@@ -30,6 +31,7 @@ impl Filter {
             since: timed(query, "since")?,
             until: timed(query, "until")?,
             edges: listed(query, "edges", EDGES)?,
+            tasks: asked(query, "tasks").as_deref() == Some("1"),
         })
     }
 

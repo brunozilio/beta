@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
-import { element, fakeDom, press } from "./fakedom.js";
+import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
 const body = fakeDom();
 const app = element("div");
@@ -11,6 +11,7 @@ const pressed = new Set();
 const asked = [];
 const posted = [];
 const marks = { id: "ana", read: {}, snoozed: {} };
+const DRAWING = { screen: "{{List}}{{Filter}}", decisions: ["List", "Filter"].map((name) => ({ name, options: [{ name: "One", html: "<b>" }, { name: "Two", html: "<i>" }] })) };
 let frames = [];
 
 Object.assign(Object.getPrototypeOf(element()), { value: "", setSelectionRange() {}, blur() {}, insertBefore(child) { this.append(child); }, animate: () => ({ finished: Promise.resolve() }) });
@@ -43,6 +44,7 @@ globalThis.fetch = async (address, options = {}) => {
     posted.push(path);
     return { ok: true, status: 200, json: async () => ({ id: path.split("/")[3] }) };
   }
+  if (path.endsWith("/drawing")) return { ok: true, status: 200, json: async () => DRAWING };
   if (!path.startsWith("/api/inbox")) return { ok: false, status: 503, json: async () => ({}) };
   const sent = JSON.parse(options.body || "null");
   if (sent) asked.push([path, sent]);
@@ -56,6 +58,8 @@ registerHooks({
 });
 
 const { open, render, state } = await import("../page/app.js");
+const { openCommand } = await import("../page/command.js");
+const { openBox } = await import("../page/lightbox.js");
 const { fetchMarks } = await import("../page/marks.js");
 
 const settled = async () => {
@@ -156,6 +160,115 @@ test("New task, c and n open the Board with the focus in its field when nothing 
   press(window, "c");
   assert.equal(state.view.name, "inbox");
   assert.equal(globalThis.document.activeElement, field());
+});
+
+test("a box open over the page closes when another screen takes its place", async () => {
+  await inbox([task("a", 1)]);
+  openBox({ label: "Pictures" }).show();
+  await repaint();
+  assert.ok(body.querySelector(".rv-box"));
+  open({ name: "board" });
+  assert.equal(body.querySelector(".rv-box"), null);
+});
+
+test("what is typed in the command search, or over any other box, never reaches the box under it", async () => {
+  await inbox([task("a", 1)]);
+  const heard = [];
+  const box = openBox({ label: "Pictures", move: () => heard.push("move"), lettered: (key) => heard.push(key) });
+  box.show();
+  const keyed = (target, key) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key, stopPropagation: () => heard.push(`stopped ${key}`) });
+    Object.defineProperty(event, "target", { value: target });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  openCommand();
+  const input = body.querySelector(".command-input");
+  const above = element("div");
+  const button = element("button");
+  above.setAttribute("aria-modal", "true");
+  above.append(button);
+  body.append(above);
+  for (const target of [input, button]) for (const key of ["a", "j", "Enter", "ArrowLeft", "Tab", "Escape"]) assert.equal(keyed(target, key), false, key);
+  assert.deepEqual(heard, []);
+  assert.ok(body.querySelector(".rv-box"));
+  openCommand();
+  above.remove();
+  assert.equal(body.querySelector(".command-input"), null);
+  assert.equal(keyed(body.querySelector(".rv-box-close"), "a"), true);
+  assert.equal(keyed(body, "b"), true);
+  assert.deepEqual(heard, ["a", "stopped a", "b", "stopped b"]);
+  box.shut();
+});
+
+const input = { width: 1280, height: 800, decisions: DRAWING.decisions.map(({ name, options }) => ({ name, options: options.map((each) => each.name) })) };
+const drawn = (id, at, picks) => task(id, at, { column: "planning", state: "running", items: [{ id: "d", kind: "tool", name: "DrawScreen", status: "running", input: { ...input, drawing: `${id}.json`, picks } }, { id: "q", kind: "ask", ask: "question", status: "pending", drawing: "d", questions: [{ text: "List" }], at: id === "b" ? 2 : 1 }] });
+const boxed = () => body.querySelector(".rv-box");
+const pictures = (root) => root.querySelectorAll(".preview").map(({ children: [frame] }) => frame.getAttribute("srcdoc").split("<body>")[1]);
+
+async function told(card) {
+  state.cards = [drawn("a", 1, [null, null]), card];
+  await repaint();
+  Watcher.changed();
+}
+
+async function drawings(picks) {
+  state.me = { ...state.me, id: "ana" };
+  await inbox([drawn("a", 1, [null, null]), drawn("b", 2, picks)]);
+  await settled();
+  assert.equal(on(), "Task b");
+}
+
+test("a drawing with the focus on one of its pictures is drawn again when an earlier pick changes, and only then", async () => {
+  await drawings([0, null]);
+  const second = () => one(".in-detail").querySelectorAll(".draw-see")[1];
+  const before = second();
+  before.focus();
+  await told(drawn("b", 3, [0, null]));
+  assert.equal(second(), before);
+  await told(drawn("b", 4, [1, null]));
+  assert.notEqual(second(), before);
+  assert.deepEqual(pictures(one(".in-detail")), ["<i><b>", "<i><i>"]);
+  assert.equal(globalThis.document.activeElement, second());
+  second().click();
+  assert.deepEqual(pictures(boxed()), ["<i><b>", "<i><i>"]);
+  press(window, "Escape");
+});
+
+test("closing the open pictures gives the focus back to the one clicked, even when its screen was drawn again under them", async () => {
+  await drawings([null, null]);
+  const second = () => one(".in-detail").querySelectorAll(".draw-see")[1];
+  const before = second();
+  before.focus();
+  before.click();
+  await told(drawn("b", 3, [null, null]));
+  assert.ok(boxed());
+  assert.equal(before.isConnected, false);
+  press(window, "Escape");
+  assert.equal(boxed(), null);
+  assert.equal(globalThis.document.activeElement, second());
+});
+
+test("the drawn options open over the page stay while their decision is asked, and close when it is answered elsewhere or the next task comes", async () => {
+  await drawings([null, null]);
+  one(".draw-see").click();
+  assert.ok(boxed().querySelectorAll(".draw-pick").every((each) => !each.hasAttribute("disabled")));
+  await told(drawn("b", 3, [null, null]));
+  assert.ok(boxed());
+  await told(drawn("b", 4, [0, null]));
+  assert.equal(boxed(), null);
+  one(".draw-see").click();
+  assert.ok(boxed());
+  await told(drawn("b", 4.5, [1, null]));
+  assert.equal(boxed(), null);
+  one(".draw-see").click();
+  assert.ok(boxed());
+  await told(task("b", 5, { state: "running", items: [] }));
+  assert.equal(on(), "Task a");
+  assert.equal(boxed(), null);
+  press(window, "b");
+  await settled();
+  assert.deepEqual(posted, []);
 });
 
 test("the snoozed line opens and closes, keeps the focus over a repaint and is gone with none", async () => {

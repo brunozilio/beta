@@ -19,6 +19,43 @@ fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
 }
 
 #[test]
+fn an_image_a_week_old_or_of_unknown_age_is_built_again() {
+    let week = 7 * 24 * 60 * 60;
+    assert!(!super::stale("100\n", 100 + week - 1));
+    assert!(super::stale("100", 100 + week));
+    assert!(super::stale("<no value>", 100));
+}
+
+#[test]
+fn the_image_a_rebuild_replaced_is_removed_without_force() {
+    let folder = std::env::temp_dir().join(format!("runtime-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let (runtime, log) = (folder.join("runtime"), folder.join("log"));
+    let script = format!(
+        "#!/bin/sh\necho \"$@\" >> '{}'\n[ \"$2\" = inspect ] && echo 'old 1'\ncat > /dev/null\n",
+        log.display()
+    );
+    let written = Command::new("sh")
+        .args(["-c", "printf %s \"$1\" > \"$2\" && chmod +x \"$2\"", "sh"])
+        .args([script.as_str(), runtime.to_str().unwrap()])
+        .status();
+    assert!(written.unwrap().success());
+    super::built(runtime.to_str().unwrap(), &|| false).unwrap();
+    let ran = std::fs::read_to_string(&log).unwrap();
+    assert_eq!(ran.lines().last(), Some("image rm old"));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_station_that_dies_leaves_its_last_words() {
+    let said = b"one\ntwo\n\nthree\nthe station's browser did not come up\n";
+    assert_eq!(
+        super::last_lines(&said[..]),
+        "two; three; the station's browser did not come up"
+    );
+}
+
+#[test]
 fn the_station_shares_the_sandbox_network_and_holds_no_project_file() {
     let housed = Housed {
         runtime: "docker".to_string(),

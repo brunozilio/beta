@@ -11,6 +11,11 @@ function short(amount) {
   return new Intl.NumberFormat(language(), { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: amount < 1 ? 2 : 1 }).format(amount);
 }
 
+export const COST = { name: () => t("Estimated cost over time"), said: money, short, top: topOf };
+const TOKENS = { name: () => t("Tokens over time"), said: (amount) => t("{} tokens", figure(amount)), short: figure, top: topOf };
+
+const totalOf = (bar) => (bar.length && bar.every((each) => each === null) ? null : bar.reduce((sum, each) => sum + each, 0));
+
 export function usageChart(pick) {
   const element = h("div.ug-chart");
   const tip = h("div.ug-tip", { hidden: true, "aria-hidden": "true" });
@@ -21,12 +26,13 @@ export function usageChart(pick) {
     element.querySelector(".at")?.classList.remove("at");
   }
 
-  function show(edges, { priced, parts, bars }, { chosen, nameOf }) {
+  function show(edges, { priced, parts, bars }, { chosen, nameOf, kind: own }) {
     const held = element.contains(document.activeElement);
-    const said = (amount) => (priced ? money(amount) : t("{} tokens", figure(amount)));
+    const kind = own || (priced ? COST : TOKENS);
+    const said = (amount) => (amount === null ? "–" : kind.said(amount));
     const named = (part) => (part.id === REST ? t("Other") : nameOf(part.id));
-    const totals = bars.map((bar) => bar.reduce((sum, each) => sum + each, 0));
-    const top = topOf(Math.max(...totals));
+    const totals = bars.map(totalOf);
+    const top = kind.top(Math.max(...totals));
     const all = bars.map((bar, at) => {
       const whole = `${spanName(edges, at)}: ${said(totals[at])}`;
       const each = parts.map((part, index) => (bar[index] ? `${named(part)} ${said(bar[index])}` : "")).filter(Boolean);
@@ -60,11 +66,11 @@ export function usageChart(pick) {
     }
 
     hide();
-    const plot = h("div.ug-plot", { role: "group", "aria-label": priced ? t("Estimated cost over time") : t("Tokens over time"), onkeydown: steer, onpointerleave: hide }, all);
-    const scale = [top, top / 2, 0].map((amount) => h("span", {}, h("small", {}, priced ? short(amount) : figure(amount))));
+    const plot = h("div.ug-plot", { role: "group", "aria-label": kind.name(), onkeydown: steer, onpointerleave: hide }, all);
+    const scale = [top, top / 2, 0].map((amount) => h("span", {}, h("small", {}, kind.short(amount))));
     replace(
       element,
-      h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))),
+      own && parts.length < 2 ? null : h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))),
       h("div.ug-frame", {}, h("div.ug-scale", { "aria-hidden": "true" }, scale), plot, tip),
       h("div.ug-ends", { "aria-hidden": "true" }, h("span", {}, spanName(edges, 0)), h("span", {}, spanName(edges, all.length - 1))),
     );

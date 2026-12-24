@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod failing;
+mod proposing;
 mod signals;
 
 const KEPT: &str = "findings.json";
@@ -122,6 +123,7 @@ impl Board {
             let mut found = own.found();
             *found = merged(std::mem::take(&mut *found), &seen, now);
         }
+        self.proposes(&seen, now);
         let _ = write_whole(&own.file, &own.value().to_json());
     }
 

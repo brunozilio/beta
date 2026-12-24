@@ -6,6 +6,7 @@ pub use crate::heeding::Heed;
 use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
 use crate::people::Person;
+use crate::queue::Sending;
 use crate::serving::NEEDS;
 use crate::snippet::placed;
 use crate::starting::begun;
@@ -89,6 +90,7 @@ pub struct Runner {
     people: Mutex<HashMap<String, Person>>,
     pub(crate) looks: Looks,
     pub(crate) agents: Agents,
+    pub(crate) sending: Sending,
 }
 
 pub fn commanded(line: &str) -> bool {
@@ -108,6 +110,7 @@ impl Runner {
             people: Mutex::new(HashMap::new()),
             looks: Looks::default(),
             agents: Agents::default(),
+            sending: Sending::default(),
         })
     }
 
