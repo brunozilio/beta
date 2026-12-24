@@ -46,8 +46,9 @@ impl Board {
         let found = port.newest();
         let mut held = self.updating.held();
         match found {
-            Ok(newest) if parts(&newest).is_some() => {
-                held.newest = newest.trim_start_matches('v').to_string();
+            Ok(latest) if parts(&latest.tag).is_some() => {
+                held.newest = latest.tag.trim_start_matches('v').to_string();
+                held.news = latest.news;
                 held.unread = String::new();
             }
             Ok(_) => held.unread = "the latest release has no version".to_string(),

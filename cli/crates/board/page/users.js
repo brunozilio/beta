@@ -1,9 +1,10 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
+import { agoOf } from "./figures.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
 import { ROLES, roleName, roleNote } from "./people.js";
 import { permissions } from "./permissions.js";
-import { broken, pageHead, radios, repaint, savedMark, waitingLines } from "./setkit.js";
+import { broken, pageHead, radios, repaint, savedMark, unfolding, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 export function leaders(people) {
@@ -40,10 +41,11 @@ function face(person) {
   return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
 }
 
-function noteOf(person) {
+export function noteOf(person, squads = []) {
   if (person.active === false) return t("No access");
-  if (person.from === "sso") return t("Company account");
-  return (person.signs || []).map((each) => ({ password: t("Password"), passkey: t("Passkey") })[each]).filter(Boolean).join(" · ");
+  const last = person.seen ? t("Last access {}", agoOf(person.seen)) : t("No recent access");
+  const own = squads.filter((each) => each.members?.includes(person.id)).map((each) => each.name);
+  return [person.from === "sso" ? t("Company account") : "", last, ...own].filter(Boolean).join(" · ");
 }
 
 export function lockedOf(person, people) {
@@ -67,14 +69,14 @@ function personRow(person, people, { on, below, open, ...does }) {
   const locked = lockedOf(person, people);
   const inside = [
     face(person),
-    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person))),
+    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person, does.squads))),
     h("span.set-who", {}, person.role ? roleName(person.role) : ""),
   ];
   const line = locked.whole ? h("div.set-line", { "data-tip": person.you ? null : locked.role, "data-side": "top" }, inside, h("i.set-gap")) : h("button.set-line.set-open", { type: "button", "aria-expanded": String(on), "data-keep": `person:${person.id}`, onclick: open }, inside, icon("down"));
   return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below, on && !locked.whole ? detail(person, locked, does) : null);
 }
 
-export function mountPeople(box, { api, ask, toast, back }) {
+export function mountPeople(box, { api, ask, toast, back, known }) {
   let people = [];
   let line = null;
   let rows = [];
@@ -135,13 +137,26 @@ export function mountPeople(box, { api, ask, toast, back }) {
     paint();
   }
 
+  const folds = (id) => [...list.querySelectorAll("[data-keep]")].find((each) => each.dataset.keep === `person:${id}`)?.parentNode.querySelector(".set-detail");
+
+  async function turned(id) {
+    const shuts = opened === id;
+    const going = opened ? unfolding(folds(opened), false) : null;
+    if (going) await going;
+    opened = shuts ? "" : id;
+    sure = "";
+    paint();
+    if (!shuts) unfolding(folds(id));
+  }
+
   function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
     const row = personRow(person, people, {
+      squads: known?.squads(),
       on: opened === person.id,
       sure: sure === person.id,
       below: passwordRow(person.id, { toast, hidden }),
-      open: () => ((opened = opened === person.id ? "" : person.id), (sure = ""), paint()),
+      open: () => turned(person.id),
       ask: () => confirm(person),
       change: (wanted) => change(person, wanted),
     });

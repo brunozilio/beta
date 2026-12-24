@@ -4,7 +4,7 @@ import { placeOf, placeShort, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
-import { waitsOn } from "./waiting.js";
+import { handStopped, waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
 export const STAGES = [
@@ -66,9 +66,9 @@ function waiting(card, who) {
 }
 
 function failed(card, who) {
-  const error = card.items.some((item) => item.kind === "error");
-  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", error ? "fail" : "stop", broke(card));
-  return error ? { kind: "fail", lead: t("Failed|state"), glyph: "fail" } : { kind: "fail", lead: t("Stopped|state"), glyph: "stop" };
+  if (handStopped(card)) return { kind: "idle", lead: t("Paused"), glyph: "" };
+  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", "fail", broke(card));
+  return { kind: "fail", lead: t("Failed|state"), glyph: "fail" };
 }
 
 export function pulled(pull) {
@@ -151,6 +151,11 @@ export function columnsOf(given, who) {
     const cards = [...needing, ...calm.filter((card) => !queued(card)), ...line];
     return { spec, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
+}
+
+export function resumable(card) {
+  if (handStopped(card)) return true;
+  return viewOf(card).lead === t("Paused") && Boolean(card.session || card.unheard);
 }
 
 export function droppable(card, column, may) {

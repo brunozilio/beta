@@ -152,7 +152,7 @@ export function createFiles(ctx) {
           count && !shown ? h("span.rv-file-talk", { "aria-label": t("{} open threads", count) }, String(count)) : null,
         ),
         h("span.rv-delta", {}, h("span.d-add", {}, `+${file.added}`), h("span.d-del", {}, `−${file.removed}`)),
-        h("label.rv-viewed", { "data-tip": t("Mark as viewed"), "data-keys": "V" }, check, h("span.rv-check", { "aria-hidden": "true" }, glyph("check", 12)), t("Viewed"), h("kbd.rv-viewed-key", { "aria-hidden": "true" }, "V")),
+        h("label.rv-viewed", { "data-tip": t("Mark as viewed"), "data-keys": "V" }, check, h("span.rv-check", { "aria-hidden": "true" }, glyph("check", 12)), h("span.rv-to", {}, t("Mark as viewed")), h("span.rv-seen", {}, t("Viewed")), h("kbd.rv-viewed-key", { "aria-hidden": "true" }, "V")),
       ),
       shown ? h("div.rv-fold", { id: fold }, body(file)) : null,
     );

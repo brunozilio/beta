@@ -152,5 +152,5 @@ pub use offering::Scope;
 pub use opening::Opening;
 pub use people::Person;
 pub use stream::{Heard, Stream};
-pub use updating::Updates;
+pub use updating::{Latest, Updates};
 pub use usage::{Contained, Gauges, Glance, Share};

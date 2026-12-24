@@ -216,7 +216,7 @@ test("a new task with no model chosen asks for one and keeps what was typed", ()
   send();
   assert.equal(field.value, "Save the cart");
   assert.equal(late.length, 0);
-  assert.deepEqual(lists(), ["one", "two"]);
+  assert.deepEqual(lists(), ["one", "two", "More options"]);
   body.querySelectorAll(".sel-row")[1].click();
   assert.equal(state.picked.model, "b:two");
   send();

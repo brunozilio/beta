@@ -51,6 +51,15 @@ pub(super) fn signed(home: &Path, name: &str, password: &str) -> Option<String> 
     found.filter(|_| right).and_then(|each| entry(home, each))
 }
 
+pub fn renew(home: &Path, name: &str, password: &str) -> Result<(), String> {
+    set(home, name, None, password)?;
+    changed(home, |people| {
+        let own = people.iter_mut().find(|each| each.name == name);
+        own.into_iter().for_each(|each| each.digest.clear());
+        Ok(())
+    })
+}
+
 pub fn set(home: &Path, name: &str, role: Option<Role>, password: &str) -> Result<(), String> {
     named(name)?;
     if name == Role::Owner.name() {

@@ -40,7 +40,14 @@
 .dock-starts button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--ring); font-size: var(--type-ui); color: var(--text-2); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease), transform var(--press) var(--ease-out); }
 .dock-starts button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dock-starts .icon { width: 16px; height: 16px; }
-.dock-question[hidden], .dock-starts[hidden] { display: none; }
+.dock-first { display: grid; gap: 2px; width: min(520px, 100%); margin: 0 auto 24px; padding: 6px; list-style: none; border-radius: var(--radius-xl); background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); pointer-events: auto; }
+.dock-first li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px 0 12px; color: var(--text-3); }
+.dock-first li.now { color: var(--text); font-weight: 500; }
+.dock-first .btn { margin-left: auto; }
+.first-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ring-strong); font-size: var(--type-meta); font-weight: 500; }
+.dock-first .done .first-n { background: color-mix(in srgb, var(--pass) 18%, transparent); box-shadow: none; color: var(--pass); }
+.first-n .icon { width: 14px; height: 14px; }
+.dock-first[hidden], .dock-question[hidden], .dock-starts[hidden] { display: none; }
 .stage { flex: none; display: block; color: var(--text-3); }
 .stage .stage-tick { stroke: var(--bg-panel); }
 .column-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: -2px -2px 0; padding: 2px 2px var(--dock-room); container-type: inline-size; }
@@ -75,6 +82,7 @@
   font-weight: var(--weight-title);
   line-height: 21px;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .card-meta { grid-area: 2 / 1; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); line-height: 22px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
 .card-meta .lead { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -110,13 +118,14 @@
 }
 .card > .card-prop { pointer-events: auto; }
 .card-prio { grid-area: 2 / 3; }
-.card-front { grid-area: 2 / 2; justify-self: end; color: var(--text-2); }
-.card-front .icon { width: 16px; height: 16px; }
+.card-front, .card-resume { grid-area: 2 / 2; justify-self: end; color: var(--text-2); }
+:is(.card-front, .card-resume) .icon { width: 16px; height: 16px; }
 .card-prop[aria-expanded="true"] { background-color: var(--bg-hover); }
 .card-prop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .prio { display: inline-grid; place-items: center; color: var(--text-2); }
 .prio svg { display: block; }
 .prio.none { color: var(--mark); }
+@media (hover: hover) { .card:not(:hover, :focus-within) .card-prio:not([aria-expanded="true"]) .prio.none { opacity: 0; } }
 .prio.urgent { color: var(--text); }
 .card.needs { border-color: var(--ring-strong); background: var(--bg-card-hover); }
 [data-theme="light"] .card.needs { background: var(--bg-card); }
@@ -126,6 +135,7 @@
 .card-turn .card-glyph { flex: none; min-width: 0; margin: 0; color: inherit; }
 .card-turn .card-glyph svg { width: 14px; height: 14px; }
 .card.dragging { opacity: 0.5; }
+@media (max-width: 1100px) { .column:not(.shut) { min-width: 164px; } }
 @container (max-width: 216px) {
   .card-turn { padding: 0 6px; }
   .card-turn .card-glyph { display: none; }
@@ -142,7 +152,7 @@
   .card.needs:hover { background-color: var(--bg-selected); }
   [data-theme="light"] .card.needs:hover { background-color: var(--bg-card-hover); }
   .column-fold:hover { color: var(--text); }
-  .column-pause:hover, .card-front:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .column-pause:hover, .card-front:hover, .card-resume:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .column:not(.shut) .column-fold:hover, .dock-starts button:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .column.shut:hover { background-color: var(--bg-selected); }
   .card-pull:hover { background-color: var(--bg-hover); transition-duration: 0s; }

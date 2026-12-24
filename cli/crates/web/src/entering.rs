@@ -1,3 +1,4 @@
+use crate::own::device;
 use crate::site::{Site, entry, object, refuse, reply};
 use httpd::{Request, Responder};
 use json::Value;
@@ -8,7 +9,9 @@ pub(crate) const SLOW: Duration = Duration::from_millis(400);
 const LONGEST_BODY: usize = 4_096;
 
 impl Site {
-    pub(crate) fn seat(&self, entry: &str) -> String {
+    pub(crate) fn seat(&self, entry: &str, request: &Request) -> String {
+        let device = device(request.header("User-Agent").unwrap_or(""));
+        self.door.held().entries.on(entry, &device);
         self.cookie(entry, self.door.left(entry))
     }
 
@@ -18,7 +21,7 @@ impl Site {
         }
         match entry(request).filter(|entry| self.door.stay(entry)) {
             Some(entry) => {
-                let cookie = self.seat(entry);
+                let cookie = self.seat(entry, request);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }
@@ -57,7 +60,7 @@ impl Site {
             }
             Ok(Some(entry)) => {
                 (self.noted)(self.door.inside(&entry).as_ref(), "enter");
-                let cookie = self.seat(&entry);
+                let cookie = self.seat(&entry, request);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }

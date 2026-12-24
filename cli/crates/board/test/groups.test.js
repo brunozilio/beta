@@ -19,7 +19,7 @@ test("the task list puts each task in one group, in the order a person looks for
     card("idle", "working"),
     card("running", "review", { state: "running" }),
     card("plan", "planning", { state: "waiting" }),
-    card("broken", "done", { state: "failed" }),
+    card("broken", "done", { state: "failed", items: [{ kind: "error", text: "no" }] }),
   ];
   assert.deepEqual(named(cards), [
     ["need", ["broken", "plan", "reviewed"]],

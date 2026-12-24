@@ -161,7 +161,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit, sen
   const busy = Boolean(sending);
   const clicked = sending?.label;
   const going = () => [working(), t("Sending…")];
-  const submit = h("button.btn.primary", { type: "button", disabled: busy || !ready(), onclick: () => ready() && onSubmit() }, sending?.submit ? going() : [t("Submit"), h("kbd", {}, "↵")]);
+  const submit = h("button.btn.primary", { type: "button", hidden: single && !busy && !ready(), disabled: busy || !ready(), onclick: () => ready() && onSubmit() }, sending?.submit ? going() : [t("Submit"), h("kbd", {}, "↵")]);
   const fields = [];
   function open(index) {
     if (others[index] === undefined) onOther(index, "");
@@ -185,6 +185,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit, sen
         onOther(index, event.target.value);
         label.classList.toggle("on", Boolean(event.target.value.trim()));
         submit.disabled = !ready();
+        submit.hidden = single && !ready();
       },
       onkeydown: (event) => event.key === "Enter" && (event.preventDefault(), ready() && onSubmit()),
     });
