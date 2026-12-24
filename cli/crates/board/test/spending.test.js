@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { byMaker, makerOf, modelTitle } from "../page/makers.js";
+import { usageChart } from "../page/spendingchart.js";
 import { chosenIn, readUsage, usagePath, usageQuery } from "../page/spendingquery.js";
 import { accountName, accountOf, chartOf, costOf, modelMenu, perTask, planOf, shownCost, topOf, unpricedSaid } from "../page/spendingview.js";
 import { fakeDom } from "./fakedom.js";
@@ -92,4 +93,19 @@ test("the chart keeps the colour of an account whatever the filters leave and fo
 
 test("the scale ends at a round figure at or above the highest bar", () => {
   assert.deepEqual([0, 0.03, 1, 1.2, 23, 260, 7.4].map(topOf), [1, 0.05, 1, 2, 25, 500, 10]);
+});
+
+test("the chart says its amounts as it is told to, and a bar with nothing known has no height and no figure", () => {
+  const day = (date) => new Date(2026, 11, date).getTime();
+  const chart = usageChart(() => {});
+  const labels = () => chart.element.querySelectorAll("[aria-pressed]").map((bar) => bar.getAttribute("aria-label").split(": ")[1]);
+  const drawn = { priced: true, parts: [{ id: "a", look: "hue-0" }], bars: [[2], [null], [0]] };
+  chart.show([day(19), day(20), day(21), day(22)], drawn, { chosen: -1, nameOf: () => "" });
+  assert.equal(labels()[0].startsWith("$2.00"), true);
+  assert.deepEqual(labels().slice(1), ["–", "$0.00"]);
+  const kind = { name: () => "Shipped per day", said: (count) => `${count} done`, short: String, top: () => 4 };
+  chart.show([day(19), day(20), day(21), day(22)], drawn, { chosen: -1, nameOf: () => "Shop", kind });
+  assert.equal(chart.element.querySelector(".ug-plot").getAttribute("aria-label"), "Shipped per day");
+  assert.equal(labels()[0], "2 done, Shop 2 done");
+  assert.deepEqual(chart.element.querySelectorAll(".hue-0").map((bar) => bar.style.height), ["50%"]);
 });
