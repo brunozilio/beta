@@ -10,13 +10,13 @@ const ENOUGH = 5;
 const TIMES = 2;
 const PAST = 30 * MINUTE;
 const LAST = "done";
-const KEPT = 20;
+export const KEPT = 20;
 
-function staysOf(card) {
+export function staysOf(card) {
   return Array.isArray(card.stays) ? card.stays.filter((stay) => stay && Number.isFinite(stay.at)) : [];
 }
 
-function middle(sorted) {
+export function middle(sorted) {
   const half = sorted.length >> 1;
   return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 }
