@@ -5,6 +5,33 @@ const OUTCOMES: [&str; 3] = ["done", "refused", "failed"];
 const LONGEST: usize = 256;
 const DIGITS: usize = 15;
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum By {
+    #[default]
+    Anyone,
+    People,
+    Agents,
+}
+
+impl By {
+    fn named(given: &str) -> Result<By, String> {
+        match given {
+            "" => Ok(By::Anyone),
+            "people" => Ok(By::People),
+            "agents" => Ok(By::Agents),
+            _ => Err("the audit filter `by` is people or agents".to_string()),
+        }
+    }
+
+    pub fn holds(self, own: bool, agent: bool) -> bool {
+        match self {
+            By::Anyone => true,
+            By::People => !own && !agent,
+            By::Agents => agent,
+        }
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Filter {
     pub words: String,
@@ -14,7 +41,7 @@ pub struct Filter {
     pub outcome: String,
     pub since: Option<i64>,
     pub until: Option<i64>,
-    pub people: bool,
+    pub by: By,
 }
 
 fn plain(query: &str, name: &str) -> Result<String, String> {
@@ -74,7 +101,7 @@ impl Filter {
             outcome,
             since: instant(query, "since")?,
             until: instant(query, "until")?,
-            people: asked(query, "people").is_some(),
+            by: By::named(&plain(query, "by")?)?,
         })
     }
 
@@ -88,7 +115,7 @@ impl Filter {
             && same(&self.outcome, entry.outcome)
             && after
             && before
-            && !(self.people && entry.own())
+            && self.by.holds(entry.own(), entry.agent())
             && entry.searched(&self.words)
     }
 }

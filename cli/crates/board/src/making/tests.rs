@@ -2,6 +2,7 @@ use super::shelf::{folder, names, rounds};
 use super::{made, spoken};
 use crate::board::{Asked, Reply};
 use crate::card::Card;
+use crate::lanes::tests::{at, crowded, emptied};
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::value::{list, text, whole};
@@ -99,6 +100,7 @@ fn person(id: &str, role: Role, alone: bool) -> Person {
 fn reply(board: &Board, who: &Person, (line, body): (&str, &str)) -> Reply {
     let (method, address) = line.split_once(' ').unwrap();
     let (path, query) = address.split_once('?').unwrap_or((address, ""));
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -218,6 +220,27 @@ fn a_change_makes_a_new_version_and_the_ones_before_stay() {
     let gone = format!("DELETE /api/cards/{id}");
     assert_eq!(reply(&bench.board, &ana(), (&gone, "{}")).status, 200);
     assert!(!shelf.exists());
+}
+
+#[test]
+fn a_change_asked_with_build_full_waits_in_build_and_then_makes_its_version() {
+    let bench = bench("full");
+    bench.draws();
+    let id = bench.asks("A readme", "");
+    assert!(bench.rests(&id).is("column", "review"));
+    let holder = crowded(&bench.board);
+    let line = format!("POST /api/cards/{id}/message");
+    let body = r#"{"text":"a video, not a picture"}"#;
+    assert_eq!(reply(&bench.board, &ana(), (&line, body)).status, 200);
+    let card = bench.board.flow.card(&id).unwrap();
+    assert!(card.is("column", "working") && at(1)(&card.0));
+    assert!(bench.board.flow.stopped(&id));
+    assert!(bench.board.flow.card(&id).unwrap().is("column", "review"));
+    assert_eq!(reply(&bench.board, &ana(), (&line, body)).status, 200);
+    assert!(bench.board.flow.card(&id).unwrap().is("column", "working"));
+    emptied(&bench.board, &holder);
+    let card = bench.rests(&id);
+    assert_eq!((rounds(&card).len(), card.text("column")), (2, "review"));
 }
 
 #[test]

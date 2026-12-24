@@ -27,7 +27,7 @@ pub fn show(app: &App, opened: usize) -> Result<(), String> {
     app.console.notice(&pages.join("\n\n"))
 }
 
-pub fn tabs(console: &dyn Console, (glance, mode, home): (&Glance, &Current, &str)) -> Vec<Tab> {
+fn tabs(console: &dyn Console, (glance, mode, home): (&Glance, &Current, &str)) -> Vec<Tab> {
     vec![
         (tr!("Status").to_string(), overview(glance, mode, home)),
         (tr!("Usage").to_string(), spent(console, glance)),
@@ -36,7 +36,7 @@ pub fn tabs(console: &dyn Console, (glance, mode, home): (&Glance, &Current, &st
 }
 
 fn spent(console: &dyn Console, glance: &Glance) -> Vec<String> {
-    let mut lines = usage::limits(console, &glance.plan_limits(words::code()));
+    let mut lines = usage::limits(&console.zone(), &glance.plan_limits(words::code()));
     lines.push(String::new());
     lines.extend(usage::parts(&glance.spend()));
     lines

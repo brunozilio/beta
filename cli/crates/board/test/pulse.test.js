@@ -54,7 +54,7 @@ function opened(mount) {
 beforeEach(() => {
   waiting.length = 0;
   state.may = { ...state.may, drive: true, manage: false };
-  state.allowed = { providers: false, tools: false, own: false };
+  state.allowed = { tools: false, own: false };
 });
 
 test("the accounts show as soon as they are listed and are completed when the providers answer", async () => {

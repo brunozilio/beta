@@ -1,0 +1,68 @@
+use crate::board::Board;
+use crate::catalog::{self, Effect, Group, Tool};
+use crate::offering::Scope;
+use crate::value::{object, string, text, whole};
+use json::Value;
+use std::sync::Arc;
+use std::thread;
+
+const ACT: &str = "act";
+const NOBODY: &str = "nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again";
+const OWN: &str = "this is the task you are working on; the person changes it on the board";
+const APART: &str = "is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board";
+
+fn acts(tool: &Tool) -> bool {
+    (tool.group, tool.effect) == (Group::Work, Effect::Changes)
+}
+
+fn scope(id: &str, group: Group) -> Scope {
+    Scope {
+        groups: vec![group],
+        squad: None,
+        address: String::new(),
+        client: ["task", id].join(" "),
+    }
+}
+
+impl Board {
+    pub(crate) fn consult(&self, id: &str, event: &Value) -> Result<Value, String> {
+        let card = self.flow.card(id)?;
+        let by = self.flow.asking_now(&card).ok_or(NOBODY)?;
+        let nothing = object(Vec::new());
+        let given = event.get("arguments").unwrap_or(&nothing);
+        let name = text(event, "tool");
+        if text(event, "kind") != ACT {
+            let scope = scope(id, Group::See);
+            return match name {
+                "" => Ok(Value::Array(self.tools(&by, &scope))),
+                name => self.used(&by, &scope, (name, given)),
+            };
+        }
+        let scope = scope(id, Group::Work);
+        if name.is_empty() {
+            return Ok(Value::Array(self.changing(&by, &scope, acts)));
+        }
+        if !catalog::named(name).is_some_and(|(_, tool)| acts(tool)) {
+            return Err(format!("{name} {APART}"));
+        }
+        if text(given, "id") == id {
+            return Err(OWN.to_string());
+        }
+        self.used(&by, &scope, (name, given))
+    }
+
+    pub(crate) fn consulted(self: &Arc<Self>, id: &str, event: &Value) {
+        let Some(number) = whole(event, "id") else {
+            return;
+        };
+        let (board, id, event) = (Arc::clone(self), id.to_string(), event.clone());
+        thread::spawn(move || {
+            let told = match board.consult(&id, &event) {
+                Ok(told) => ("told", told),
+                Err(why) => ("error", string(why)),
+            };
+            let reply = vec![("type", string("board")), told];
+            board.flow.runner.answer(&id, number, reply);
+        });
+    }
+}

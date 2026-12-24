@@ -46,10 +46,17 @@ fn site(board: Option<Boarded>) -> Server {
 }
 
 pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
+    crewed(board, browsers, None)
+}
+
+pub(crate) fn crewed(
+    board: Option<Boarded>,
+    browsers: Option<Reaching>,
+    crew: Option<Arc<dyn crate::Crew>>,
+) -> Server {
     serve(Site {
         people: None,
         browsers,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),
@@ -60,6 +67,7 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
         board,
         documents: None,
         calls: crate::Calls::default(),
+        crew,
     })
     .unwrap()
 }
@@ -111,6 +119,7 @@ impl Board for Told {
             status: 200,
             kind: "text/x",
             body: b"the board".to_vec(),
+            lasting: false,
         }
     }
 
@@ -207,8 +216,6 @@ fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
         "PUT /api/me/language",
         "POST /api/passkey/remove",
         "POST /api/leave/others",
-        "POST /api/terminal",
-        "POST /api/connect",
         "PUT /scim/v2/Users/1",
         "DELETE /api/server/updates",
     ] {
@@ -335,10 +342,10 @@ fn a_page_on_another_port_of_the_same_host_reads_nothing_with_the_cookie() {
 }
 
 #[test]
-fn a_font_is_kept_by_the_browser_and_everything_else_is_not() {
-    let font = super::head(200, "font/woff2", Some(4));
+fn what_lasts_is_kept_by_the_browser_and_everything_else_is_not() {
+    let font = super::head(200, ("font/woff2", true), Some(4));
     assert!(font.contains("Cache-Control: private, max-age=31536000, immutable\r\n"));
     assert!(!font.contains("no-store"));
-    let page = super::head(200, "text/css;charset=utf-8", Some(4));
+    let page = super::head(200, ("text/css;charset=utf-8", false), Some(4));
     assert!(page.contains("Cache-Control: no-store\r\n"));
 }

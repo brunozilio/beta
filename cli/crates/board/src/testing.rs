@@ -45,6 +45,7 @@ pub fn environment() -> Vec<(String, String)> {
         }
     }
     given.push(("GIT_CONFIG_GLOBAL".to_string(), "/dev/null".to_string()));
+    given.push(("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string()));
     given
 }
 
@@ -69,10 +70,30 @@ pub fn parsed(text: &str) -> json::Value {
     json::parse(text).unwrap()
 }
 
+pub fn card(fields: &str) -> crate::card::Card {
+    let mut card = crate::card::Card::blank("c", Vec::new());
+    if let json::Value::Object(fields) = parsed(fields) {
+        for (name, value) in fields {
+            card.set(&name, value);
+        }
+    }
+    card
+}
+
+pub fn modeled(line: (&str, &str), body: &str) -> String {
+    let mut body_now = match json::parse(body) {
+        Ok(value) if line == ("POST", "/api/cards") && value.get("model").is_none() => value,
+        _ => return body.to_string(),
+    };
+    crate::value::set(&mut body_now, "model", crate::value::string("a:one"));
+    body_now.to_json()
+}
+
 #[derive(Default)]
 pub struct Folk(
     pub std::sync::Mutex<Vec<access::Member>>,
     pub std::sync::Mutex<Vec<(access::Profile, Vec<u8>)>>,
+    pub std::sync::Mutex<Vec<String>>,
 );
 
 impl Folk {
@@ -86,6 +107,7 @@ impl Folk {
         };
         Folk(
             std::sync::Mutex::new(people.iter().map(each).collect()),
+            std::sync::Mutex::default(),
             std::sync::Mutex::default(),
         )
     }
@@ -116,7 +138,19 @@ impl access::People for Folk {
     }
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String> {
-        self.changed(name, |each| each.active = active)
+        if !name.starts_with("sso:") {
+            return self.changed(name, |each| each.active = active);
+        }
+        let mut barred = self.2.lock().unwrap();
+        barred.retain(|each| each != name);
+        if !active {
+            barred.push(name.to_string());
+        }
+        Ok(())
+    }
+
+    fn barred(&self) -> Vec<String> {
+        self.2.lock().unwrap().clone()
     }
 
     fn invite(&self, name: &str, role: access::Role) -> Result<String, String> {

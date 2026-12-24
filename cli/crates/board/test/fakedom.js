@@ -94,6 +94,12 @@ class Element extends EventTarget {
     }
   }
 
+  prepend(child) {
+    child.remove();
+    child.parentNode = this;
+    this.children.unshift(child);
+  }
+
   replaceChildren() {
     for (const child of this.children) child.parentNode = null;
     this.children = [];

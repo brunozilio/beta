@@ -1,4 +1,5 @@
 use super::{Folded, fold};
+use crate::remembering::Fact;
 use crate::testing::parsed;
 use crate::value::{list, text};
 use json::Value;
@@ -212,7 +213,7 @@ fn a_line_for_the_memory_is_kept_apart_and_never_shown_however_it_is_cut() {
         let seen = ["Done.\nrest of it\nremains\n", "Done.\nrest of it\nremains"];
         assert_eq!(written(&items), seen);
         assert_eq!(state.result.as_deref(), Some(seen[1]));
-        assert_eq!(state.facts, ["tests use sh", "port 80"]);
+        assert_eq!(state.facts, ["tests use sh", "port 80"].map(Fact::new));
     }
 }
 

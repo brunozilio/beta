@@ -1,4 +1,5 @@
 import { h, icon, replace } from "./dom.js";
+import { createSheet, sheeted } from "./sheet.js";
 import { t } from "./words.js";
 
 const GAP = 6;
@@ -7,6 +8,8 @@ const LEAST = 240;
 const MOST = 440;
 const LOWEST = 200;
 const TICK = 24;
+const FADE = 36;
+const TWICE = 350;
 
 export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
@@ -87,19 +90,19 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
     const number = numbers ? kept.all.indexOf(item) : -1;
     const glyph = typeof item.icon === "string" ? icon(item.icon) : item.icon?.cloneNode(true);
     return h(
-      `div.sel-row${item.note ? ".two" : ""}`,
+      `div.sel-row${item.note ? ".two" : ""}${item.armed ? ".sure" : ""}`,
       {
         id: `${id}-${index}`,
         role: "option",
         "aria-selected": String(index === kept.at),
         "aria-checked": item.on === undefined ? null : String(item.on),
         "data-side": "top",
-        onpointermove: () => index !== kept.at && mark(index),
+        onpointermove: (event) => event.pointerType !== "touch" && index !== kept.at && mark(index),
         onpointerdown: (event) => event.preventDefault(),
         onclick: () => pick(item),
       },
       glyph ? h("span.sel-icon", {}, glyph) : null,
-      h(`span.sel-label${item.code ? ".code" : ""}`, { lang: item.lang || null }, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.label, item.note ? h("span.sel-note", {}, item.note) : null),
+      h(`span.sel-label${item.code ? ".code" : ""}`, { lang: item.lang || null }, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.armed ? item.sure : item.label, item.note ? h("span.sel-note", {}, item.note) : null),
       item.side ? h("span.sel-side", {}, item.side) : null,
       item.on ? h("span.sel-tick", {}, icon("check")) : null,
       number >= 0 && number < 10 ? h("span.sel-num", { "aria-hidden": "true" }, String(number)) : null,
@@ -118,8 +121,12 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
         ? groupsShown.map((group) => h("div", { role: group.label ? "group" : "presentation", "aria-label": group.label || null }, group.label ? h("div.sel-group", { role: "presentation" }, group.icon?.cloneNode(true), group.label) : null, group.items.map((item) => row(item, index++))))
         : h("p.sel-none", {}, empty || t("No matches")),
     );
-    mark(kept.at);
+    show(kept.at);
     cue();
+  }
+
+  function show(next, keyed = false) {
+    reveal(mark(next, keyed));
   }
 
   function mark(next, keyed = false) {
@@ -132,10 +139,21 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
     const hot = list.querySelector(`#${id}-${next}`);
     if (hot) owner().setAttribute("aria-activedescendant", hot.id);
     else owner().removeAttribute("aria-activedescendant");
-    hot?.scrollIntoView({ block: "nearest" });
+    return hot;
   }
 
-  return { list, kept, paint, mark, cue };
+  function reveal(row) {
+    if (!row) return;
+    const view = list.getBoundingClientRect();
+    const spot = row.getBoundingClientRect();
+    const fade = list.classList.contains("above") || list.classList.contains("below") ? FADE : 0;
+    const past = spot.bottom - (view.bottom - fade);
+    const short = spot.top - (view.top + fade);
+    if (short < 0) list.scrollTop += short;
+    else if (past > 0) list.scrollTop += Math.min(past, short);
+  }
+
+  return { list, kept, paint, show, cue };
 }
 
 function put(box, anchor, side) {
@@ -151,14 +169,15 @@ export function toggleMenu(options) {
   return openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "" }) {
+export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "", title = label, left = null }) {
   while (shown && !shown.box.contains(anchor)) shown.close(false);
   const under = shown;
   let closed = false;
   let query = "";
   const groups = () => (typeof given === "function" ? given() : given);
   const menu = lister({ label, numbers, empty, owner: () => focused, pick, many: keep });
-  if (!search) menu.list.tabIndex = -1;
+  const sheet = sheeted();
+  if (!search || sheet) menu.list.tabIndex = -1;
   const input = search
     ? h("input.sel-input", {
         placeholder,
@@ -175,15 +194,26 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
       })
     : null;
   const field = input && h("div.sel-field", {}, input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
-  const box = h(`div.sel${instant ? ".now" : ""}${className ? `.${className}` : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
+  const box = h(`div.sel${sheet ? ".sheet" : ""}${instant ? ".now" : ""}${className ? `.${className}` : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
   const focused = input || menu.list;
+  const drawer = sheet ? createSheet({ box, title, close: () => close(true) }) : null;
+  if (drawer) box.prepend(drawer.bar);
+
+  function arm(item) {
+    item.armed = performance.now();
+    menu.paint(groups(), query, menu.kept.rows.indexOf(item));
+    if (!drawer) float();
+    focused.focus({ preventScroll: true });
+  }
 
   function pick(item) {
+    if (item.sure && !item.armed) return arm(item);
+    if (item.sure && performance.now() - item.armed < TWICE) return;
     if (!keep || item.leaves) {
       close(true);
       return item.run();
     }
-    const at = menu.kept.at;
+    const at = menu.kept.rows.indexOf(item);
     item.run();
     if (shown?.box !== box) return;
     if (!anchor.isConnected) return close(false);
@@ -201,12 +231,13 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     const next = steered(event.key, kept.at, kept.rows.length, search ? "search" : "menu");
     if (!next) return;
     event.preventDefault();
-    if ("at" in next) menu.mark(next.at, true);
+    if ("at" in next) menu.show(next.at, true);
     else if (next.close) close(true);
     else if (kept.rows[next.pick]) pick(kept.rows[next.pick]);
   }
 
   function outside(event) {
+    if (drawer) return;
     for (let at = shown; at && at !== under; at = at.under) if (at.box.contains(event.target)) return;
     if (!anchor.contains(event.target)) close(false);
   }
@@ -217,30 +248,43 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     while (shown && shown.box !== box) shown.close(false);
     shown = under;
     box.remove();
+    drawer?.remove();
     window.removeEventListener("pointerdown", outside, true);
-    window.removeEventListener("resize", leave);
+    window.removeEventListener("resize", resized);
     window.removeEventListener("popstate", leave);
     anchor.setAttribute("aria-expanded", "false");
     if (back && anchor.isConnected) anchor.focus({ preventScroll: true });
+    left?.();
   }
 
   function leave() {
     close(false);
   }
 
+  function resized() {
+    if (!drawer || !sheeted()) return leave();
+    drawer.place();
+    menu.cue();
+  }
+
+  function float() {
+    box.style.width = "max-content";
+    document.body.append(box);
+    const bar = menu.list.offsetWidth - menu.list.clientWidth;
+    box.style.width = `${widened(box.getBoundingClientRect().width + bar + (keep ? TICK : 0), { width: window.innerWidth }, width)}px`;
+    put(box, anchor, side);
+  }
+
   menu.paint(groups(), query, -1);
-  box.style.width = "max-content";
-  document.body.append(box);
-  const bar = menu.list.offsetWidth - menu.list.clientWidth;
-  box.style.width = `${widened(box.getBoundingClientRect().width + bar + (keep ? TICK : 0), { width: window.innerWidth }, width)}px`;
-  put(box, anchor, side);
-  menu.mark(menu.kept.at);
+  if (drawer) drawer.open();
+  else float();
+  menu.show(menu.kept.at);
   menu.cue();
   anchor.setAttribute("aria-expanded", "true");
   window.addEventListener("pointerdown", outside, true);
-  window.addEventListener("resize", leave);
+  window.addEventListener("resize", resized);
   window.addEventListener("popstate", leave);
-  focused.focus({ preventScroll: true });
+  (drawer ? menu.list : focused).focus({ preventScroll: true });
   shown = { anchor, box, close, under };
   return close;
 }
@@ -274,7 +318,7 @@ export function attachMenu({ field, anchor = field, label, side = "top", fit = f
     }
     field.setAttribute("aria-expanded", "true");
     place();
-    menu.mark(menu.kept.at);
+    menu.show(menu.kept.at);
   }
 
   function key(event) {
@@ -283,7 +327,7 @@ export function attachMenu({ field, anchor = field, label, side = "top", fit = f
     const next = steered(event.key, kept.at, kept.rows.length, "field");
     if (!next) return false;
     event.preventDefault();
-    if ("at" in next) menu.mark(next.at, true);
+    if ("at" in next) menu.show(next.at, true);
     else if (next.close) (onEscape || hide)();
     else kept.rows[next.pick].run();
     return true;

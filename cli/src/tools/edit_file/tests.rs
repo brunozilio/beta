@@ -70,7 +70,7 @@ fn identical_old_and_new_are_refused() {
 }
 
 #[test]
-fn preview_is_a_unified_diff_the_screen_can_read() {
+fn preview_is_a_unified_diff_the_page_can_read() {
     let rig = rig();
     let diff = EditFile
         .preview(
@@ -79,7 +79,7 @@ fn preview_is_a_unified_diff_the_screen_can_read() {
         )
         .unwrap();
     assert!(diff.contains("-one\n+1\n"));
-    assert_eq!(ui::diffview::target(&diff), Some(("a.txt", false)));
+    assert!(diff.starts_with("--- a.txt\n+++ a.txt\n"), "{diff}");
     assert_eq!(rig.content("/work/a.txt"), "one\ntwo\ntwo\n");
 }
 

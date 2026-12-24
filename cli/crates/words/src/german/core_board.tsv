@@ -4,6 +4,11 @@ Always allow {}	{} immer erlauben
 An update is already under way.	Ein Update läuft bereits.
 Approved	Genehmigt
 Branch {} from {} in {}	Branch {} von {} in {}
+Branch {} from {}, in a new folder	Branch {} von {}, in einem neuen Ordner
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	darf ein Agent hier nicht verwenden; lass tool weg, um die erlaubten aufzulisten, und bitte die Person, den Rest auf dem Board zu erledigen
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	niemand mit weiterhin gültigem Zugriff hat diesen Durchgang angefragt, daher teilt das Board ihm nichts mit; die Person kann der Aufgabe eine Nachricht senden und erneut fragen
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	der Branch {} hat auf GitHub Änderungen, die mit denen dieser Aufgabe in Konflikt stehen; bitten Sie den Agenten, sie zusammenzuführen
+this is the task you are working on; the person changes it on the board	das ist die Aufgabe, an der du arbeitest; die Person ändert sie auf dem Board
 choose a limit from 1 to {}, or 0 for none	wähle ein Limit von 1 bis {} oder 0 für keins
 choose which limit to change: planning or working	wähle, welches Limit geändert wird: planning oder working
 Code rewind successful	Code zurückgesetzt
@@ -97,6 +102,7 @@ GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgel
 GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
 only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einer Squad Repositorys hinzu; frag einen
 cannot clone {}: {}	{} lässt sich nicht klonen: {}
+git could not set the author of the commits in {}: {}	git konnte den Autor der Commits in {} nicht festlegen: {}
 cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
 cannot keep {}: {}	{} lässt sich nicht speichern: {}
 cannot remove {}: {}	{} lässt sich nicht entfernen: {}
@@ -109,7 +115,7 @@ only an administrator sees the server's accounts	nur ein Administrator sieht die
 sign in on the server with gh auth login	melde dich auf dem Server mit gh auth login an
 your accounts are the server's; use the console	deine Konten sind die des Servers; nutze die Konsole
 this account belongs to the server; only an administrator disconnects it	dieses Konto gehört dem Server; nur ein Administrator trennt es
-connecting your own AI accounts is off on this server; ask an administrator	eigene KI-Konten zu verbinden ist auf diesem Server aus; frag einen Administrator
+AI accounts belong to everyone on this server; ask an administrator to connect one	KI-Konten gehören auf diesem Server allen; bitten Sie einen Administrator, eines zu verbinden
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	nur ein Operator kann dem Agenten sagen, was er tun soll: erlauben, ablehnen oder eine der angebotenen Antworten wählen, oder einen Operator bitten, sie zu schreiben
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	nur ein Operator kann einen Plan im automatischen Modus genehmigen: genehmigen Sie ihn ohne automatischen Modus, oder bitten Sie einen Operator
 send {} images at most	sende höchstens {} Bilder
@@ -119,15 +125,13 @@ send a PNG, JPEG, GIF or WebP image	sende ein PNG-, JPEG-, GIF- oder WebP-Bild
 cannot read the image {}: {}	das Bild {} kann nicht gelesen werden: {}
 cannot read {}: {}; fix or remove it	{} kann nicht gelesen werden: {}; korrigieren oder entfernen Sie die Datei
 choose a priority: none, urgent, high, medium or low	wählen Sie eine Priorität: none, urgent, high, medium oder low
-send the assignee as a person's id, or an empty text to leave the task unassigned	senden Sie die zuständige Person als ID einer Person oder einen leeren Text, damit die Aufgabe niemandem zugewiesen ist
-that person is not one you can assign on this board; choose someone from the list	diese Person können Sie auf diesem Board nicht zuweisen; wählen Sie jemanden aus der Liste
 members must be a list of the ids of people this board knows	Mitglieder müssen eine Liste der IDs von Personen sein, die dieses Board kennt
 a squad holds at most {} members	eine Squad hat höchstens {} Mitglieder
 {} is not someone this board knows; they appear once they sign in	{} ist niemand, den dieses Board kennt; Personen erscheinen, sobald sie sich anmelden
 change either the role or whether the access is active	ändere entweder die Rolle oder ob der Zugang aktiv ist
 choose viewer, approver, operator or admin	wähle viewer, approver, operator oder admin
 nobody by that name has access here	niemand mit diesem Namen hat hier Zugang
-people who sign in with the company account get their role and access from its groups; change them there	wer sich mit dem Firmenkonto anmeldet, erhält Rolle und Zugang aus dessen Gruppen; ändere sie dort
+people who sign in with the company account get their role from its groups; change it there	wer sich mit dem Firmenkonto anmeldet, erhält die Rolle aus dessen Gruppen; ändere sie dort
 the owner enters with this computer's key and cannot be changed here	der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und kann hier nicht geändert werden
 write the person's name, up to 64 characters	schreibe den Namen der Person, höchstens 64 Zeichen
 you cannot change your own access; ask another administrator	du kannst deinen eigenen Zugang nicht ändern; bitte eine andere Administratorin oder einen anderen Administrator
@@ -145,6 +149,7 @@ this task has no base to compare with yet	diese Aufgabe hat noch keine Basis zum
 {} is too large to show here	{} ist zu groß, um hier angezeigt zu werden
 gh cannot read pull request #{}; check gh auth status and try again	gh kann Pull Request #{} nicht lesen; prüfe gh auth status und versuche es erneut
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} ist fehlgeschlagen: {}; prüfe gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub konnte Pull Request #{} nicht mergen: {}; versuche es in einer Minute erneut
 pick how to merge: merge, squash or rebase	wähle, wie gemergt wird: merge, squash oder rebase
 pull request #{} is already merged	Pull Request #{} ist bereits gemergt
 pull request #{} is closed; reopen it on GitHub first	Pull Request #{} ist geschlossen; öffne ihn zuerst auf GitHub wieder
@@ -159,7 +164,6 @@ snooze it until a time ahead, at most 30 days from now	stelle es bis zu einem k�
 no photo for that person	kein Foto für diese Person
 send a PNG, JPEG or WebP photo	sende ein PNG-, JPEG- oder WebP-Foto
 send the photo as base64	sende das Foto als base64
-that name is no longer on an issue; choose someone from the list	dieser Name steht auf keinem Issue mehr; wähle jemanden aus der Liste
 that photo cannot be read; save it again and send it	dieses Foto kann nicht gelesen werden; speichere es neu und sende es
 that photo is over 1 MB; send a smaller one	dieses Foto ist größer als 1 MB; sende ein kleineres
 that photo is {}×{} pixels; send one of 1024×1024 at most	dieses Foto hat {}×{} Pixel; sende eines mit höchstens 1024×1024
@@ -185,6 +189,7 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 send the id of the squad to switch to	sende die ID der Squad, zu der gewechselt werden soll
 that squad no longer exists or is not yours; choose another	diese Squad gibt es nicht mehr oder sie ist nicht deine; wähle eine andere
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	sende das Briefing als Problem mit höchstens 2000 Zeichen und höchstens 20 Kriterien mit je höchstens 500 Zeichen
+write a name of up to 64 characters on one line, without < or >, or leave it empty	schreibe einen Namen mit bis zu 64 Zeichen in einer Zeile, ohne < oder >, oder lass ihn leer
 write an email such as ana@example.com, or leave it empty	schreib eine E-Mail wie ana@example.com oder lass das Feld leer
 a touch's flow	der Ablauf eines geänderten Schritts
 a touch names {}, which is none of its flows	ein geänderter Schritt nennt {}, das keiner seiner Abläufe ist
@@ -226,7 +231,6 @@ that model's answer could not be read; ask again or choose another model	die Ant
 that point is gone; reload the review	dieser Punkt ist weg; lade das Review neu
 the reading took too long; ask again or choose another model	das Lesen dauerte zu lange; frage erneut oder wähle ein anderes Modell
 there are no changes to read yet	es gibt noch keine Änderungen zu lesen
-these changes are too big for a model to read; review them by hand	diese Änderungen sind zu groß, um von einem Modell gelesen zu werden; prüfe sie von Hand
 wait for the agent to finish, then ask for a second opinion	warte, bis der Agent fertig ist, und bitte dann um eine zweite Meinung
 Always accepted	Immer angenommen
 Accepted by a rule	Durch eine Regel angenommen
@@ -273,6 +277,7 @@ the changes moved since; reload the review	die Änderungen haben sich seitdem be
 No commits on the branch, so there is nothing to review	Keine Commits auf dem Branch, also nichts zu prüfen
 there is nothing on the branch to open a pull request with	der Branch enthält nichts, womit sich ein Pull Request öffnen lässt
 another repository of this task has no pull request yet; open it too	ein weiteres Repository dieser Aufgabe hat noch keinen Pull Request; öffne ihn auch
+a merge is still under way in {}; finish it there before going on	in {} läuft noch ein Merge; schließ ihn dort ab, bevor es weitergeht
 The server restarted	Der Server wurde neu gestartet
 The result was not kept: {}	Das Ergebnis wurde nicht behalten: {}
 it named more than {} files	es nannte mehr als {} Dateien
@@ -286,3 +291,27 @@ name the decision and the option	nenne die Entscheidung und die Option
 no such drawing	diese Zeichnung gibt es nicht
 name a decision of the drawing	nenne eine Entscheidung der Zeichnung
 name one of the options of that decision	nenne eine der Optionen dieser Entscheidung
+Now on the server's account	Jetzt über das Konto des Servers
+choose a model for this task first	wähle zuerst ein Modell für diese Aufgabe
+{} is not offered by a connected account; choose another model	{} wird von keinem verbundenen Konto angeboten; wähle ein anderes Modell
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub ist für den Besitzer dieser Aufgabe nicht verbunden; er verbindet es unter Einstellungen, Konten, und versucht es dann erneut
+only the person who created this task may change it; create a task of your own	nur wer diese Aufgabe erstellt hat, kann sie ändern; erstellen Sie eine eigene Aufgabe
+the audit filter `by` is people or agents	der Filter `by` des Audits ist people oder agents
+search for {} to {} characters	suche mit {} bis {} Zeichen
+write the month's limit in whole dollars, up to 1,000,000	geben Sie das Monatslimit in ganzen Dollar an, höchstens 1.000.000
+that squad no longer exists; reload the page	dieses Squad gibt es nicht mehr; laden Sie die Seite neu
+say whether the queue is paused: true or false	gib an, ob die Warteschlange angehalten ist: true oder false
+this task is not in the queue	diese Aufgabe ist nicht in der Warteschlange
+Running on the central server	Läuft auf dem zentralen Server
+Running on {}	Läuft auf {}
+{} did not come back; running on the central server	{} kam nicht zurück; läuft auf dem zentralen Server
+{} did not come back; running on {}	{} kam nicht zurück; läuft auf {}
+Lost the connection to {}; waiting for it	Verbindung zu {} verloren; warte auf Rückkehr
+{} is back	{} ist zurück
+{} does not have the image the commands run in	{} hat das Image nicht, in dem die Befehle laufen
+cannot move the task: {}	die Aufgabe kann nicht verschoben werden: {}
+choose a limit from 1 to {}	wähle ein Limit von 1 bis {}
+that worker is no longer connected	dieser Worker ist nicht mehr verbunden
+that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
+choose which queue to pause: planning or working	wähle, welche Warteschlange angehalten wird: planning oder working
+name the message with letters, digits and hyphens	benennen Sie die Nachricht mit Buchstaben, Ziffern und Bindestrichen

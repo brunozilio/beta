@@ -10,8 +10,17 @@ use crate::value::{said, text};
 use json::Value;
 use std::path::PathBuf;
 use std::thread;
+use std::time::Duration;
 
 pub const METHODS: [&str; 3] = ["merge", "squash", "rebase"];
+const PAUSES: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+const PASSING: [&str; 5] = [
+    "Something went wrong while executing your query",
+    "Base branch was modified",
+    "HTTP 502",
+    "HTTP 503",
+    "HTTP 504",
+];
 
 struct Open {
     path: PathBuf,
@@ -82,10 +91,10 @@ fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
     Ok(open)
 }
 
-fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
+fn asked(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
     let how = format!("--{method}");
-    let asked = ["gh", "pr", "merge", &open.number, &how];
-    let ran = programs.run(&asked, &open.path);
+    let line = ["gh", "pr", "merge", &open.number, &how];
+    let ran = programs.run(&line, &open.path);
     if ran.ok {
         return Ok(());
     }
@@ -93,10 +102,39 @@ fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
         "" => ran.out.trim(),
         err => err,
     };
-    Err(format!(
-        "gh pr merge #{} failed: {told}; check gh auth status",
-        open.number
-    ))
+    Err(told.to_string())
+}
+
+fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), Refused> {
+    let number = &open.number;
+    let mut pauses = PAUSES.into_iter();
+    loop {
+        let Err(told) = asked(programs, open, method) else {
+            return Ok(());
+        };
+        let seen = github::view(programs, &open.path, number);
+        if seen
+            .as_ref()
+            .is_some_and(|seen| text(seen, "state") == "MERGED")
+        {
+            return Ok(());
+        }
+        if !PASSING.iter().any(|sign| told.contains(sign)) {
+            return Err(conflict(format!(
+                "gh pr merge #{number} failed: {told}; check gh auth status"
+            )));
+        }
+        if let Some(seen) = seen {
+            mergeable(&seen, number)?;
+        }
+        let Some(pause) = pauses.next() else {
+            let told = told.trim_end_matches('.');
+            return Err(conflict(format!(
+                "GitHub failed to merge pull request #{number}: {told}; try again in a minute"
+            )));
+        };
+        thread::sleep(pause);
+    }
 }
 
 impl Board {
@@ -108,7 +146,7 @@ impl Board {
         let programs = flow.programs_for(card)?;
         let open = opened(&programs, card)?;
         for each in &open {
-            merge(&programs, each, method).map_err(conflict)?;
+            merge(&programs, each, method)?;
         }
         let (seen, id) = (flow.clone(), call.id.to_string());
         let errand = flow.errands.begin(call.id);

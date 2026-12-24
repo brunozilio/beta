@@ -4,19 +4,20 @@ use crate::concluding::{concluded, unopened};
 use crate::console::offered;
 use crate::flow::Flow;
 use crate::guarding::free;
-use crate::owners::{Allowed, Owner};
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::settings::own_review;
 use crate::tasks;
+use crate::tiers::{REVIEW, part};
 use crate::value::{holds, object, set, string, text, within};
 use json::Value;
 
 pub const ROUTE: &str = "POST /api/cards/:id/reviewed";
 pub const OFF: &str = "off";
-const GATE: &str = "gate";
+pub const GATE: &str = "gate";
 pub const PRINT: &str = "print";
 pub const SEEN: &str = "read";
 pub const FAILED: &str = "failed";
+pub const STEP: &str = "step";
+pub const BROKE: &str = "broke";
 pub const DONE: &str = "done";
 pub const MOVED: &str = "the changes moved since; reload the review";
 
@@ -30,6 +31,11 @@ pub fn opens(card: &mut Card) {
     }
 }
 
+pub fn clears(card: &mut Card) {
+    card.set(GATE, Value::Null);
+    card.set(crate::opinion::KEY, Value::Null);
+}
+
 pub fn told<'a>(card: &'a Card, name: &str) -> &'a str {
     card.0.get(GATE).map_or("", |gate| text(gate, name))
 }
@@ -40,32 +46,30 @@ pub fn tell(card: &mut Card, name: &str, print: &str) {
     }
 }
 
-impl Flow {
-    pub(crate) fn review_choice(&self, card: &Card, owner: Option<&Owner>) -> String {
-        let task = card.0.get("tiers").and_then(|tiers| tiers.get("review"));
-        let task = task.map_or("", |review| text(review, "model"));
-        if !task.is_empty() {
-            return task.to_string();
-        }
-        let owner = owner.filter(|owner| !owner.runs_it);
-        let Some(owner) = owner else {
-            return self.delivery.settings(self).review;
-        };
-        let own = own_review(&owner.folder(&self.delivery.home));
-        if !own.is_empty() {
-            return own;
-        }
-        let allowed = Allowed::load(&self.data);
-        match allowed.is_ok_and(|allowed| allowed.to(owner, true).shared) {
-            true => self.delivery.settings(self).review,
-            false => String::new(),
+pub(crate) fn fails(card: &mut Card, why: &str) {
+    tell(card, FAILED, why);
+    for name in [STEP, BROKE] {
+        if !told(card, name).is_empty() {
+            tell(card, name, "");
         }
     }
+}
 
+pub(crate) fn woken(card: &mut Card) {
+    if !told(card, STEP).is_empty() {
+        tell(card, STEP, "");
+    }
+}
+
+pub(crate) fn review_choice(card: &Card) -> &str {
+    let tiers = card.0.get("tiers");
+    tiers.map_or("", |tiers| part(tiers, REVIEW, "model"))
+}
+
+impl Flow {
     pub(crate) fn reviewer(&self, card: &Card) -> Option<String> {
-        let model = self.review_choice(card, Owner::of(card).as_ref());
-        let named = !model.is_empty() && model != OFF && offered(&model);
-        named.then_some(model)
+        let model = review_choice(card);
+        (!model.is_empty() && model != OFF && offered(model)).then(|| model.to_string())
     }
 }
 
@@ -73,7 +77,7 @@ impl Board {
     pub(crate) fn reviewed(&self, call: &Call, card: &Card) -> Told {
         let print = text(&call.body, PRINT);
         let ends = |card: &Card| holds(call.body.get("on")) && unopened(card);
-        let known = !ends(card) && print == told(card, PRINT);
+        let known = print == told(card, PRINT);
         let now = || crate::opinion::print(&tasks::changes(&self.flow.programs, card));
         if print.is_empty() || !gated(card) || (!known && print != now()) {
             return Err(refuse(409, MOVED));

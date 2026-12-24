@@ -1,7 +1,7 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
 import { brandOf } from "./logos.js";
 import { alone, readingName } from "./models.js";
-import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
+import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, lapOf, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
 import { made, madeAnchors, madeReach, madeStages } from "./made.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
@@ -23,7 +23,7 @@ const shipping = (card) => delivering(card) && !inReview(card);
 
 export function reachOf(card) {
   if (made(card)) return madeReach(card);
-  if (card.pull?.state === "MERGED" || shipping(card)) return STAGES.length - 1;
+  if ((card.pull?.state === "MERGED" && card.column !== "working") || shipping(card)) return STAGES.length - 1;
   return Math.max(0, STAGES.findIndex((spec) => spec.id === card.column));
 }
 
@@ -86,11 +86,11 @@ export function anchorsOf(card) {
   return { brief: BRIEF, plan: plan?.id || null, build: (after || building)?.id || null, review: null, shipped: null };
 }
 
-const pulled = (items, event) => lastOf(items, "pull", (item) => item.event === event)?.id || null;
+const pulled = (card, event) => lastOf(lapOf(card), "pull", (item) => item.event === event)?.id || null;
 
 export function momentOf(card, stageId) {
   if (made(card)) return madeAnchors(card)[stageId];
-  const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") || (shipping(card) ? pulled(card.items, "opened") : null) };
+  const moments = { ...anchorsOf(card), review: pulled(card, "opened"), shipped: pulled(card, "merged") || (shipping(card) ? pulled(card, "opened") : null) };
   const order = Object.keys(moments);
   return order.slice(order.indexOf(stageId)).map((each) => moments[each]).find(Boolean) || null;
 }
@@ -151,13 +151,13 @@ function reviewStage(card, when) {
   const over = pull?.state === "MERGED" || when === "past";
   const reading = when === "now" && (pull?.state === "OPEN" || unopened(card)) && !(card.gate && readingNow(card)) ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  const opened = pull ? [step(t("Open pull request"), "done", pulled(card.items, "opened"))] : [];
-  return [...opened, ...opinionStep(card), step(t("Review clusters"), over ? "done" : reading), ...(pull ? [step(t("Approve"), over ? "done" : checks)] : [])];
+  const opened = pull ? [step(t("Open pull request"), "done", pulled(card, "opened"))] : [];
+  return [...opened, ...(when === "next" ? [] : opinionStep(card)), step(t("Review clusters"), over ? "done" : reading), ...(pull ? [step(t("Approve"), over ? "done" : checks)] : [])];
 }
 
 export function deploysOf(card) {
   const last = new Map();
-  for (const item of card.items || []) if (item.kind === "pull" && (item.event === "deployed" || item.event === "deployFailed")) last.set(`${item.repo || ""}/${item.environment}`, item);
+  for (const item of lapOf(card)) if (item.kind === "pull" && (item.event === "deployed" || item.event === "deployFailed")) last.set(`${item.repo || ""}/${item.environment}`, item);
   return [...last.values()];
 }
 
@@ -187,7 +187,7 @@ function deliverySteps(card) {
   const checks = fixingOf(card) === "checks" ? "work" : any("failing") ? "fail" : any("pending") ? "work" : "done";
   const conflict = fixingOf(card) === "conflict" ? "work" : open.some(conflicted) ? "fail" : "";
   return [
-    step(t("Pull request"), { reopen: "fail", opening: "work" }[next] || "done", pulled(card.items, "opened")),
+    step(t("Pull request"), { reopen: "fail", opening: "work" }[next] || "done", pulled(card, "opened")),
     open.some((pull) => pull.checks) ? step(t("Checks"), checks, eventOf(card, "checks")?.id || null) : null,
     conflict ? step(t("Conflict"), conflict, eventOf(card, "conflict")?.id || null) : null,
     step(t("Merge"), ["merge", "review"].includes(next) ? "need" : "todo"),
@@ -197,7 +197,7 @@ function deliverySteps(card) {
 
 function shipStage(card, when) {
   if (shipping(card)) return deliverySteps(card);
-  const item = pulled(card.items, "merged");
+  const item = pulled(card, "merged");
   const proved = merged(card) || Boolean(item);
   const none = when !== "next" && !pullsOf(card).length && !proved;
   return [...(none ? [] : [step(t("Merge"), proved ? "done" : "todo", item)]), ...deploySteps(card)];
@@ -231,17 +231,21 @@ export function toneOf(card, stage) {
   return states.has("fail") ? "fail" : states.has("need") ? "need" : "";
 }
 
+const PROGRESS = { past: () => "shipped", next: () => "plan", now: (id) => (id === "shipped" ? "delivery" : id) };
+
+const marked = (stages) => stages.map((stage) => ({ ...stage, mark: PROGRESS[stage.when](stage.id) }));
+
 export function stagesOf(card) {
-  if (made(card)) return madeStages(card);
+  if (made(card)) return marked(madeStages(card));
   const reach = reachOf(card);
   const live = liveState(card);
-  return STAGES.map((spec, index) => {
+  const stages = STAGES.map((spec, index) => {
     const ended = index === reach && reach === STAGES.length - 1 && !deployed(card) && !shipping(card);
     const when = index < reach || ended ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
-    const mark = when === "now" && shipping(card) ? "delivery" : spec.stage;
-    return { id: spec.stage, mark, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
+    return { id: spec.stage, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
+  return marked(stages);
 }
 
 export function neighbours(state, id) {

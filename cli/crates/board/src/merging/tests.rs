@@ -14,10 +14,21 @@ use std::time::{Duration, Instant};
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  view) echo '{"url":"https://g/7","number":7,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":3,"deletions":1,"statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null)']}' ;;
-  merge) [ -f "$LOG.refuse" ] && { echo "not allowed to merge" >&2; exit 1; }; echo MERGED > "$LOG.state" ;;
+  view) echo '{"url":"https://g/7","number":7,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":3,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null)']}' ;;
+  merge)
+    [ -f "$LOG.refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
+    left=$(cat "$LOG.failures" 2>/dev/null || echo 0)
+    if [ "$left" -gt 0 ]; then
+      echo $((left - 1)) > "$LOG.failures"
+      [ -f "$LOG.then" ] && . "$LOG.then"
+      echo "GraphQL: Something went wrong while executing your query. Please include \`D42A:3F4C\` when reporting this issue." >&2
+      exit 1
+    fi
+    echo MERGED > "$LOG.state" ;;
 esac
 "##;
+
+const MERGE: &str = r#"{"method":"merge"}"#;
 
 const ID: &str = "0000000c-0000-4000-8000-000000000000";
 
@@ -197,6 +208,52 @@ fn a_merge_is_refused_with_what_to_do_while_the_pull_request_cannot_be_merged() 
         "{acts}"
     );
     board.stop();
+}
+
+fn failing(name: &str, failures: &str, then: &str) -> (u16, Value, usize) {
+    let folder = Scratch::new(name);
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.failures", failures);
+    folder.write("log.then", then);
+    let (status, told) = merged(&board, Role::Operator, MERGE);
+    let tries = folder.read("log").matches("gh pr merge").count();
+    board.stop();
+    (status, told, tries)
+}
+
+#[test]
+fn a_merge_github_fails_once_is_tried_again_and_goes_through() {
+    let (status, told, tries) = failing("flaky", "1", "");
+    assert_eq!((status, tries), (200, 2), "{}", told.to_json());
+}
+
+#[test]
+fn a_merge_that_landed_although_github_answered_an_error_is_not_asked_again() {
+    let landed = r#"echo MERGED > "$LOG.state""#;
+    let (status, told, tries) = failing("landed", "9", landed);
+    assert_eq!((status, tries), (200, 1), "{}", told.to_json());
+}
+
+#[test]
+fn a_merge_github_keeps_failing_says_so_and_does_not_blame_the_sign_in() {
+    let (status, told, tries) = failing("down", "9", "");
+    assert_eq!((status, tries), (409, 3));
+    assert_eq!(
+        text(&told, "error"),
+        "GitHub failed to merge pull request #7: GraphQL: Something went wrong while executing your query. Please include `D42A:3F4C` when reporting this issue; try again in a minute"
+    );
+}
+
+#[test]
+fn a_merge_stops_being_tried_once_the_pull_request_conflicts() {
+    let clash = r#"echo CONFLICTING > "$LOG.mergeable""#;
+    let (status, told, tries) = failing("clash", "9", clash);
+    assert_eq!((status, tries), (409, 1));
+    assert_eq!(
+        text(&told, "error"),
+        "pull request #7 conflicts with its base; resolve the conflict first"
+    );
 }
 
 #[test]

@@ -1,6 +1,6 @@
 import { h, split, relative } from "./dom.js";
 import { codeCard, copyButton, delta } from "./diffblock.js";
-import { glyph } from "./glyphs.js";
+import { glyph, working } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
 import { within } from "./permitted.js";
 import { around, t } from "./words.js";
@@ -140,7 +140,7 @@ export function questionKey(key, { count, writes }) {
 let live = null;
 
 function heard(event) {
-  if (!live?.card.isConnected || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (!live?.card.isConnected || live.busy || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target?.closest?.("input, textarea, [contenteditable]")) return;
   const at = live.target();
   const question = live.questions[at];
@@ -153,12 +153,15 @@ function heard(event) {
   live.onPick(at, question.choices[wanted.pick].label, live.single);
 }
 
-export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
+export function questionCard(ask, picked, others, onPick, onOther, onSubmit, sending = null) {
   const questions = ask.questions || [];
   const single = questions.length === 1 && !questions[0].multi;
   const answered = (index) => (picked[index]?.size ?? 0) > 0 || Boolean((others[index] || "").trim());
   const ready = () => questions.some((_question, index) => answered(index));
-  const submit = h("button.btn.primary", { type: "button", disabled: !ready(), onclick: () => ready() && onSubmit() }, t("Submit"), h("kbd", {}, "↵"));
+  const busy = Boolean(sending);
+  const clicked = sending?.label;
+  const going = () => [working(), t("Sending…")];
+  const submit = h("button.btn.primary", { type: "button", hidden: single && !busy && !ready(), disabled: busy || !ready(), onclick: () => ready() && onSubmit() }, sending?.submit ? going() : [t("Submit"), h("kbd", {}, "↵")]);
   const fields = [];
   function open(index) {
     if (others[index] === undefined) onOther(index, "");
@@ -171,8 +174,10 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
     const count = question.choices.length;
     const writing = others[index] !== undefined || !count;
     const text = others[index] || "";
+    const filled = Boolean(text.trim()) && clicked === undefined;
     const input = h("input.askq-input", {
       value: text,
+      readOnly: busy,
       placeholder: t("Type your answer"),
       "aria-label": question.header || question.text,
       spellcheck: "false",
@@ -180,21 +185,22 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
         onOther(index, event.target.value);
         label.classList.toggle("on", Boolean(event.target.value.trim()));
         submit.disabled = !ready();
+        submit.hidden = single && !ready();
       },
       onkeydown: (event) => event.key === "Enter" && (event.preventDefault(), ready() && onSubmit()),
     });
-    const mark = question.multi ? glyph(text.trim() ? "done" : "box") : glyph(text.trim() ? "picked" : "radio");
-    const label = h(`label.askq-opt.other.open${text.trim() ? ".on" : ""}`, {}, h("span.askq-mark", {}, mark), input);
+    const mark = question.multi ? glyph(filled ? "done" : "box") : glyph(filled ? "picked" : "radio");
+    const label = h(`label.askq-opt.other.open${filled ? ".on" : ""}`, {}, h("span.askq-mark", {}, mark), input);
     if (writing) return label;
-    const slot = h("button.askq-opt.other", { type: "button", onclick: () => open(index) }, h("span.askq-mark", {}, glyph(question.multi ? "box" : "radio")), h("span.askq-text", {}, h("b", {}, t("Other"))), h("kbd", {}, String(count + 1)));
+    const slot = h("button.askq-opt.other", { type: "button", disabled: busy, onclick: () => open(index) }, h("span.askq-mark", {}, glyph(question.multi ? "box" : "radio")), h("span.askq-text", {}, h("b", {}, t("Other"))), h("kbd", {}, String(count + 1)));
     fields[index] = { slot, label, input };
     return slot;
   }
   const card = h(
     "section.ask.askq",
-    { "aria-label": questions[0]?.text || t("Question") },
+    { "aria-label": questions[0]?.text || t("Question"), ...(busy && { "aria-busy": "true" }) },
     questions.map((question, index) => {
-      const chosen = picked[index] || new Set();
+      const chosen = clicked === undefined ? picked[index] || new Set() : new Set([clicked]);
       return h(
         "div.question",
         {},
@@ -207,10 +213,10 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
             const on = chosen.has(choice.label);
             return h(
               `button.askq-opt${on ? ".on" : ""}`,
-              { type: "button", role: question.multi ? "checkbox" : "radio", "aria-checked": String(on), onclick: () => onPick(index, choice.label, single) },
+              { type: "button", role: question.multi ? "checkbox" : "radio", "aria-checked": String(on), disabled: busy, onclick: () => onPick(index, choice.label, single) },
               h("span.askq-mark", {}, glyph(question.multi ? (on ? "done" : "box") : on ? "picked" : "radio")),
               h("span.askq-text", {}, h("b", {}, choice.label), choice.description ? h("small", {}, choice.description) : null),
-              h("kbd", {}, String(at + 1)),
+              on && clicked !== undefined ? h("span.askq-sending", {}, going()) : h("kbd", {}, String(at + 1)),
             );
           }),
           onOther ? other(question, index) : null,
@@ -224,7 +230,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
     return free < 0 ? questions.length - 1 : free;
   };
   if (!live) document.addEventListener("keydown", heard);
-  live = { card, questions, single, target, ready, open, onPick, onOther, onSubmit };
+  live = { card, busy, questions, single, target, ready, open, onPick, onOther, onSubmit };
   return card;
 }
 

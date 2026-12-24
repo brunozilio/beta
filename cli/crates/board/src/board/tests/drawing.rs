@@ -1,5 +1,6 @@
 use super::{
-    Bench, admin, approver, asking, bench, call, operator, person, restarted, until, waited,
+    Bench, admin, approver, asking, bench, call, call_of_nobody, operator, person, restarted,
+    until, waited,
 };
 use crate::Board;
 use crate::value::{list, text};
@@ -22,7 +23,7 @@ fn picking(board: &Board, id: &str, (decision, option): (usize, usize)) -> (u16,
     let item = text(&item, "id").to_string();
     let body = format!(r#"{{"item":"{item}","decision":{decision},"option":{option}}}"#);
     let route = format!("POST /api/cards/{id}/drawing");
-    call(board, &approver(), (&route, &body))
+    call_of_nobody(board, &approver(), (&route, &body))
 }
 
 #[test]
@@ -84,7 +85,7 @@ fn each_pick_is_kept_and_the_last_one_answers_the_agent() {
         text(&drawn(&card), "id")
     );
     let route = format!("POST /api/cards/{id}/drawing");
-    assert_eq!(call(&board, &operator(), (&route, &body)).0, 200);
+    assert_eq!(call_of_nobody(&board, &operator(), (&route, &body)).0, 200);
     waited(|| folder.read("log").contains("Filter: Search"));
     assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,1]");
     let built = board.flow.drawn(&board.flow.card(&id).unwrap());
@@ -102,8 +103,8 @@ fn another_idea_typed_goes_to_the_agent_with_what_was_picked_and_frees_the_plan(
     assert!(crate::drawing::open(&board.flow.card(&id).unwrap()));
     let say = format!("POST /api/cards/{id}/message");
     let words = r#"{"text":"with photos"}"#;
-    assert_eq!(call(&board, &approver(), (&say, words)).0, 403);
-    assert_eq!(call(&board, &operator(), (&say, words)).0, 200);
+    assert_eq!(call_of_nobody(&board, &approver(), (&say, words)).0, 403);
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
     waited(|| {
         let log = folder.read("log");
         log.contains(r#""answers":[["By day"],["with photos"]]"#)
@@ -146,7 +147,23 @@ fn picks_outlive_a_restart_and_the_last_one_wakes_the_agent() {
     let item = text(&drawn(&card.0), "id").to_string();
     let body = format!(r#"{{"item":"{item}","decision":1,"option":0}}"#);
     let route = format!("POST /api/cards/{id}/drawing");
-    assert_eq!(call(&board, &operator(), (&route, &body)).0, 200);
+    assert_eq!(call_of_nobody(&board, &operator(), (&route, &body)).0, 200);
     waited(|| folder.read("log").contains("List: By day\nFilter: Tabs"));
+    board.stop();
+}
+
+#[test]
+fn another_idea_typed_after_a_restart_puts_the_drawing_aside() {
+    let Bench { folder, board } = bench("asided");
+    let id = asking(&board, "sketch it");
+    let board = restarted(&folder, board);
+    let say = format!("POST /api/cards/{id}/message");
+    let words = r#"{"text":"none of them"}"#;
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
+    waited(|| folder.read("log").contains("none of them"));
+    let card = board.flow.card(&id).unwrap().0;
+    let input = drawn(&card).get("input").unwrap().clone();
+    assert_eq!(picks(&card), "[null,null]");
+    assert_eq!(input.get("left"), Some(&Value::Bool(true)));
     board.stop();
 }

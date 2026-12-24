@@ -6,11 +6,16 @@ const ACTS = {
   "enter": () => t("signed in"),
   "enter with a passkey": () => t("signed in with a passkey"),
   "leave": () => t("signed out"),
+  "leave device": () => t("signed out of a device"),
+  "password change": () => t("changed their password"),
   "leave others": () => t("signed out of their other devices"),
   "password": () => t("confirmed the password"),
   "passkey": () => t("used a passkey"),
   "directory": () => t("called the company directory"),
   "connect": () => t("connected|act"),
+  "worker disconnect": () => t("disconnected a worker"),
+  "api key create": () => t("created an API key"),
+  "api key delete": () => t("deleted an API key"),
   "mcp connect": () => t("connected an app"),
   "mcp disconnect": () => t("disconnected an app"),
   "disconnect": () => t("disconnected|act"),
@@ -25,6 +30,10 @@ const ACTS = {
   "access passkey remove": () => t("removed the passkeys of"),
   "access remove": () => t("removed the person"),
   "permissions change": () => t("changed what everyone may do"),
+  "build clear": () => t("cleared the build files of"),
+  "lanes pause": () => t("paused the queue"),
+  "lanes resume": () => t("resumed the queue"),
+  "task front": () => t("moved to the front of the queue"),
   "limit change": () => t("changed how many tasks run at once"),
   "update change": () => t("changed when the server updates"),
   "update start": () => t("started an update"),
@@ -47,6 +56,7 @@ const ACTS = {
   "rule remove": () => t("removed an accept rule"),
   "github connect": () => t("connected GitHub"),
   "github disconnect": () => t("disconnected GitHub"),
+  "github author": () => t("changed the author of their commits"),
   "github clone": () => t("cloned a repository"),
   "jira query": () => t("changed which issues come in"),
   "jira sync": () => t("synced the issues"),
@@ -118,6 +128,7 @@ const ACTS = {
   "agent message": () => t("wrote to an agent"),
   "agent stop": () => t("stopped an agent"),
   "job stop": () => t("stopped a background command"),
+  "task take over": () => t("took over the task"),
   "task fix": () => t("asked to fix the pull request"),
   "task title": () => t("named the task"),
   "task priority": () => t("suggested the task's priority"),
@@ -243,4 +254,12 @@ export function folded(lines, last = null) {
 export function groupText(entries) {
   const names = [...new Set(entries.map((entry) => knownAct(entry.did) || entry.did))];
   return names.slice(0, 2).join(" · ") + (names.length > 2 ? " …" : "");
+}
+
+const FOLDER = /\/tasks\/task-([0-9a-f]{6})(?:\/|$)/;
+
+export function workedCard(cards, session, folder) {
+  const own = session && cards.find((card) => card.session === session);
+  const start = folder.match(FOLDER)?.[1];
+  return own || (start && cards.find((card) => card.id.startsWith(start))) || undefined;
 }

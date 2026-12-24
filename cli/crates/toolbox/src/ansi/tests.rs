@@ -1,4 +1,4 @@
-use super::strip;
+use super::{harmless, strip};
 
 #[test]
 fn removes_colour_cursor_and_title_sequences() {
@@ -21,4 +21,10 @@ fn a_line_shows_what_its_last_carriage_return_left_and_loses_its_colours() {
         super::as_shown("  0 %\r 50 %\r100 %\n\u{1b}[31mdone\u{1b}[0m\r\n"),
         "100 %\ndone\n"
     );
+}
+
+#[test]
+fn untrusted_text_reaches_a_terminal_without_anything_that_drives_it() {
+    let shown = harmless("a\u{1b}]52;c\u{7}\tb\n\u{9b}31m\u{202e}\u{7f}");
+    assert_eq!(shown, "a␛]52;c␇\tb\n\u{fffd}31m\u{fffd}␡");
 }

@@ -1,4 +1,4 @@
-import { api, attempt, state, toast } from "./app.js";
+import { api, attempt, mayOn, toast } from "./app.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { offerFor } from "./rules.js";
 
@@ -20,35 +20,41 @@ export function createAnswering({ id, view, current, root, update, paint, from =
     return { key: `ask-${ask.asked}`, ask, choices: permissionMenu(ask) };
   }
 
-  async function choose(menu, choice) {
+  async function send(key, id, asked, body) {
     if (view.sending) return;
-    view.sending = { key: menu.key, id: choice };
+    view.sending = { key, id };
     update();
     try {
-      await reply(menu.ask.asked, { choice });
+      await reply(asked, body);
     } finally {
       view.sending = null;
       update();
     }
   }
 
+  const choose = (menu, choice) => send(menu.key, choice, menu.ask.asked, { choice });
+  const answer = (asked, how, body) => send(`ask-${asked}`, how, asked, body);
+  const dismiss = (asked) => answer(asked, {}, { dismiss: true });
+  const sent = (key) => (view.sending?.key === key ? view.sending.id : null);
+
   function questionOf(item) {
     const kept = (view.questions ||= {});
     const held = (kept[item.asked] ||= { picked: [], others: [] });
-    const submit = () => reply(item.asked, { answers: answersOf(item, held.picked, held.others) });
+    const submit = () => answer(item.asked, { submit: true }, { answers: answersOf(item, held.picked, held.others) });
     return questionCard(
       item,
       held.picked,
       held.others,
       (index, label, single) => {
         const chosen = (held.picked[index] ||= new Set());
-        if (single) return reply(item.asked, { answers: [[label]] });
+        if (single) return answer(item.asked, { label }, { answers: [[label]] });
         if (!item.questions[index].multi) chosen.clear();
         chosen.has(label) ? chosen.delete(label) : chosen.add(label);
         paint();
       },
-      state.may.drive ? (index, text) => (held.others[index] = text) : null,
+      mayOn(current()).drive ? (index, text) => (held.others[index] = text) : null,
       submit,
+      sent(`ask-${item.asked}`),
     );
   }
 
@@ -58,18 +64,18 @@ export function createAnswering({ id, view, current, root, update, paint, from =
     if (ask?.ask === "question") return { key: `ask-${ask.asked}`, body: questionOf(ask) };
     const menu = menuOf(card);
     if (!menu) return null;
-    const busy = view.sending?.key === menu.key ? view.sending.id : "";
-    const send = (choice) => choose(menu, choice);
-    return { key: menu.key, body: permissionInline(ask, root(), { busy, choose: send, offer: offerFor(ask, card, { busy, choose: send }) }) };
+    const busy = sent(menu.key) || "";
+    const pick = (choice) => choose(menu, choice);
+    return { key: menu.key, body: permissionInline(ask, root(), { busy, choose: pick, offer: offerFor(ask, card, { busy, choose: pick }) }) };
   }
 
   function pressed(key, card) {
     const menu = menuOf(card);
     const choice = menu?.choices.find((each) => each.key.toLowerCase() === key);
-    if (!choice || !state.may.approve) return false;
+    if (!choice || !mayOn(card).approve) return false;
     choose(menu, choice.id);
     return true;
   }
 
-  return { asking, menuOf, choose, reply, waiting, pressed };
+  return { asking, menuOf, choose, dismiss, waiting, pressed };
 }

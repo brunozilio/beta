@@ -61,19 +61,3 @@ fn the_accounts_only_listed_are_kept_apart_from_the_ones_read_whole() {
     assert_eq!(first(("pt", true)), "listed");
     assert_eq!(home.read("asked"), "x\nx\nx\n");
 }
-
-#[test]
-fn the_model_that_runs_on_the_computer_is_offered_only_in_the_terminal() {
-    let home = Scratch::new("accounts-local");
-    let told = r#"{"accounts":[{"id":"claude"},{"id":"local"},{"id":"kiro"}]}"#;
-    home.write("agent", &format!("#!/bin/sh\necho '{told}'\n"));
-    let program = home.0.join("agent");
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-    let read = Accounts::new(&program, programs())
-        .read(&home.0, ("en", false), None)
-        .unwrap();
-    assert_eq!(
-        read.to_json(),
-        r#"{"accounts":[{"id":"claude"},{"id":"kiro"}],"tools":[],"catalog":[]}"#
-    );
-}

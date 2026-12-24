@@ -9,7 +9,7 @@ use sdk::ports::{Files, Shell};
 use std::sync::Arc;
 use std::time::Duration;
 
-fn asked(prompt: &str, mode: &str) -> Asked {
+pub fn asked(prompt: &str, mode: &str) -> Asked {
     Asked {
         prompt: prompt.to_string(),
         model: Some(mock::MODEL.to_string()),
@@ -33,7 +33,7 @@ fn signed<'a>(host: &'a Host<'a>) -> Result<Signed<'a>, String> {
     Ok((signins, providers))
 }
 
-fn printed(world: &World, asked: &Asked) -> Result<(), String> {
+pub fn printed(world: &World, asked: &Asked) -> Result<(), String> {
     talked(world, asked, None)
 }
 

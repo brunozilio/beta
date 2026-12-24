@@ -7,13 +7,17 @@ on:
       tag:
         description: Existing tag to (re)build, e.g. v0.108.2
         required: true
+      latest:
+        description: Publish it as the latest release
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.event_name == 'push' && 'release' || format('release-{0}', inputs.tag) }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: ${{ (github.event_name == 'push' || inputs.latest) && 'release' || format('release-{0}', inputs.tag) }}
+  cancel-in-progress: ${{ github.event_name == 'push' || inputs.latest }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -49,7 +53,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          LATEST: ${{ github.event_name == 'push' }}
+          LATEST: ${{ github.event_name == 'push' || inputs.latest }}
         run: |
           git fetch -q --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
           git tag -l --format='%(contents:body)' "$TAG" > notes.md

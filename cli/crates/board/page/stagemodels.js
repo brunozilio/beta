@@ -1,17 +1,15 @@
 import { h, icon, replace } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { toggleMenu } from "./menu.js";
-import { OFF, STAGES, chosenFor, openGrid, saidOf, tierName } from "./modelgrid.js";
+import { OFF, STAGES, chosenFor, openModels, saidOf, tierName } from "./modelgrid.js";
 import { modelLabel } from "./models.js";
 
 export function roleOf(stage, now) {
   const [lead, helper] = STAGES[stage];
   const own = chosenFor(now, lead);
-  if (own.model === OFF) return { model: "", tip: `${tierName(lead)}: ${saidOf(own)}` };
-  const main = chosenFor(now, "main");
-  const runs = { model: own.model || main.model, effort: own.effort || main.effort };
+  if (own.model === OFF) return { model: "", none: true, tip: `${tierName(lead)}: ${saidOf(own)}` };
   const small = helper ? chosenFor(now, helper) : null;
-  return { model: runs.model, tip: [[lead, runs], ...(small?.model ? [[helper, small]] : [])].map(([tier, each]) => `${tierName(tier)}: ${saidOf(each)}`).join(" · ") };
+  return { model: own.model, tip: [[lead, own], ...(small?.model ? [[helper, small]] : [])].map(([tier, each]) => `${tierName(tier)}: ${saidOf(each)}`).join(" · ") };
 }
 
 export function createStageModels({ now, may, choose }) {
@@ -19,7 +17,7 @@ export function createStageModels({ now, may, choose }) {
 
   function open(anchor, stage) {
     if (anchor.getAttribute("aria-expanded") === "true") return toggleMenu({ anchor });
-    openGrid({ anchor, side: "auto", now, choose, stages: [stage] });
+    openModels({ anchor, side: "auto", now, choose, stage });
   }
 
   function make(stage, drives) {
@@ -34,14 +32,14 @@ export function createStageModels({ now, may, choose }) {
     if (!STAGES[stage]) return null;
     const drives = may();
     const kept = made.get(stage)?.drives === drives ? made.get(stage) : make(stage, drives);
-    const { model, tip } = roleOf(stage, now());
+    const { model, none, tip } = roleOf(stage, now());
     const drawn = [model, tip].join("\n");
     if (drawn !== kept.drawn) {
       kept.drawn = drawn;
       kept.node.dataset.tip = tip;
       kept.node.setAttribute("aria-label", tip);
       if (!drives) kept.node.setAttribute("role", "img");
-      replace(kept.node, ...(model ? [logo(brandOf(model)), h("span.stage-model-name", {}, modelLabel(model))] : [icon("person")]));
+      replace(kept.node, ...(none ? [icon("person")] : [model ? logo(brandOf(model)) : null, h("span.stage-model-name", {}, modelLabel(model))].filter(Boolean)));
     }
     return kept.node;
   }

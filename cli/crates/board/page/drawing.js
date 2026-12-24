@@ -1,4 +1,4 @@
-import { api, attempt, render, state } from "./app.js";
+import { api, attempt, mayOn, render } from "./app.js";
 import { h } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { preview } from "./preview.js";
@@ -28,9 +28,13 @@ function currentOf(item, again) {
   return left ? -1 : picks.findIndex((pick) => pick === null);
 }
 
+const asked = (card, item) => card.items.some((each) => each.kind === "ask" && each.status === "pending" && each.drawing === item.id);
+
 export function drawingOpen(card, again) {
   const item = drawingOf(card);
-  return Boolean(item) && planning(card) && currentOf(item, again) >= 0;
+  if (!item || !planning(card)) return false;
+  const at = currentOf(item, again);
+  return at >= 0 && (item.input.picks[at] !== null || asked(card, item));
 }
 
 export function composed(drawing, picks) {
@@ -72,13 +76,13 @@ async function pick(card, item, [decision, option], { again, settle }) {
   }
 }
 
-const mayPick = (item) => state.may.approve && (item.status === "running" || state.may.drive);
+const mayPick = (card, item) => mayOn(card).approve && (item.status === "running" || mayOn(card).drive);
 
 export function drawingKey(card, key, again, settle = null) {
   const item = drawingOf(card);
   const at = item && planning(card) ? currentOf(item, again) : -1;
   const option = LETTERS.toLowerCase().indexOf(key);
-  if (at < 0 || option < 0 || !item.input.decisions[at].options[option] || !mayPick(item)) return false;
+  if (at < 0 || option < 0 || !item.input.decisions[at].options[option] || !mayPick(card, item)) return false;
   pick(card, item, [at, option], { again, settle });
   return true;
 }
@@ -101,7 +105,7 @@ function line(card, item, at, { again }) {
     again.add(redo(item, at));
     render(true);
   };
-  if (!planning(card) || !mayPick(item) || decisions[at].options.length < 2) return h("p.draw-done", {}, words);
+  if (!planning(card) || !mayPick(card, item) || decisions[at].options.length < 2) return h("p.draw-done", {}, words);
   return h("button.draw-done", { type: "button", onclick: change }, words);
 }
 
@@ -111,7 +115,7 @@ function choices(card, item, at, held) {
   const each = (option, index) =>
     h(
       `button.draw-opt${picks[at] === index ? ".on" : ""}`,
-      { type: "button", disabled: !mayPick(item), "aria-pressed": String(picks[at] === index), onclick: () => pick(card, item, [at, index], held) },
+      { type: "button", disabled: !mayPick(card, item), "aria-pressed": String(picks[at] === index), onclick: () => pick(card, item, [at, index], held) },
       shown(card, item, picks.with(at, index), option),
       h("b", {}, h("kbd", {}, LETTERS[index]), option),
     );
@@ -135,5 +139,5 @@ export function drawingView(card, item, held) {
 
 const latest = (card, item) => drawingOf(card)?.id === item.id;
 
-fill("drawing-key", ({ card, item }) => latest(card, item) && [planning(card), mayPick(item), Boolean(load(card, item.input.drawing))].join());
+fill("drawing-key", ({ card, item }) => latest(card, item) && [planning(card), mayPick(card, item), Boolean(load(card, item.input.drawing))].join());
 fill("drawing", ({ card, item, again }) => latest(card, item) && drawingView(card, item, { again }));

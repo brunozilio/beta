@@ -113,8 +113,7 @@ fn sent(
 
 pub(super) fn chosen(wanted: &str) -> Result<usize, String> {
     builtin::modes::named(wanted).map_err(|_| {
-        let names: Vec<(&str, &str)> = builtin::modes::listed();
-        let names: Vec<&str> = names.iter().map(|(name, _)| *name).collect();
+        let names = builtin::modes::listed();
         tr!(
             "there is no permission mode named {}; use one of: {}",
             wanted,

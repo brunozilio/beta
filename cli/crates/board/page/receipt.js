@@ -28,10 +28,11 @@ function finishedAt(card) {
 const STOPS = new Set(["user", "error"]);
 const answers = (item) => item.kind === "result" && Boolean(String(item.text || "").trim());
 
-function builtBy(items) {
-  const opened = items.findIndex((item) => item.kind === "pull" && item.event === "opened");
+function builtBy(items, lap) {
+  const start = lap ? items.findIndex((item) => item.id === lap) : -1;
+  const opened = items.findIndex((item, at) => at > start && item.kind === "pull" && item.event === "opened");
   const before = opened < 0 ? items : items.slice(0, opened);
-  const from = before.findLastIndex((item) => item.kind === "verdict" && item.approved);
+  const from = Math.max(start, before.findLastIndex((item) => item.kind === "verdict" && item.approved));
   if (from < 0) return "";
   const told = before.slice(from + 1).find((item) => STOPS.has(item.kind) || answers(item));
   return told && answers(told) ? told.text : "";
@@ -47,7 +48,7 @@ export function receiptOf(card) {
   if (later.some((item) => !LATER.has(item.kind))) return null;
   const last = before.findLast((item) => !LATER.has(item.kind) && item.kind !== "console");
   if (!pullsOf(card).length && !(last && answers(last))) return null;
-  return { key: `receipt:${at}`, at, result: builtBy(before), notes: later.filter((item) => item.kind === "note").map((item) => item.id) };
+  return { key: `receipt:${at}`, at, result: builtBy(before, card.lap), notes: later.filter((item) => item.kind === "note").map((item) => item.id) };
 }
 
 const HEADING = /^\s*(#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/;
@@ -137,7 +138,7 @@ export function receipt(card, found, { open, elapsed = SEALING, toggle }) {
 export function covered(nodes, found, open) {
   if (open) return nodes;
   const notes = new Set(found.notes.map((id) => `${id}:0`));
-  const left = nodes.filter((node) => notes.has(node.dataset.item));
+  const left = nodes.filter((node) => notes.has(node.dataset.item) || "unsent" in node.dataset);
   left[0]?.classList.remove("joined");
   left.at(-1)?.classList.remove("links");
   return left;

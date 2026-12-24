@@ -1,16 +1,12 @@
 mod add_dir;
 mod advisor;
-mod background;
 mod browser;
 mod btw;
 mod clear;
 mod compact;
 mod config;
-mod connect;
 mod consent;
 mod context;
-mod disconnect;
-mod exit;
 mod insights;
 mod labels;
 mod learn;
@@ -23,10 +19,8 @@ mod model;
 mod plan;
 mod plugins;
 mod provider;
-mod quiet;
 mod recap;
 mod registry;
-mod remote_control;
 mod rename;
 pub(crate) mod resume;
 mod skills;
@@ -35,21 +29,17 @@ mod style;
 mod suggest;
 mod tools;
 mod usage;
-mod voice;
 mod watch;
 mod web;
 mod workflows;
 
 use crate::app::App;
-use crate::console::{Console, Entry, Tab};
+use crate::console::Entry;
 use crate::views::panel;
-use builtin::modes::Current;
-use harness::Glance;
 use words::tr;
 
 pub use labels::{CONNECTED, back};
 pub use menu::menus;
-pub use quiet::quiet;
 
 pub trait Command {
     fn name(&self) -> &'static str;
@@ -61,27 +51,6 @@ pub trait Command {
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String>;
-
-    fn glance(&self) -> Option<usize> {
-        None
-    }
-}
-
-pub fn beside(
-    console: &dyn Console,
-    seen: (&Glance, &Current, &str),
-    input: &str,
-) -> Option<(Vec<Tab>, usize)> {
-    let opened = glanced(input)?;
-    Some((crate::views::status::tabs(console, seen), opened))
-}
-
-fn glanced(input: &str) -> Option<usize> {
-    let name = input.trim().strip_prefix('/')?.split(' ').next()?;
-    let found = registry::all()
-        .into_iter()
-        .find(|each| each.name() == name)?;
-    found.glance()
 }
 
 pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
@@ -103,13 +72,6 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
             .run(app, args)
             .or_else(|problem| failed(app, &format!("/{name}"), &problem)),
         None => skill(app, name, args),
-    }
-}
-
-pub fn said(app: &mut App, input: &str) -> Result<(), String> {
-    match input.is_empty() {
-        true => Ok(()),
-        false => app.turn(input, None),
     }
 }
 
@@ -156,6 +118,3 @@ fn skill(app: &mut App, name: &str, args: &str) -> Result<(), String> {
     };
     app.turn(&text, Some(&instructions))
 }
-
-#[cfg(test)]
-mod tests;

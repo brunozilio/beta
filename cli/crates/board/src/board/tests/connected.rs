@@ -64,7 +64,7 @@ fn an_app_gets_only_what_was_granted_and_what_the_person_s_role_allows() {
     let refused = used(
         &board,
         &scope(&[Group::See], None),
-        ("create_task", r#"{"description":"x"}"#),
+        ("create_task", r#"{"description":"x","model":"a:one"}"#),
     );
     assert!(refused.unwrap_err().contains("was not allowed"));
     board.stop();
@@ -76,7 +76,8 @@ fn an_app_kept_to_a_squad_reaches_no_task_of_another() {
     let (one, two) = (squad(&folder, &board, "one"), squad(&folder, &board, "two"));
     let (whole, kept) = (scope(&GROUPS, None), scope(&GROUPS, Some(&one)));
     let make = |scope: &Scope, squad: &str| {
-        let given = format!(r#"{{"description":"look at it","project":"{squad}"}}"#);
+        let given =
+            format!(r#"{{"description":"look at it","model":"a:one","project":"{squad}"}}"#);
         used(&board, scope, ("create_task", &given)).unwrap()
     };
     let other = make(&whole, &two);
@@ -101,7 +102,7 @@ fn what_an_app_does_is_noted_with_its_name() {
     used(
         &board,
         &scope(&GROUPS, None),
-        ("create_task", r#"{"description":"x"}"#),
+        ("create_task", r#"{"description":"x","model":"a:one"}"#),
     )
     .unwrap();
     let acts = folder.read("acts");
@@ -158,7 +159,12 @@ fn a_task_an_app_creates_is_worked_on_in_the_person_s_language() {
     } = bench("app tongue");
     let whole = scope(&GROUPS, None);
     let make = || {
-        let made = used(&board, &whole, ("create_task", r#"{"description":"x"}"#)).unwrap();
+        let made = used(
+            &board,
+            &whole,
+            ("create_task", r#"{"description":"x","model":"a:one"}"#),
+        )
+        .unwrap();
         let card = board.flow.store.get(text(&made, "id")).unwrap();
         card.text("language").to_string()
     };

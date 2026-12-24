@@ -1,9 +1,10 @@
 use crate::board::Board;
+use crate::crew::Workers;
 use crate::machine::now;
 use crate::people::Person;
 use crate::routes::{Told, refuse};
 use crate::store::Store;
-use crate::value::{figure, object, set, string};
+use crate::value::{figure, object, set, string, within};
 use json::Value;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -161,6 +162,22 @@ impl Usage {
         ])
     }
 
+    pub(crate) fn central(&self) -> Vec<(&'static str, Value)> {
+        let Some(gauges) = self.gauges.get() else {
+            return Vec::new();
+        };
+        let glance = gauges.glance();
+        let mut told = vec![("cores", figure(glance.cores as u64))];
+        if let Some(share) = self.processor(&glance).get("share") {
+            told.push(("processor", share.clone()));
+        }
+        if let Ok((used, total)) = glance.memory {
+            told.push(("used", figure(used)));
+            told.push(("memory", figure(total)));
+        }
+        told
+    }
+
     fn history(&self) -> Value {
         let each = |point: &Point| {
             object(vec![
@@ -175,8 +192,13 @@ impl Usage {
 
 impl Board {
     pub fn gauged(&self, gauges: Arc<dyn Gauges>) {
+        self.flow.tidy.gauged(Arc::clone(&gauges));
         let _ = self.usage.gauges.set(gauges);
         self.usage.sample();
+    }
+
+    pub fn worked_by(&self, workers: Arc<dyn Workers>) {
+        self.flow.crew.led_by(workers);
     }
 
     pub(crate) fn measured(&self, person: &Person) -> Told {
@@ -190,6 +212,11 @@ impl Board {
             ("disk", amount(gauges.disk())),
             ("history", self.usage.history()),
         ]);
+        if self.flow.lanes.full()
+            && let Some(disk) = within(&mut told, "disk")
+        {
+            set(disk, "low", Value::Bool(true));
+        }
         let found = gauges.containers();
         if let Err(why) = &found {
             set(&mut told, "containers", problem(why));

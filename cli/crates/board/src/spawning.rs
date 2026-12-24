@@ -3,9 +3,10 @@ use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
 use crate::interrupted::asked_by;
-use crate::leading::built;
+use crate::leading::{Led, built};
 use crate::reading;
 use crate::runner::{Live, Runner, Turn};
+use crate::serving::{MODEL, NEEDS, NO_MODEL};
 use crate::value::object;
 use std::path::Path;
 use std::sync::Arc;
@@ -94,7 +95,11 @@ impl Flow {
         };
         let images = images::sent((&self.data, id), &[&opening, images].concat())?;
         let mode = self.mode(&card);
-        let led = self.led(&card, built(&card));
+        let led = Led::of(&card, built(&card));
+        if led.model.is_empty() {
+            self.store.edit(id, |card| card.say(NEEDS, MODEL));
+            return Err(NO_MODEL.to_string());
+        }
         let turn = Turn {
             prompt,
             mode: mode.to_string(),
@@ -105,6 +110,7 @@ impl Flow {
         };
         let by = self.runner.person(id);
         self.store.edit(id, |card| asked_by(card, &by));
+        self.signed(&card)?;
         self.runner.send(id, &turn)
     }
 }

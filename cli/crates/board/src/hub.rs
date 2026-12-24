@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 mod lent;
 mod repos;
 
-pub use lent::{author, environment};
+pub use lent::{environment, server};
 pub use repos::{clone, holds_in, listed, managed, shelf};
 
 const FOLDER: &str = "gh";
@@ -80,19 +80,18 @@ pub fn url_in(line: &str) -> Option<String> {
     url.map(str::to_string)
 }
 
-fn learned(programs: &Programs, at: &Path) -> Result<(), String> {
+pub fn user(programs: &Programs) -> Result<Value, String> {
     let asked = ["gh", "api", "user"];
     let ran = programs.run(&asked, Path::new("/"));
     let user = json::parse(&ran.out).ok().filter(|_| ran.ok);
     let user = user.ok_or_else(|| format!("GitHub did not say who signed in: {}", ran.err))?;
     let (login, name) = (text(&user, "login"), text(&user, "name"));
     let id = user.get("id").and_then(Value::as_f64).unwrap_or(0.0) as u64;
-    let who = object(vec![
+    Ok(object(vec![
         ("login", string(login)),
         ("name", string(if name.is_empty() { login } else { name })),
         ("id", figure(id)),
-    ]);
-    write_whole(&at.join(WHO), &who.to_json())
+    ]))
 }
 
 fn refusal(said: &[String]) -> String {
@@ -258,7 +257,8 @@ impl Hub {
 }
 
 fn kept(programs: &Programs, draft: &Path, at: &Path) -> Result<(), String> {
-    learned(&programs.with(lent::signing(draft)), draft)?;
+    let who = user(&programs.with(lent::signing(draft)))?;
+    write_whole(&draft.join(WHO), &who.to_json())?;
     let _ = fs::remove_dir_all(at);
     fs::rename(draft, at).map_err(|error| format!("cannot keep the sign-in: {error}"))
 }

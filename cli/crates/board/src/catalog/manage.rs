@@ -19,6 +19,11 @@ const MEMBERS: Field = may(
 const JIRA: Field = may("jira", Kind::Text, "The key of its Jira space");
 const CONFLUENCE: Field = may("confluence", Kind::Text, "The key of its Confluence space");
 const ZEPHYR: Field = may("zephyr", Kind::Text, "The key of its Zephyr project");
+const LIMIT: Field = may(
+    "limit",
+    Kind::Whole,
+    "What it means to spend in a month, in whole US dollars, or 0 for no limit; it only warns",
+);
 
 pub const ALL: &[Action] = &[
     tool(
@@ -34,6 +39,7 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
         ],
     ),
     tool(
@@ -50,6 +56,21 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
+        ],
+    ),
+    tool(
+        "GET /api/projects/:id/spent",
+        "get_squad_spending",
+        READS,
+        "Read what a squad spent since a moment, its monthly limit and, for an administrator, who spent it.",
+        &[
+            SQUAD,
+            query(
+                "since",
+                Kind::Whole,
+                "Milliseconds since 1970, the start of the month",
+            ),
         ],
     ),
     tool(
@@ -63,7 +84,7 @@ pub const ALL: &[Action] = &[
         "GET /api/server",
         "get_server",
         READS,
-        "Read how many tasks may plan and build at the same time, how many do, and whether tasks resume after a restart.",
+        "Read how many tasks may plan and build at the same time, how many do, whether the queue of each is paused and whether tasks resume after a restart.",
         &[],
     ),
     tool(
@@ -71,6 +92,13 @@ pub const ALL: &[Action] = &[
         "get_server_usage",
         READS,
         "Read the memory, processor and disk the server uses, and what each task and container takes.",
+        &[],
+    ),
+    tool(
+        "GET /api/server/findings",
+        "get_findings",
+        READS,
+        "Read what the server noticed by itself in the tasks: failures, conflicts, reviews with points left out, tests that fail in several tasks, long waits and high costs, the open ones first.",
         &[],
     ),
     tool(
@@ -154,7 +182,7 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change either a person's role or whether their access is on.",
         &[
-            must("name", Kind::Text, "The person's name, from list_people"),
+            must("name", Kind::Text, "The person's id, from list_people"),
             may(
                 "role",
                 Kind::Pick(&["viewer", "approver", "operator", "admin"]),
@@ -176,9 +204,8 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change what people may connect of their own on this server.",
         &[
-            may("providers", Kind::Flag, "Their own AI providers"),
             may("tools", Kind::Flag, "Their own services"),
-            may("shared", Kind::Flag, "The server's accounts"),
+            may("shared", Kind::Flag, "The server's services"),
         ],
     ),
     tool(

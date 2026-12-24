@@ -1,19 +1,20 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card as cardOf, hopTask, open, render, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { agentBusy, moving } from "./stopping.js";
+import { agentBusy, moving, stops } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
 import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
+import { partly } from "./tasksync.js";
 import { many, t } from "./words.js";
 import { changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, doubts, inReview, pullNext, unopened } from "./pulls.js";
-import { askFix, openPull } from "./mergeway.js";
+import { askFix, openPull, opening } from "./mergeway.js";
 import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
@@ -59,7 +60,7 @@ export function mountReview(root, id, pane, tools) {
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
   const threads = () => current()?.threads || [];
   const talks = () => threadsOf(current());
-  const can = () => Boolean(state.may?.approve);
+  const can = () => Boolean(mayOn(current()).approve);
   const isViewed = reading.viewed;
   const cluster = reading.cluster;
   let finishing = "";
@@ -102,7 +103,7 @@ export function mountReview(root, id, pane, tools) {
   };
 
   function threadOf(thread) {
-    if (thread.finding) return findingView(thread, { drafts, drive: Boolean(state.may.drive), busy: Boolean(busy), onFinding: answered });
+    if (thread.finding) return findingView(thread, { drafts, drive: Boolean(mayOn(current()).drive), busy: Boolean(busy), onFinding: answered });
     return threadView(thread, {
       me: talk.me(),
       can: can(),
@@ -276,15 +277,16 @@ export function mountReview(root, id, pane, tools) {
     paintSide(current());
   }
 
-  function approve() {
+  function approve(sure = false) {
+    if (sure !== true && stops(current(), "done")) return toast(t("The agent is still working"), { action: { label: t("Stop and move"), run: () => approve(true) } });
     const wanted = moving(current(), "done");
-    if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
+    act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
   function conclude() {
     const { print } = view;
     if (!print) return;
     const all = reading.files.map((file) => file.path);
-    act("finish", () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true }), () => (reading.mark(all, true), pane.stages(), ""));
+    act("finish", () => opening(id, () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true })), () => (reading.mark(all, true), pane.stages(), ""));
   }
   function chooseReader(anchor) {
     const rows = modelRows(view.readers, "", keptReader(view.readers));
@@ -295,7 +297,7 @@ export function mountReview(root, id, pane, tools) {
   let shutReader = null;
   const readerButton = readerPick((anchor) => (shutReader = chooseReader(anchor)));
 
-  const found = () => (state.may.drive ? waitingOf(current()?.opinion).length : 0);
+  const found = () => (mayOn(current()).drive ? waitingOf(current()?.opinion).length : 0);
 
   const settling = findingActs({ id, act, count: found });
   const fixAll = settling.all;
@@ -320,7 +322,7 @@ export function mountReview(root, id, pane, tools) {
       print: view.print,
       readers: view.readers,
       reader: keptReader(view.readers),
-      drive: Boolean(state.may.drive),
+      drive: Boolean(mayOn(current()).drive),
       busy: Boolean(busy),
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
@@ -345,7 +347,7 @@ export function mountReview(root, id, pane, tools) {
   const talking = h("div.rv-talking", { tabindex: "-1" });
 
   function quietActions(card, waiting) {
-    if (!state.may.drive) return [];
+    if (!mayOn(current()).drive) return [];
     const { done, all } = reading.counted();
     const quiet = (look, name, label, run) => h(`button.btn.ghost${look}`, { type: "button", "data-focus": `step:${name}`, onclick: run }, label);
     return [
@@ -359,20 +361,21 @@ export function mountReview(root, id, pane, tools) {
     if (!card || !reading.files.length || busy) return pane.next(null);
     const notes = openThreads(threads()).filter(pending).length;
     const decide = () => pane.reveal("end");
+    const shown = (run) => () => (decide(), run());
     const steps = {
       fix: { label: t("Fix all"), run: fixAll },
       mark: { label: t("Mark reviewed"), run: markCluster },
       next: { label: t("Next cluster"), run: nextCluster },
       view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
       send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
-      finish: { label: t("Approve and open PR"), run: conclude },
-      reopen: { label: t("Try again"), run: () => act("open", () => openPull(id), () => "") },
+      finish: { label: t("Approve and open PR"), run: shown(conclude) },
+      reopen: { label: t("Try again|verb"), run: shown(() => act("open", () => openPull(id), () => "")) },
       merge: { label: t("Merge"), run: decide },
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(stepsOf({ card, may: state.may, ...reading.counted() })[0] || { kind: "" }, Boolean(notes && state.may.drive), found());
-    const after = state.may.drive ? pullNext(card, reading.counted()) : "";
+    const own = reviewStep(stepsOf({ card, may: mayOn(current()), ...reading.counted() })[0] || { kind: "" }, Boolean(notes && mayOn(current()).drive), found());
+    const after = mayOn(current()).drive ? pullNext(card, reading.counted()) : "";
     pane.next(steps[FIXES[after] || after === "reopen" || (after === "merge" && own !== "send") ? after : own || after]);
   }
 
@@ -395,14 +398,14 @@ export function mountReview(root, id, pane, tools) {
               {},
               h("h2.rv-label", {}, t("Notes")),
               bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => goTo(thread.path, `rv-thread-${thread.id}`) }),
-              waiting.length && state.may.drive ? h("button.btn.rv-send", { type: "button", "data-focus": "send", onclick: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
+              waiting.length && mayOn(current()).drive ? h("button.btn.rv-send", { type: "button", "data-focus": "send", onclick: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
             )
           : null,
       ),
     );
     if (!talking.contains(readerButton)) shutReader?.(false);
     pulled.update();
-    step.update({ card, may: state.may, busy, found: found(), quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
+    step.update({ card, may: mayOn(current()), busy, found: found(), quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
   }
 
   function paintHead() {
@@ -495,6 +498,7 @@ export function mountReview(root, id, pane, tools) {
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
+    if (partly(card)) return;
     if (!primed) for (const thread of card.threads || []) for (const comment of thread.comments || []) known.add(comment.id);
     primed = true;
     if (card.worktree && view.diff === null && !view.diffError) load(false);

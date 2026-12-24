@@ -169,6 +169,7 @@ impl Board {
             status: 200,
             kind: media(&name),
             body: bytes,
+            lasting: false,
         })
     }
 }

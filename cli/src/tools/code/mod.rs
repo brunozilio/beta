@@ -63,7 +63,7 @@ declare var console: {log, info, debug, warn, error: (...args: unknown[]) => voi
 declare function searchTools(query: string, max?: number): Promise<{name: string; about: string; input: string}[] | {error: string}>;
 declare function describeTool(name: string): Promise<{name: string; description: string; inputSchema: object} | {error: string}>;
 
-A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`, and always when the command never ran (refused by a guardrail or the person, or invalid), with the reason in its message and `stderr`; a value in `${}` is quoted for you. Every `$` starts in the project root, or in the folder `.cwd(dir)` names, relative to the root: a `cd` inside one command does not carry to the next, and file paths are relative to the root too. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object, throwing an Error with its text when the call fails. Read resolves to {file: {filePath, content, numLines, startLine, totalLines}}, Glob to {filenames, numFiles, truncated}, Grep to {mode, filenames, numFiles} or, by output_mode, {mode, content, numLines} or {mode, content, numFiles, numMatches}, Bash to {stdout, stderr, interrupted}, Edit to {filePath, oldString, newString, replaceAll, replacements}, Write to {filePath, content}, and any other tool to its text: `const { file } = await Read({file_path: 'src/main.rs'})`. A script still running after `timeout` milliseconds of its own running time (default 30000, at most 600000; time inside tool calls and approvals does not count) moves to the background and the call returns a receipt: do not send it again. It runs on for up to two hours; the tool calls it makes there wait until you call REPL again (any code, such as `null`), and its result comes with your next message or REPL call. Escape stops every script, and a stopped runner loses the values kept.";
+A shell command's stderr is merged into its stdout, and a script gets the whole output, not cut. `$` throws a ShellError on a non-zero exit unless `.nothrow()`, and always when the command never ran (refused by a guardrail or the person, or invalid), with the reason in its message and `stderr`; a value in `${}` is quoted for you. Every `$` starts in the project root, or in the folder `.cwd(dir)` names, relative to the root: a `cd` inside one command does not carry to the next, and file paths are relative to the root too. `console` is not delivered with the result; `log` is. Every other tool is a function of its own name taking its usual arguments as one object, throwing an Error with its text when the call fails. Read resolves to {file: {filePath, content, numLines, startLine, totalLines}}, Glob to {filenames, numFiles, truncated}, Grep to {mode, filenames, numFiles} or, by output_mode, {mode, content, numLines} or {mode, content, numFiles, numMatches}, Bash to {stdout, stderr, interrupted}, Edit to {filePath, oldString, newString, replaceAll, replacements}, Write to {filePath, content}, and any other tool to its text, the images of its answer (the last three of a script) coming to you with the result: `const { file } = await Read({file_path: 'src/main.rs'})`. A script still running after `timeout` milliseconds of its own running time (default 30000, at most 600000; time inside tool calls and approvals does not count) moves to the background and the call returns a receipt: do not send it again. It runs on for up to two hours; the tool calls it makes there wait until you call REPL again (any code, such as `null`), and its result comes with your next message or REPL call. Escape stops every script, and a stopped runner loses the values kept.";
 
 type Shared = Arc<Mutex<Runner>>;
 
@@ -172,12 +172,13 @@ impl Tool for Code {
         let ran = script::drain(&mut runner, ctx.front, calls)
             .and_then(|()| script::run(&mut runner, ctx.front, calls, code, ms));
         let earlier = std::mem::take(&mut runner.finished);
+        let seen = std::mem::take(&mut runner.seen);
         match ran {
-            Ok(Ended::Done(ran)) => output::joined(earlier, output::rendered(&ran)),
+            Ok(Ended::Done(ran)) => output::joined(earlier, output::rendered(&ran), seen),
             Ok(Ended::Moved(id)) => {
                 let until_ms = ctx.clock.now_ms() + runner::BACKGROUND_MS;
                 runner.detached.push(runner::Detached { id, until_ms });
-                output::joined(earlier, (output::receipt(id, ms), false))
+                output::joined(earlier, (output::receipt(id, ms), false), seen)
             }
             Err(stop) => {
                 runner.reset();

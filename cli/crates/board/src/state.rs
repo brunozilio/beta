@@ -1,14 +1,18 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
+use crate::crew::CHOSEN;
+use crate::glimpse::glimpse;
 use crate::images;
-use crate::leading::built;
+use crate::leading::{Led, built};
 use crate::moding;
+use crate::notes::hidden;
 use crate::opinion::ordered;
-use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
-use crate::routes::{Call, Told, effort, refuse};
+use crate::reviewing::review_choice;
+use crate::routes::{Call, Refused, Told, effort, refuse};
+use crate::serving::NO_MODEL;
 use crate::settings::Settings;
 use crate::speaking;
 use crate::tiers;
@@ -16,56 +20,59 @@ use crate::titles;
 use crate::value::{holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
+use sdk::settings::DEFAULT_EFFORT;
+use std::collections::HashSet;
 
-fn known(settings: &Settings, models: &[String], given: &str) -> bool {
-    let listing = models.len() <= settings.models.len() && given.contains(':');
-    offered(given) && (listing || models.iter().any(|model| model == given))
+struct Known {
+    models: Vec<String>,
+    listing: bool,
+}
+
+impl Known {
+    fn has(&self, given: &str) -> bool {
+        let listed = || self.models.iter().any(|model| model == given);
+        offered(given) && (listed() || (self.listing && given.contains(':')))
+    }
 }
 
 impl Board {
-    fn models(&self, settings: &Settings, owner: &Owner) -> Vec<String> {
-        let mut models = self.mine.models(owner);
-        let allowed = Allowed::load(&self.flow.data);
-        let shared = allowed.is_ok_and(|allowed| allowed.to(owner, true).shared);
-        let lent = shared.then(|| [self.console.models(), settings.models.clone()].concat());
-        for model in lent.unwrap_or_default() {
-            if !models.contains(&model) {
-                models.push(model);
-            }
+    pub fn sized(&self, smalls: impl IntoIterator<Item = (String, String)>) {
+        let all = smalls.into_iter();
+        let all = all.map(|(provider, model)| (provider, string(model)));
+        let _ = self.smalls.set(Value::Object(all.collect()));
+    }
+
+    fn known(&self) -> Known {
+        let mut models = self.console.models();
+        let listing = models.is_empty();
+        let mut seen = HashSet::new();
+        models.retain(|model| offered(model) && seen.insert(model.clone()));
+        Known { models, listing }
+    }
+
+    pub(crate) fn models_for(&self) -> Vec<String> {
+        self.known().models
+    }
+
+    pub(crate) fn chosen_model(&self, given: &str) -> Result<String, Refused> {
+        match given {
+            "" => Err(refuse(400, NO_MODEL)),
+            given if self.known().has(given) => Ok(given.to_string()),
+            given => Err(refuse(
+                400,
+                &format!("{given} is not offered by a connected account; choose another model"),
+            )),
         }
-        models.retain(|model| offered(model));
-        models
     }
 
-    pub(crate) fn models_for(&self, person: &Person) -> Vec<String> {
-        self.models(&self.settings_of(person), &Owner::from(person))
+    pub(crate) fn readers(&self, card: &Card) -> Vec<String> {
+        let current = Led::of(card, built(card)).model;
+        ordered(self.known().models, &current, review_choice(card))
     }
 
-    pub(crate) fn chosen_model(&self, person: &Person, given: &str) -> String {
-        let settings = self.settings_of(person);
-        let models = self.models(&settings, &Owner::from(person));
-        match known(&settings, &models, given) && given != settings.model {
-            true => given.to_string(),
-            false => String::new(),
-        }
-    }
-
-    pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
-        let settings = self.settings();
-        let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
-        let current = self.flow.led(card, built(card)).model;
-        let chosen = self.flow.review_choice(card, Some(&owner));
-        ordered(self.models(&settings, &owner), &current, &chosen)
-    }
-
-    pub(crate) fn chosen_tiers(&self, person: &Person, given: &Value) -> Value {
-        let settings = self.settings_of(person);
-        let models = self.models(&settings, &Owner::from(person));
-        tiers::read(given, |model| known(&settings, &models, model))
-    }
-
-    fn settings_of(&self, person: &Person) -> Settings {
-        self.flow.settings_for(&Owner::from(person))
+    pub(crate) fn chosen_tiers(&self, given: &Value) -> Value {
+        let known = self.known();
+        tiers::read(given, |model| known.has(model))
     }
 
     fn projects(&self, person: &Person) -> Value {
@@ -77,7 +84,7 @@ impl Board {
                 ])
             });
             let repos = Value::Array(repos.collect());
-            let mut shown = project.0;
+            let mut shown = hidden(project.0);
             let own = holds(shown.get("owner"));
             if !own && !person.is_at_least(Role::Admin) {
                 set(&mut shown, "context", string(""));
@@ -90,36 +97,49 @@ impl Board {
         Value::Array(found.map(each).collect())
     }
 
-    pub(crate) fn state(&self, person: &Person) -> Result<Value, String> {
-        let settings = self.settings_of(person);
-        let cards = self.flow.store.all().into_iter();
-        let cards = cards.filter(|card| person.sees(card)).map(|card| card.0);
-        let (jira, github) = self.connected(&settings);
-        let connections = object(vec![
+    pub(crate) fn connections(&self, settings: &Settings) -> Value {
+        let (jira, github) = self.connected(settings);
+        object(vec![
             ("jira", string(jira)),
             ("github", string(github)),
             ("jiraConfigured", Value::Bool(settings.jira.is_some())),
             ("jql", string(&settings.jql)),
-        ]);
+        ])
+    }
+
+    fn cards(&self, person: &Person, brief: bool) -> Value {
+        self.flow.store.look(|cards| {
+            let mut seen: Vec<&Card> = cards.iter().filter(|card| person.sees(card)).collect();
+            seen.sort_by(|one, two| two.updated().total_cmp(&one.updated()));
+            let each = |card: &Card| match brief {
+                true => glimpse(&card.0),
+                false => card.0.clone(),
+            };
+            Value::Array(seen.into_iter().map(each).collect())
+        })
+    }
+
+    pub(crate) fn state(&self, person: &Person, brief: bool) -> Result<Value, String> {
+        let settings = self.settings();
         let console = match person.is_at_least(Role::Admin) {
             true => self.console.card(&settings.effort).0,
             false => Value::Null,
         };
-        let models = self.models(&settings, &Owner::from(person));
-        let models = models.iter().map(string).collect();
+        let known = self.known();
+        let models = known.models.iter().map(string).collect();
         let (squad, squads) = self.squad_of(person)?;
         let mut told = object(vec![
             ("name", string(sys::brand::name())),
             ("allowed", self.allowed(person)?),
-            ("cards", Value::Array(cards.collect())),
+            ("cards", self.cards(person, brief)),
             ("projects", self.projects(person)),
             ("people", self.drawn(person)),
             ("workspace", string(self.workspace.to_string_lossy())),
-            ("model", string(&settings.model)),
             ("models", Value::Array(models)),
-            ("effort", string(&settings.effort)),
-            ("tiers", settings.tiers.clone()),
-            ("connections", connections),
+            ("listing", Value::Bool(known.listing)),
+            ("smalls", self.smalls.get().cloned().unwrap_or(Value::Null)),
+            ("effort", string(DEFAULT_EFFORT)),
+            ("connections", self.connections(&settings)),
             ("skills", Value::Array(Vec::new())),
             ("menu", self.console.menu()),
             ("mentions", self.console.mentions()),
@@ -148,7 +168,7 @@ impl Board {
             let why = "that project no longer exists; choose another";
             return Err(refuse(400, why));
         }
-        let model = self.chosen_model(call.person, text(body, "model"));
+        let model = self.chosen_model(text(body, "model"))?;
         let mut fields = vec![
             ("title", string(named.title)),
             ("description", string(named.description)),
@@ -157,10 +177,14 @@ impl Board {
             ("model", string(model)),
         ];
         let tiers = body.get("tiers");
-        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
+        let tiers = tiers.map(|given| self.chosen_tiers(given));
         fields.extend(tiers.map(|tiers| ("tiers", tiers)));
         fields.extend(speaking::of(call.query).map(|code| (speaking::FIELD, string(code))));
         fields.extend(moding::started(body, self.flow.sandboxed()));
+        let worker = text(body, CHOSEN);
+        if !worker.is_empty() {
+            fields.push((CHOSEN, string(worker)));
+        }
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
         let id = self.flow.random.uuid();
         let given = images::read(body).map_err(|why| refuse(400, &why))?;
@@ -170,7 +194,7 @@ impl Board {
             fields.push(("images", images::named(&names)));
         }
         let mut card = Card::blank(&id, fields);
-        call.person.takes(&mut card);
+        call.person.owns(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
         self.flow.titled(card.id());

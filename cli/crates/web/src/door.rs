@@ -21,16 +21,9 @@ struct Code {
     until: Instant,
 }
 
-pub(crate) struct Grant {
-    pub(crate) entry: Entry,
-    pub(crate) challenge: String,
-    pub(crate) until: Instant,
-}
-
 #[derive(Default)]
 pub(crate) struct Held {
     codes: HashMap<String, Code>,
-    pub(crate) grants: HashMap<String, Grant>,
     pub(crate) promises: HashMap<String, Promise>,
     pub(crate) entries: Entries,
 }
@@ -99,18 +92,6 @@ impl Door {
         Ok(code)
     }
 
-    pub(crate) fn promised(&self, grant: Grant) -> Result<String, String> {
-        let now = Instant::now();
-        let mut held = self.held();
-        held.grants.retain(|_, each| each.until > now);
-        if held.grants.len() >= MOST {
-            return Err("too many people are entering at once; try again in a minute".to_string());
-        }
-        let code = token()?;
-        held.grants.insert(code.clone(), grant);
-        Ok(code)
-    }
-
     fn coded(&self, credential: &str) -> Option<Result<String, String>> {
         let mut held = self.held();
         let found = held.codes.get(credential)?;
@@ -156,6 +137,10 @@ impl Door {
 
     pub(crate) fn proves(&self, name: &str, password: &str) -> Result<bool, String> {
         self.in_turn(|| self.identity.signed(name, password).is_some())
+    }
+
+    pub(crate) fn renews(&self, name: &str, password: &str) -> Result<(), String> {
+        self.in_turn(|| self.identity.renew(name, password))?
     }
 
     pub fn known(&self, name: &str) -> Option<Principal> {
@@ -216,16 +201,22 @@ impl Door {
         inside
     }
 
+    fn ended(&self, id: &str, but: &str) -> usize {
+        let mut held = self.held();
+        held.codes.retain(|_, each| each.principal.id != id);
+        held.promises
+            .retain(|_, each| each.entry.principal.id != id);
+        held.entries.alone(but, id)
+    }
+
     pub fn alone(&self, entry: &str) -> Option<(Principal, usize)> {
         let person = self.inside(entry)?;
-        let mut held = self.held();
-        held.codes.retain(|_, each| each.principal.id != person.id);
-        held.grants
-            .retain(|_, each| each.entry.principal.id != person.id);
-        held.promises
-            .retain(|_, each| each.entry.principal.id != person.id);
-        let ended = held.entries.alone(entry, &person.id);
+        let ended = self.ended(&person.id, entry);
         Some((person, ended))
+    }
+
+    pub fn close(&self, id: &str) {
+        self.ended(id, "");
     }
 }
 

@@ -25,7 +25,6 @@ fn a_new_file_previews_as_all_additions() {
         )
         .unwrap();
     assert_eq!(diff, "--- a.txt\n+++ a.txt\n@@ -0,0 +1,2 @@\n+x\n+y\n");
-    assert_eq!(ui::diffview::target(&diff), Some(("a.txt", true)));
 }
 
 #[test]
@@ -38,7 +37,7 @@ fn an_existing_file_previews_the_changed_lines() {
         )
         .unwrap();
     assert!(diff.contains("-y\n+z\n"));
-    assert_eq!(ui::diffview::target(&diff), Some(("a.txt", false)));
+    assert!(diff.starts_with("--- a.txt\n+++ a.txt\n"), "{diff}");
 }
 
 #[test]

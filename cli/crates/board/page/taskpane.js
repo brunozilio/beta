@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card, goBack, open, state } from "./app.js";
+import { api, attempt, card, goBack, mayOn, open, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
 import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
@@ -55,7 +55,7 @@ export function mountTask(main, { id }) {
   const doc = docOf(id);
   const reading = createReading(id, doc);
   const looking = () => viewOf(state.view.look).id;
-  const drives = () => Boolean(state.may.drive);
+  const drives = () => Boolean(mayOn(card(id)).drive);
   const models = createStageModels({ now: () => choicesOf(card(id)), may: drives, choose: (fields) => chooseModels(id, fields) });
   const modes = createModes({ card: () => card(id), may: drives, sandboxed: () => Boolean(state.allowed.sandboxed), send: (buildMode) => attempt(() => api("PATCH", `/api/cards/${id}`, { buildMode })) });
   const stages = createStages({ read: () => ({ card: card(id), doc, look: looking() }), reading, onStage: toStage, onStep: toStep, models, modes });
@@ -215,7 +215,7 @@ export function mountTask(main, { id }) {
   const outside = (event) => {
     if (!over) return;
     const side = sides().find((each) => each.edge === over);
-    if (side?.element.contains(event.target) || event.target.closest?.("[data-side-toggle], .sel")) return;
+    if (side?.element.contains(event.target) || event.target.closest?.("[data-side-toggle], .sel, .sheet-scrim")) return;
     overlay("");
   };
   const escape = (event) => {

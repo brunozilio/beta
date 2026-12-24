@@ -6,15 +6,13 @@ use httpd::{Request, Responder};
 use json::Value;
 
 fn told(tokens: Tokens) -> Value {
-    let mut told = vec![
+    object(vec![
         ("access_token", Value::String(tokens.access)),
         ("token_type", Value::String("Bearer".to_string())),
         ("expires_in", Value::Number(tokens.lasts as f64)),
         ("scope", Value::String(tokens.scopes)),
-    ];
-    let renewal = tokens.renewal.map(Value::String);
-    told.extend(renewal.map(|renewal| ("refresh_token", renewal)));
-    object(told)
+        ("refresh_token", Value::String(tokens.renewal)),
+    ])
 }
 
 impl Site {

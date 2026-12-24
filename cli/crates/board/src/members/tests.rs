@@ -48,6 +48,7 @@ fn the_list_holds_the_people_kept_those_signed_in_by_the_company_and_whoever_ask
         (text(&rows[2], "from"), rows[2].get("role")),
         ("sso", Some(&Value::Null))
     );
+    assert_eq!(rows[2].get("active"), Some(&Value::Bool(true)));
     assert_eq!(rows[3].get("you"), Some(&Value::Bool(true)));
     assert_eq!(
         (text(&rows[2], "shown"), text(&rows[0], "shown")),
@@ -62,10 +63,10 @@ fn an_administrator_changes_a_role_and_the_access_of_another() {
     let folk = folk();
     let ana = person("ana", Role::Admin);
     let body = parsed(r#"{"name":"bia","role":"operator"}"#);
-    assert_eq!(status(changed(&folk, &ana, &body)), 200);
+    assert_eq!(status(changed((&folk, &[]), &ana, &body)), 200);
     assert_eq!(
         status(changed(
-            &folk,
+            (&folk, &[]),
             &ana,
             &parsed(r#"{"name":"bia","active":false}"#)
         )),
@@ -79,7 +80,7 @@ fn an_administrator_changes_a_role_and_the_access_of_another() {
     assert_eq!((bia.role, bia.active), (Role::Operator, false));
     assert_eq!(
         status(changed(
-            &folk,
+            (&folk, &[]),
             &ana,
             &parsed(r#"{"name":"bia","active":true}"#)
         )),
@@ -88,18 +89,26 @@ fn an_administrator_changes_a_role_and_the_access_of_another() {
 }
 
 #[test]
-fn nobody_changes_their_own_the_owner_or_a_company_account() {
+fn nobody_changes_their_own_the_owner_or_the_role_of_a_company_account() {
     let folk = folk();
     let ana = person("ana", Role::Admin);
-    let own = changed(&folk, &ana, &parsed(r#"{"name":"ana","active":false}"#));
+    let own = changed(
+        (&folk, &[]),
+        &ana,
+        &parsed(r#"{"name":"ana","active":false}"#),
+    );
     assert_eq!(status(own), 403);
-    let company = changed(&folk, &ana, &parsed(r#"{"name":"sso:x1","role":"viewer"}"#));
+    let company = changed(
+        (&folk, &[]),
+        &ana,
+        &parsed(r#"{"name":"sso:x1","role":"viewer"}"#),
+    );
     let why = company.unwrap_err();
     assert_eq!(why.0, 409);
     assert!(why.1.contains("company account"), "{}", why.1);
     assert_eq!(
         status(changed(
-            &folk,
+            (&folk, &[]),
             &ana,
             &parsed(r#"{"name":"owner","role":"viewer"}"#)
         )),
@@ -107,7 +116,7 @@ fn nobody_changes_their_own_the_owner_or_a_company_account() {
     );
     assert_eq!(
         status(changed(
-            &folk,
+            (&folk, &[]),
             &ana,
             &parsed(r#"{"name":"zed","role":"viewer"}"#)
         )),
@@ -119,11 +128,15 @@ fn nobody_changes_their_own_the_owner_or_a_company_account() {
 fn the_last_active_administrator_is_refused_with_what_to_do() {
     let folk = folk();
     let owner = person("owner", Role::Owner);
-    let refused = changed(&folk, &owner, &parsed(r#"{"name":"ana","role":"viewer"}"#));
+    let refused = changed(
+        (&folk, &[]),
+        &owner,
+        &parsed(r#"{"name":"ana","role":"viewer"}"#),
+    );
     assert_eq!(status(refused), 409);
     assert_eq!(
         status(changed(
-            &folk,
+            (&folk, &[]),
             &owner,
             &parsed(r#"{"name":"ana","active":false}"#)
         )),
@@ -146,7 +159,11 @@ fn wrong_input_is_refused_before_anything_changes() {
         r#"{"role":"viewer"}"#,
         long.as_str(),
     ] {
-        assert_eq!(status(changed(&folk, &ana, &parsed(body))), 400, "{body}");
+        assert_eq!(
+            status(changed((&folk, &[]), &ana, &parsed(body))),
+            400,
+            "{body}"
+        );
     }
     assert_eq!(folk.all()[1].role, Role::Viewer);
 }
@@ -167,4 +184,31 @@ fn an_invitation_gives_the_key_once_and_takes_only_a_role_people_may_have() {
     assert_eq!(folk.all().len(), 3);
     let owner = invited(&folk, &parsed(r#"{"name":"dan","role":"owner"}"#));
     assert_eq!(owner.err().unwrap().0, 400);
+}
+
+#[test]
+fn a_company_account_met_here_loses_its_access_and_gets_it_back_but_never_by_itself() {
+    let folk = folk();
+    let id = format!("sso:{}", "x".repeat(150));
+    let met = [Known {
+        id: id.clone(),
+        name: "cid@acme.com".to_string(),
+    }];
+    let ana = person("ana", Role::Admin);
+    let turn = |me: &Person, id: &str, on: bool| {
+        let body = parsed(&format!(r#"{{"name":"{id}","active":{on}}}"#));
+        status(changed((&folk, &met), me, &body))
+    };
+    let active = || {
+        let shown = listed(&folk, &met, &ana);
+        list(&shown, "people")[2].get("active").cloned()
+    };
+    assert_eq!(turn(&ana, "sso:unknown", false), 404);
+    assert_eq!(turn(&person(&id, Role::Admin), &id, false), 403);
+    assert!(folk.barred().is_empty());
+    assert_eq!(turn(&ana, &id, false), 200);
+    assert_eq!(folk.barred(), [id.as_str()]);
+    assert_eq!(active(), Some(Value::Bool(false)));
+    assert_eq!(turn(&ana, &id, true), 200);
+    assert_eq!(active(), Some(Value::Bool(true)));
 }

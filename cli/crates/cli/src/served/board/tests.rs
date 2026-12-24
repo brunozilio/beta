@@ -29,6 +29,11 @@ impl Drop for World {
     }
 }
 
+fn door(home: &Path) -> web::Door {
+    let home = home.to_path_buf();
+    web::Door::new(Arc::new(remote::people::Keyed { home }))
+}
+
 fn environment() -> Vec<(String, String)> {
     let mut given = vec![("PATH".to_string(), std::env::var("PATH").unwrap())];
     for name in ["AUTHOR_NAME", "AUTHOR_EMAIL"] {
@@ -68,7 +73,7 @@ fn begun(board: &Board, repositories: &Path) {
     );
     let project = call(board, "POST /api/projects", &body);
     let id = project.get("id").and_then(Value::as_str).unwrap();
-    let body = format!(r#"{{"title":"Ship it","project":"{id}","start":true}}"#);
+    let body = format!(r#"{{"title":"Ship it","project":"{id}","model":"a:one","start":true}}"#);
     call(board, "POST /api/cards", &body);
 }
 
@@ -110,7 +115,7 @@ fn started_with(name: &str, repositories_named: &[&str]) -> World {
         http: Arc::new(local::http::Http),
         random: Arc::new(local::random::Random),
         noted: Arc::new(|_, _, _| {}),
-        people: Arc::new(Roll { home: home.clone() }),
+        people: Arc::new(Roll::at(&home, door(&home))),
     })
     .unwrap();
     begun(&board, &repositories);

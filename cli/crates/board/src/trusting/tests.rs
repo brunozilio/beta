@@ -112,6 +112,7 @@ fn bench(name: &str) -> Bench {
 impl Bench {
     fn call(&self, who: &str, line: &str, body: &str) -> (u16, Value) {
         let (method, path) = line.split_once(' ').unwrap();
+        let body = crate::testing::modeled((method, path), body);
         let asked = Asked {
             method,
             path,
@@ -187,6 +188,11 @@ impl Bench {
         self.call(who, &format!("POST /api/cards/{id}/answer"), &body)
     }
 
+    fn leaves(&self, id: &str) {
+        let store = &self.board.flow.store;
+        store.edit(id, |card| card.set("owner", Value::Null));
+    }
+
     fn accepts(&self, who: &str, id: &str, times: usize) {
         for _ in 0..times {
             let ask = self.asks(id, NPM);
@@ -216,7 +222,9 @@ impl Bench {
         let by_rule = text(&ask, "answer") == "Accepted by a rule";
         assert_eq!(by_rule, text(&ask, "status") == "answered");
         if !by_rule {
-            assert_eq!(self.answers("ana", id, &ask, "always").0, 200);
+            let card = self.board.flow.store.get(id).unwrap();
+            let owner = crate::people::owner_of(&card).unwrap().to_string();
+            assert_eq!(self.answers(&owner, id, &ask, "always").0, 200);
         }
         by_rule
     }
@@ -296,13 +304,14 @@ fn making_using_and_removing_a_rule_are_audited_without_the_command() {
 fn an_operator_s_rule_covers_only_the_tasks_they_own() {
     let bench = bench("trusting-operator");
     let (own, other) = (bench.task("bia"), bench.task("caio"));
-    bench.accepts("bia", &other, 5);
     let ask = bench.asks(&other, NPM);
-    assert_eq!(ask.get("trusted"), None);
-    assert_eq!(bench.answers("bia", &other, &ask, "rule").0, 403);
-    assert_eq!(bench.answers("bia", &other, &ask, "yes").0, 200);
+    for choice in ["yes", "rule"] {
+        assert_eq!(bench.answers("bia", &other, &ask, choice).0, 403);
+    }
+    assert_eq!(bench.answers("caio", &other, &ask, "yes").0, 200);
+    bench.accepts("bia", &own, 5);
     let ask = bench.asks(&own, NPM);
-    assert_eq!(offered(&ask, "bia"), Some(6));
+    assert_eq!(offered(&ask, "bia"), Some(5));
     assert_eq!(offered(&ask, "caio"), None);
     assert_eq!(bench.answers("bia", &own, &ask, "rule").0, 200);
     assert!(bench.answered_by_rule(&own, NPM));
@@ -347,6 +356,7 @@ fn a_rule_stops_when_its_maker_may_no_longer_decide() {
 fn an_approver_or_a_viewer_neither_counts_nor_makes_a_rule_and_a_page_cannot_forge_a_count() {
     let bench = bench("trusting-roles");
     let own = bench.task("bia");
+    bench.leaves(&own);
     bench.accepts("eva", &own, 6);
     let ask = bench.asks(&own, NPM);
     assert_eq!(ask.get("trusted"), None);
@@ -377,6 +387,7 @@ fn a_dismissal_by_anyone_starts_the_count_again() {
     bench.accepts("bia", &own, 5);
     let ask = bench.asks(&own, NPM);
     assert_eq!(offered(&ask, "bia"), Some(5));
+    bench.leaves(&own);
     assert_eq!(bench.answers("eva", &own, &ask, "no").0, 200);
     bench.accepts("bia", &own, 1);
     let ask = bench.asks(&own, NPM);

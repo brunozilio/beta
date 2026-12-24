@@ -86,7 +86,7 @@ Transports: the SDK starts the engine and speaks over its standard input and out
 
 ## Packages
 
-To use the SDK of a checkout of this repository before any package is published, run `make compile` at its root: it installs the terminal and `<name>-engine` into `~/.local/bin` (`BINDIR=` to change it, a folder on the `PATH`) and registers this SDK with `npm link`. In the channel's project, `npm link @<name>/sdk` then makes `import ... from "@<name>/sdk"` load it, and `createEngine` finds the engine on the `PATH`. Run `make compile` again after pulling; the channel sees the new build at once. `npm unlink @<name>/sdk` in the channel, and `npm unlink -g @<name>/sdk`, undo it.
+To use the SDK of a checkout of this repository before any package is published, run `make compile` at its root: it installs the server and `<name>-engine` into `~/.local/bin` (`BINDIR=` to change it, a folder on the `PATH`) and registers this SDK with `npm link`. In the channel's project, `npm link @<name>/sdk` then makes `import ... from "@<name>/sdk"` load it, and `createEngine` finds the engine on the `PATH`. Run `make compile` again after pulling; the channel sees the new build at once. `npm unlink @<name>/sdk` in the channel, and `npm unlink -g @<name>/sdk`, undo it.
 
 `scripts/npm.sh` assembles the packages in `dist/npm/` from the built SDK: `sdk/` is `@<name>/sdk`, and `sdk-<platform>/` is `@<name>/sdk-<platform>` for each engine found in `dist/engine/<platform>/`. Everything is named from `brand.toml` and versioned from `Cargo.toml`: `npm run build` writes `src/brand.ts` before compiling, and `scripts/npm.sh` writes each `package.json`. The engines are built by hand and copied there; releases carry no npm package, so pack each folder with `npm pack`.
 

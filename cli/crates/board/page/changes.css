@@ -55,7 +55,7 @@ body.resizing .changes.sized { transition: none; }
 .cdiff > .cgap:first-child, .cdiff > .cgap-zone:first-child .cgap { margin-top: 0; }
 .cgap-i { flex: none; width: 40px; display: inline-flex; justify-content: flex-end; align-items: center; user-select: none; }
 .cgap-n { padding-left: 26px; font-variant-numeric: tabular-nums; }
-.cgap-c { padding-left: 12px; font-family: var(--code); color: var(--text-3); opacity: 0.8; }
+.cgap-c { padding-left: 12px; font-family: var(--code); color: var(--text-2); }
 button.cgap { width: 100%; padding: 0; text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .cgap-i.ways { gap: 2px; }
 .cgap-go { width: 19px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-xs); color: var(--text-3); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }

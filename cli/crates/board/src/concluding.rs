@@ -10,7 +10,9 @@ use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
-use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
+use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, fails, gated, opens, tell, told, woken};
+use crate::reviving::LAP;
+use crate::stays::had;
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::value::{cut, holds, list, object, set, text, whole};
@@ -18,7 +20,7 @@ use json::Value;
 
 const EMPTY: &str = "No commits on the branch, so there is nothing to review";
 const UNOPENED: &str = "there is nothing on the branch to open a pull request with";
-const MISSING: &str = "another repository of this task has no pull request yet; open it too";
+pub const MISSING: &str = "another repository of this task has no pull request yet; open it too";
 const WHY: usize = 400;
 const TURNS: [&str; 4] = ["user", "verdict", "result", "error"];
 
@@ -26,7 +28,7 @@ fn bare(pull: Option<&Value>) -> bool {
     pull.is_none_or(|pull| *pull == Value::Null)
 }
 
-fn alone(card: &Card) -> bool {
+pub(crate) fn alone(card: &Card) -> bool {
     let trees = trees_of(card);
     let bares = trees.iter().all(|tree| bare(tree.get("pull")));
     !trees.is_empty() && bares && bare(card.0.get("pull"))
@@ -67,7 +69,9 @@ pub fn concluded(card: &mut Card) -> Option<String> {
 
 pub fn built(card: &Card) -> String {
     let approved = |item: &Value| text(item, "kind") == "verdict" && holds(item.get("approved"));
-    let from = card.items().iter().rposition(approved);
+    let lap = card.text(LAP);
+    let starts = |item: &Value| approved(item) || (!lap.is_empty() && text(item, "id") == lap);
+    let from = card.items().iter().rposition(starts);
     let mut after = card
         .items()
         .iter()
@@ -97,11 +101,25 @@ pub fn waited(card: &Card) -> bool {
 impl Flow {
     pub(crate) fn carried(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
+        if queued(&card) {
+            return Ok(());
+        }
         let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
         match pull && card.is("state", "idle") {
-            true => self.delivery.publish(self, id),
-            false if reviews(&card) && card.is("state", "idle") => self.begin_review(id),
-            false => Ok(()),
+            true => {
+                self.delivery.publish(self, id)?;
+                match self.card(id)?.is("column", "working") {
+                    true => self.delivery.deliver(self, id, &built(&card)),
+                    false => Ok(()),
+                }
+            }
+            false => {
+                let built = card.is("column", "working") && card.is("planState", "accepted");
+                match card.is("state", "idle") && (built || reviews(&card)) {
+                    true => self.begin_review(id),
+                    false => Ok(()),
+                }
+            }
         }
     }
 
@@ -123,13 +141,13 @@ impl Flow {
         });
         let urls: Vec<&str> = found.iter().map(|(_, seen)| text(seen, "url")).collect();
         let words = format!("Pull request opened by the agent: {}", urls.join(" "));
-        let again = gated(card);
+        let again = gated(card) || had(&card.0, "review");
         self.store.change(id, |card| {
             keep(card, &trees);
             card.set("pull", first);
             card.say("column", "review");
             opens(card);
-            tell(card, FAILED, if missing { MISSING } else { "" });
+            fails(card, if missing { MISSING } else { "" });
             issuing::due(card, Stage::Reviewed, Some(&words));
             found.into_iter().for_each(|(told, _)| card.push(told));
         });
@@ -157,21 +175,21 @@ impl Flow {
             ahead += git::ahead(programs, &path, text(tree, "base"));
         }
         let begins = !card.is("column", "review") || !gated(&card);
-        if begins && ahead == 0 {
+        if !gated(&card) && ahead == 0 {
             self.note(id, EMPTY);
             return Ok(());
         }
         self.store.change(id, |card| {
             card.say("column", "review");
             opens(card);
-            tell(card, FAILED, "");
+            fails(card, "");
             owe(card, READING, object(Vec::new()));
             if begins {
                 issuing::due(card, Stage::Reviewed, None);
             }
         });
         if begins {
-            self.issue_moved(id, false);
+            self.issue_moved(id, gated(&card) || had(&card.0, "review"));
         }
         Ok(())
     }
@@ -187,17 +205,18 @@ impl Flow {
         }
         let done = self.delivery.deliver(self, id, &built(&card));
         if done.as_ref().is_err_and(|why| why == MOVED) {
-            self.store
-                .changed((id, false), |card| owe(card, READING, object(Vec::new())));
+            self.store.changed((id, false), |card| {
+                woken(card);
+                owe(card, READING, object(Vec::new()));
+            });
             return Ok(());
         }
-        self.store.change(id, |card| {
-            let why = match &done {
-                Err(why) => why,
-                Ok(()) if reviews(card) => UNOPENED,
-                Ok(()) => "",
-            };
-            tell(card, FAILED, &cut(why, WHY));
+        self.store.change(id, |card| match &done {
+            Err(why) => {
+                woken(card);
+                tell(card, FAILED, &cut(why, WHY));
+            }
+            Ok(()) => fails(card, if reviews(card) { UNOPENED } else { "" }),
         });
         done
     }

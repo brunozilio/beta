@@ -17,6 +17,32 @@ export function savedMark() {
   };
 }
 
+export function kept(name, { type = "text", autocomplete, most, save }) {
+  let saved = "";
+  let last = null;
+  let turn = Promise.resolve();
+  const current = () => (last ? last.wanted : saved);
+  const input = h("input.input", { type, "aria-label": name, maxlength: most, autocomplete, spellcheck: "false", onchange: change, onkeydown: (event) => (event.key === "Enter" ? input.blur() : event.key === "Escape" && ((input.value = current()), input.blur())) });
+  async function change() {
+    const wanted = input.value.trim();
+    if (wanted === current()) return void (input.value = wanted);
+    const mine = (last = { wanted });
+    input.setAttribute("aria-busy", "true");
+    turn = turn.then(() => save(wanted));
+    await turn;
+    if (last !== mine) return;
+    last = null;
+    input.removeAttribute("aria-busy");
+    if (document.activeElement !== input || input.value.trim() === wanted) input.value = saved;
+  }
+  function learn(value) {
+    saved = value;
+    if (last || (document.activeElement === input && input.value.trim() !== value)) return;
+    input.value = value;
+  }
+  return { input, learn };
+}
+
 export function pageHead(title, back, ...rest) {
   return h("header.set-top", {}, h("button.icon-btn.set-back", { type: "button", "aria-label": t("Back to settings"), onclick: back }, icon("left")), h("h1", { tabindex: "-1" }, title), rest);
 }
@@ -51,8 +77,8 @@ export function nearLimit(used) {
   return shareOf(used) >= HIGH;
 }
 
-export function meter(used, tag = "i.set-meter") {
-  return h(tag, { "aria-hidden": "true" }, h(`b${nearLimit(used) ? ".high" : ""}`, { style: { width: `${Math.max(2, shareOf(used))}%` } }));
+export function meter(used, tag = "i.set-meter", high = nearLimit(used)) {
+  return h(tag, { "aria-hidden": "true" }, h(`b${high ? ".high" : ""}`, { style: { width: `${Math.max(2, shareOf(used))}%` } }));
 }
 
 export function broken(text, again) {
@@ -61,6 +87,15 @@ export function broken(text, again) {
 
 export function waitingLines(count) {
   return h("div.set-waiting", { "aria-hidden": "true" }, Array.from({ length: count }, () => h("i")));
+}
+
+export function unfolding(element, open = true) {
+  if (!element?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  const whole = { height: `${element.offsetHeight}px`, opacity: 1 };
+  const none = { height: "0px", opacity: 0 };
+  element.style.overflow = "clip";
+  const run = element.animate(open ? [none, whole] : [whole, none], { duration: open ? 250 : 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
+  return run.finished.catch(() => {}).then(() => (element.style.overflow = ""));
 }
 
 export function repaint(element, draw) {

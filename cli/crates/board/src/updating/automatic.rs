@@ -1,4 +1,4 @@
-use super::{MINUTE, Phase, When, Wish};
+use super::{Held, MINUTE, Phase, When, Wish, answered_by_a_person};
 use crate::board::Board;
 use crate::machine::now;
 use crate::people::Person;
@@ -8,6 +8,8 @@ use std::thread;
 
 const HOUR: u64 = 60 * MINUTE;
 const AGAIN: u64 = 20 * HOUR;
+pub(super) const PATIENCE: u64 = 2 * HOUR;
+pub(super) const HOLD: u64 = HOUR;
 const NIGHT: Range<i64> = 3..5;
 
 fn parts(version: &str) -> Option<[u64; 3]> {
@@ -26,6 +28,15 @@ pub(super) fn night(now: u64, offset: i64) -> bool {
     NIGHT.contains(&minutes.div_euclid(60).rem_euclid(24))
 }
 
+impl Held {
+    fn waits(&mut self, idle: bool, now: u64) {
+        if !idle || self.due == 0 || self.due + PATIENCE + HOLD <= now {
+            self.due = if idle { now } else { 0 };
+        }
+        self.holding = idle && self.due + PATIENCE <= now;
+    }
+}
+
 impl Board {
     pub(super) fn looks(&self) {
         let Some(port) = self.updating.port.get() else {
@@ -35,8 +46,9 @@ impl Board {
         let found = port.newest();
         let mut held = self.updating.held();
         match found {
-            Ok(newest) if parts(&newest).is_some() => {
-                held.newest = newest.trim_start_matches('v').to_string();
+            Ok(latest) if parts(&latest.tag).is_some() => {
+                held.newest = latest.tag.trim_start_matches('v').to_string();
+                held.news = latest.news;
                 held.unread = String::new();
             }
             Ok(_) => held.unread = "the latest release has no version".to_string(),
@@ -44,30 +56,34 @@ impl Board {
         }
     }
 
-    fn wants(&self, now: u64) -> bool {
-        let Some(port) = self.updating.port.get() else {
-            return false;
-        };
+    fn due(&self, now: u64) -> Option<(When, i64)> {
+        let port = self.updating.port.get()?;
         let when = {
             let held = self.updating.held();
             let kept = &held.kept;
             let tried = kept.tried == held.newest && now < kept.at + AGAIN;
             let free = held.phase == Phase::Quiet && held.wish == Wish::Unsaid;
-            if !kept.on || tried || !free || !newer(&held.newest, &port.current()) {
-                return false;
-            }
-            (kept.when, kept.offset)
+            let due = kept.on && !tried && free && newer(&held.newest, &port.current());
+            due.then_some((kept.when, kept.offset))
         };
-        port.ready()
-            && match when {
-                (When::Idle, _) => self.working() == 0,
-                (When::Night, offset) => night(now, offset),
-            }
+        when.filter(|_| port.ready())
+    }
+
+    pub(super) fn wants(&self, now: u64) -> bool {
+        let due = self.due(now);
+        let idle = matches!(due, Some((When::Idle, _)));
+        self.updating.held().waits(idle, now);
+        match due {
+            None => false,
+            Some((When::Idle, _)) => self.working_but(answered_by_a_person) == 0,
+            Some((When::Night, offset)) => night(now, offset),
+        }
     }
 
     pub(crate) fn turned_to_updates(self: &Arc<Self>) {
         let now = now();
         self.updating.lapsed(now);
+        let wanted = self.wants(now);
         self.settles();
         let ready = || self.updating.port.get().is_some_and(|port| port.ready());
         if self.updating.held().looked + HOUR < now && ready() {
@@ -79,7 +95,7 @@ impl Board {
                 }
             });
         }
-        if self.wants(now) && self.asks_to_update().is_ok() {
+        if wanted && self.asks_to_update().is_ok() {
             (self.noted)(&Person::server(), "update start", &[]);
         }
     }

@@ -2,8 +2,10 @@ use crate::asks::halted;
 use crate::clock;
 use crate::fixing::settling;
 use crate::lanes;
-use crate::leading::STAGED;
 use crate::machine::now;
+use crate::repeating::{FIELD, repeats};
+use crate::rework;
+use crate::settling::{NAMED, STAGED};
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
 use json::Value;
@@ -82,13 +84,12 @@ impl Card {
             empty("session"),
             ("allowEdits", Value::Bool(false)),
             ("pull", Value::Null),
-            ("assignee", Value::Null),
-            empty("assigneeBy"),
             ("priority", string("none")),
             empty("priorityBy"),
             ("items", Value::Array(Vec::new())),
             (clock::FIELD, clock::first()),
             (STAGED, Value::Bool(true)),
+            (NAMED, Value::Bool(true)),
             ("added", figure(0)),
             ("removed", figure(0)),
             ("createdAt", at.clone()),
@@ -100,6 +101,14 @@ impl Card {
         let stays = stays::first(card.text("column"), now());
         card.set("stays", stays);
         card
+    }
+
+    pub fn light(&self) -> Card {
+        let Value::Object(fields) = &self.0 else {
+            return self.clone();
+        };
+        let kept = fields.iter().filter(|(name, _)| name != "items");
+        Card(Value::Object(kept.cloned().collect()))
     }
 
     pub fn id(&self) -> &str {
@@ -117,7 +126,12 @@ impl Card {
     pub fn set(&mut self, name: &str, value: Value) {
         if name == "column" && value.as_str() != Some(self.text("column")) {
             lanes::left(self);
+            rework::forgotten(self);
         }
+        self.kept_waiting(name, value);
+    }
+
+    pub fn kept_waiting(&mut self, name: &str, value: Value) {
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
         }
@@ -157,6 +171,9 @@ impl Card {
             _ => Vec::new(),
         };
         let done = work(&mut items);
+        if let Some(count) = repeats(&items) {
+            self.set(FIELD, figure(count));
+        }
         self.set("items", Value::Array(items));
         done
     }

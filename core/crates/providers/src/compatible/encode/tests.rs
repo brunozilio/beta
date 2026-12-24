@@ -16,6 +16,10 @@ fn a_turn_streams_from_the_chat_completions_of_the_configured_address() {
         header(&request.headers, "authorization"),
         Some("Bearer sk-1")
     );
+    assert_eq!(
+        header(&request.headers, "content-type"),
+        Some("application/json")
+    );
     assert_eq!(request.body.text("model"), "qwen-3");
     assert_eq!(request.body.at("stream"), &Value::Bool(true));
 }

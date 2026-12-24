@@ -21,6 +21,13 @@
 .timeline-inner > .bubble:first-child, .timeline-inner > .bubble-row:first-child { margin-top: 0; }
 .bubble-row { align-self: flex-start; display: flex; align-items: flex-end; gap: 8px; max-width: 100%; min-width: 0; margin: 12px 0 8px; }
 .bubble-row > .bubble { margin: 0; min-width: 0; }
+.unsent { align-self: flex-start; max-width: 100%; margin: 12px 0 8px; }
+.unsent > .bubble { width: fit-content; }
+.unsent > :is(.bubble, .bubble-row) { margin: 0; }
+.unsent-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 2px 12px 0; min-height: 24px; font-size: var(--type-small); line-height: 20px; color: var(--text-3); }
+.unsent-note.stop { color: var(--stop); }
+.bubble-row + .unsent-note { padding-left: 44px; }
+.unsent-note .link { padding: 2px 0; font: 500 var(--type-small) / 20px var(--ui); color: var(--text); text-decoration: underline; text-decoration-color: var(--ring-strong); text-underline-offset: 3px; }
 .bubble-act { position: absolute; top: 3px; right: -36px; opacity: 0; transition: opacity var(--fade) var(--ease); }
 .bubble:hover .bubble-act, .bubble-act:focus-within, .bubble-act:has([aria-expanded="true"]) { opacity: 1; }
 .bubble-act .icon-btn { width: 28px; height: 28px; }
@@ -49,12 +56,7 @@
 .tl-row.wraps { align-items: flex-start; padding: 10px 0; }
 .tl-row.wraps .tl-i { margin-top: -4px; }
 .tl-row.wraps .tl-what { white-space: normal; overflow-wrap: anywhere; }
-.tl-row.wraps .tl-what.flows { display: block; }
 .tl-i > .icon { width: 16px; height: 16px; }
-.tl-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
-.tl-row.wraps .tl-note { margin-left: 8px; }
-.tl-row.wraps .tl-note:has(.tl-fact) { margin-left: 0; }
-.tl-fact { display: block; }
 .tl-row code { font-family: var(--code); font-size: var(--type-meta); }
 .tl-i { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: var(--bg-panel); color: var(--text-3); }
 .tl-i.quiet { color: var(--mark); }
@@ -215,7 +217,7 @@
 .tl-history .tl-i { background: var(--bg-card); }
 .tl-doc .snippet-foot { justify-content: space-between; gap: 12px; }
 .tl-ask { display: flex; flex-direction: column; gap: 10px; margin-top: 0; margin-bottom: 12px; }
-.tl-ask .actions, .tl-fail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.tl-ask .actions, .tl-fail-acts, .tl-line-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .tl-ask .ask-inline { display: flex; flex-direction: column; gap: 10px; }
 .ask-about, .ask-reason p { margin: 0; max-height: 160px; overflow: auto; font-size: var(--type-meta); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-about { color: var(--text-3); }
@@ -234,9 +236,10 @@
 .scope { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 20px; overflow-wrap: anywhere; }
 .scope code { font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .say:disabled:not(.sent) { opacity: 0.45; }
-.tl-fail-acts { margin: 2px 0 12px 40px; }
+.tl-fail-acts, .tl-line-acts { margin: 2px 0 12px 40px; }
 .tl-halt { margin-top: -6px; }
-.cannot-approve .tl-ask, .cannot-drive .tl-fail-acts { display: none; }
+.tl-line-acts > .btn.ghost:first-child { margin-left: -14px; }
+.cannot-approve .tl-ask:not(.tl-draft), .cannot-drive .tl-fail-acts { display: none; }
 
 .ask.permission, .ask.askq { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; border-color: var(--ring); background: var(--bg-card); box-shadow: var(--float-shadow); }
 .ask.permission .ask-head { gap: 10px; }
@@ -283,6 +286,9 @@
 .askq-input::placeholder { color: var(--text-3); }
 .askq .actions { display: flex; align-items: center; gap: 12px; }
 .askq-note { font-size: var(--type-meta); color: var(--text-3); }
+.askq-sending { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-meta); color: var(--text-2); }
+.askq[aria-busy] .askq-opt { cursor: default; }
+.askq[aria-busy] .askq-opt:not(.on) { opacity: 0.45; }
 
 .rewind-card { background: var(--bg-card); border: 1px solid var(--ring); border-radius: var(--radius-l); padding: 12px 14px 12px; animation: enter var(--regular) var(--ease-swap) both; }
 .rewind-card h2 { margin: 0 0 6px; font-size: var(--type-ui); line-height: 20px; font-weight: 600; color: var(--text); }
@@ -300,7 +306,7 @@ mark.cmt { background: color-mix(in srgb, var(--unread) 35%, transparent); color
 @media (hover: hover) {
   button.tl-row:hover .tl-what, button.tl-row:hover .tl-caret, .tl-file:hover, .snippet-foot .link:hover { color: var(--text); transition-duration: 0s; }
   .more:hover { background-color: var(--bg-selected); color: var(--text); transition-duration: 0s; }
-  button.askq-opt:hover:not(.on) { background-color: var(--bg-card-hover); transition-duration: 0s; }
+  button.askq-opt:hover:not(.on, :disabled) { background-color: var(--bg-card-hover); transition-duration: 0s; }
   .ask.permission .choice:hover { background-color: var(--bg-hover); }
   button.say:not(:disabled):hover { background-color: var(--bg-hover); transition-duration: 0s; }
   button.say.quiet:not(:disabled):hover { color: var(--text); }
@@ -318,7 +324,7 @@ mark.cmt { background: color-mix(in srgb, var(--unread) 35%, transparent); color
   .grid9 i:nth-child(3), .grid9 i:nth-child(5), .grid9 i:nth-child(7) { animation-delay: 240ms; }
   .grid9 i:nth-child(6), .grid9 i:nth-child(8) { animation-delay: 360ms; }
   .grid9 i:nth-child(9) { animation-delay: 480ms; }
-  button.askq-opt:active { transform: scale(0.99); }
+  button.askq-opt:active:not(:disabled) { transform: scale(0.99); }
 }
 @keyframes fold-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 @keyframes fold-shut { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
@@ -326,6 +332,7 @@ mark.cmt { background: color-mix(in srgb, var(--unread) 35%, transparent); color
 @keyframes caret-shut { from { transform: none; } }
 @media (max-width: 700px) {
   .timeline { padding: 12px 14px calc(var(--dock-room) + 16px); }
+  .unsent-note .link { min-height: 44px; }
   .bubble-act { right: 4px; top: 4px; }
   .tl-answer-said { display: none; }
 }
