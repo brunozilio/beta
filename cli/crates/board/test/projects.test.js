@@ -19,6 +19,8 @@ test("a squad saved before members existed reads as having none", () => {
   assert.deepEqual(valueOf({ name: "Shop" }, "members"), []);
   assert.equal(valueOf({ name: "Shop" }, "issues"), "");
   assert.equal(valueOf(null, "name"), "");
+  assert.equal(valueOf({ limit: 500 }, "limit"), "500");
+  assert.equal(valueOf({ limit: null }, "limit"), "");
 });
 
 test("a squad is changed only when one of its fields differs from what is saved", () => {

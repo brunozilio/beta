@@ -33,7 +33,7 @@ pub fn owing(card: &Card) -> bool {
         .any(|name| step(card, name).is_some())
 }
 
-fn shipped(card: &Card) -> bool {
+pub(crate) fn shipped(card: &Card) -> bool {
     let trees = trees_of(card);
     let mut pulls = trees
         .iter()

@@ -19,12 +19,14 @@ mod serving;
 pub use limits::{BUILD, LANES, Limits, MOST, PLAN, lane_of, placed};
 
 const FIELD: &str = "lane";
+const FULL: &str = "full";
 
 pub struct Held {
     limits: Limits,
     told: Value,
     closed: bool,
     paused: bool,
+    full: bool,
 }
 
 pub struct Lanes {
@@ -101,9 +103,10 @@ fn wait(card: &mut Card, work: &Work, (lane, at, by): (&str, i64, &Person)) {
     card.set(FIELD, held);
 }
 
-fn placed_at(card: &mut Card, place: i64) {
+fn placed_at(card: &mut Card, (place, full): (i64, bool)) {
     if let Some(held) = within(&mut card.0, FIELD) {
         set(held, "place", Value::Number(place as f64));
+        set(held, FULL, Value::Bool(full));
     }
 }
 
@@ -114,6 +117,7 @@ impl Lanes {
             told: Value::Null,
             closed: false,
             paused: false,
+            full: false,
         };
         Lanes {
             data: data.to_path_buf(),
@@ -129,6 +133,15 @@ impl Lanes {
         std::mem::replace(&mut self.held().paused, on)
     }
 
+    pub fn full(&self) -> bool {
+        self.held().full
+    }
+
+    pub fn still<T>(&self, work: impl FnOnce() -> T) -> T {
+        let _held = self.held();
+        work()
+    }
+
     pub fn close(&self) {
         self.held().closed = true;
     }
@@ -140,7 +153,7 @@ impl Held {
             .limits
             .of(lane)
             .is_none_or(|limit| load.working < limit);
-        room && !self.closed && !self.paused
+        room && !self.closed && !self.paused && !self.full
     }
 }
 

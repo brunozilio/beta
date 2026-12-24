@@ -17,6 +17,7 @@ pub struct Line {
     pub via: u32,
     pub outcome: u32,
     pub own: bool,
+    pub agent: bool,
 }
 
 #[derive(Default)]
@@ -90,7 +91,7 @@ impl Kept {
         let Some(found) = read(line) else {
             return;
         };
-        let own = found.own();
+        let (own, agent) = (found.own(), found.agent());
         let who = self.names.kept(found.who);
         self.people.insert(who, found.name);
         self.lines.push(Line {
@@ -101,6 +102,7 @@ impl Kept {
             via: self.names.kept(found.via),
             outcome: self.names.kept(found.outcome.to_string()),
             own,
+            agent,
         });
     }
 

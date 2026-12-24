@@ -1,12 +1,18 @@
 use crate::board::Board;
-use crate::people::Person;
+use crate::card::Card;
+use crate::people::{Person, owner_of};
 use crate::profiles::{photo_of, shown};
 use crate::roster::Known;
-use crate::value::{object, string, text};
+use crate::routes::{Call, Refused, Told, missing, refuse};
+use crate::value::{object, string};
 use access::{Member, Profile, Role};
 use json::Value;
 
 const SIGNED: &str = "sso:";
+const TASK: &str = "/api/cards/:id";
+pub const TAKES: &str = "POST /api/cards/:id/owner";
+const ANOTHER: &str =
+    "only the person who created this task may change it; create a task of your own";
 
 fn signs_elsewhere(known: &Known, members: &[Member]) -> bool {
     let kept = members.iter().any(|member| member.name == known.id);
@@ -36,19 +42,6 @@ pub fn offered(members: &[Member], met: Vec<Known>, profiles: &[Profile]) -> Vec
     found
 }
 
-pub fn tracked(cards: &[Value]) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for assignee in cards.iter().filter_map(|card| card.get("assignee")) {
-        let name = text(assignee, "name").trim();
-        let loose = text(assignee, "id").is_empty() && !name.is_empty();
-        if loose && !names.iter().any(|each| each == name) {
-            names.push(name.to_string());
-        }
-    }
-    names.sort_by_key(|name| name.to_lowercase());
-    names
-}
-
 impl Board {
     pub(crate) fn everyone(&self, person: &Person) -> Vec<Known> {
         let profiles = self.people.profiles();
@@ -57,13 +50,41 @@ impl Board {
             let id = person.id.clone();
             return vec![Known { id, name }];
         }
-        offered(&self.people.all(), self.flow.people(), &profiles)
+        offered(&self.people.all(), self.flow.roster.all(), &profiles)
     }
 
-    pub(crate) fn tracked_for(&self, person: &Person) -> Vec<String> {
-        let cards = self.flow.store.all().into_iter();
-        let seen = cards.filter(|card| person.sees(card)).map(|card| card.0);
-        tracked(&seen.collect::<Vec<_>>())
+    fn gone(&self, card: &Card) -> Option<String> {
+        let owner = owner_of(card)?;
+        let known = offered(&self.people.all(), self.flow.roster.all(), &[]);
+        let here = known.iter().any(|each| each.id == owner);
+        (!here).then(|| owner.to_string())
+    }
+
+    pub(crate) fn claimed(&self, call: &Call) -> Result<(), Refused> {
+        if call.route.starts_with("GET ") || !call.route.contains(TASK) {
+            return Ok(());
+        }
+        let card = self.flow.store.get(call.id);
+        let card = card.filter(|card| call.person.sees(card));
+        let gone = self.gone(card.as_ref().ok_or_else(missing)?);
+        let store = &self.flow.store;
+        let claim = store.edit(call.id, |card| match call.route {
+            TAKES => {
+                call.person.owns(card);
+                true
+            }
+            _ => call.person.claims(card, gone.as_deref()),
+        });
+        match claim.ok_or_else(missing)? {
+            true => Ok(()),
+            false => Err(refuse(403, ANOTHER)),
+        }
+    }
+
+    pub(crate) fn taken(&self, call: &Call) -> Told {
+        self.flow.store.put(call.id);
+        self.flow.runner.renewed(|id| id == call.id);
+        self.after(call, Ok(()))
     }
 
     pub(crate) fn drawn(&self, person: &Person) -> Value {

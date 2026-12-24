@@ -119,7 +119,7 @@ export function usagePart({ api }) {
         {},
         stat(t("Memory|server"), { value: sized(memory.used || 0), of: t("of {}", sized(memory.total || 0)), problem: memory.problem, unread: t("Memory could not be read") }, chart(pointsOf(history, "memory"), t("Memory|server"), held.memory)),
         stat(t("Processor"), { value: processor.share === null ? "–" : parted(processor.share), of: t("of {} cores", processor.cores), problem: processor.problem, unread: t("Processor could not be read") }, chart(pointsOf(history, "processor"), t("Processor"), held.processor)),
-        stat(t("Disk"), { value: sized(disk.used || 0), of: t("of {}", sized(disk.total || 0)), problem: disk.problem, unread: t("Disk could not be read") }, h("div.us-disk", {}, meter(shareOf(disk)))),
+        stat(t("Disk"), { value: sized(disk.used || 0), of: t("of {}", sized(disk.total || 0)), problem: disk.problem, unread: t("Disk could not be read") }, h("div.us-disk", {}, meter(shareOf(disk)), disk.low ? h("p.set-quiet", { role: "status" }, t("Tasks wait for disk space")) : null)),
       ),
       told.containers?.problem ? h("p.set-quiet.us-none", { "data-tip": told.containers.problem }, t("Containers could not be read")) : null,
       listed(t("Tasks"), told.tasks.map((each) => row(each.title, stage(each.column), each))),

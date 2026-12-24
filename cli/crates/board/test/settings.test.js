@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "../page/accountview.js";
+import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers } from "../page/accountview.js";
 import { hush, hushed, todosOf } from "../page/homeview.js";
 import { nearLimit, stepOf } from "../page/setkit.js";
 import { groupsOf, pageAt, readSettings, settingsHash } from "../page/settingspages.js";
@@ -106,9 +106,8 @@ test("the MCP row says where its sign-in stands", () => {
 });
 
 test("the permissions are three switches, the person's own accounts needing the sandbox", () => {
-  const off = toggles({ providers: true, tools: false, shared: true, sandboxed: false });
+  const off = toggles({ tools: false, shared: true, sandboxed: false });
   assert.deepEqual(off.map((each) => [each.id, each.on, each.needs]), [
-    ["providers", true, true],
     ["tools", false, true],
     ["shared", true, false],
   ]);
@@ -186,7 +185,7 @@ test("the arrows go around a row of choices and nothing else moves them", () => 
 
 const window = (used) => [{ id: "seven_day", label: "Week", used, resets: null }];
 const account = (id, more = {}) => ({ id, label: id, connected: true, from: "own", windows: window(10), ...more });
-const now = { may: ALL, allowed: { own: true, providers: true, tools: true, sandboxed: true } };
+const now = { may: ALL, allowed: { own: true, tools: true, sandboxed: true } };
 const todo = (told, more = {}, quiet = []) => todosOf(told, { ...now, ...more }, quiet).map((each) => each.id);
 
 test("the overview says only what the data shows: a broken account, a limit at hand, no passkey, no extension", () => {
@@ -203,7 +202,7 @@ test("the overview says only what the data shows: a broken account, a limit at h
 
 test("nobody is asked for what they cannot do", () => {
   const accounts = { accounts: [account("claude", { from: "server", error: "expired", windows: window(99) })] };
-  const operator = { may: { drive: true }, allowed: { own: true, providers: false } };
+  const operator = { may: { drive: true }, allowed: { own: true } };
   assert.deepEqual(todo({ accounts }, operator), []);
   assert.deepEqual(todo({ accounts: { accounts: [] } }, operator), []);
   assert.deepEqual(todo({ accounts: { accounts: [] } }), ["none"]);
@@ -230,28 +229,29 @@ const own = {
 };
 const server = { accounts: [account("openai", { from: "server" })], tools: [{ name: "linear", kind: "rest", from: "server" }], catalog: own.catalog };
 
-test("one list holds a person's own accounts and then everyone's, each once", () => {
-  assert.deepEqual(rowsOf({ own, server }).map((row) => row.key), ["own:ai:claude", "own:tool:notion", "server:ai:openai", "server:tool:linear"]);
-  assert.deepEqual(rowsOf({ own }).map((row) => row.key), ["own:ai:claude", "own:tool:notion", "server:ai:openai", "server:tool:linear"]);
+test("one list holds a person's own tools and then everyone's accounts, each once", () => {
+  assert.deepEqual(rowsOf({ own, server }).map((row) => row.key), ["own:tool:notion", "server:ai:openai", "server:tool:linear"]);
+  assert.deepEqual(rowsOf({ own }).map((row) => row.key), ["own:tool:notion", "server:ai:claude", "server:ai:openai", "server:tool:linear"]);
   assert.deepEqual(rowsOf({ server }).map((row) => row.key), ["server:ai:openai", "server:tool:linear"]);
 });
 
 test("a row offers only what its person may do with it", () => {
   const rows = rowsOf({ own, server });
   const can = (at, who) => Object.entries(doingOf(rows[at], rows, who)).filter(([, may]) => may).map(([name]) => name);
-  const admin = { manages: true, owns: true, may: { providers: true, tools: true } };
-  assert.deepEqual([0, 1, 2, 3].map((at) => can(at, admin)), [["off", "share"], ["off"], ["off", "use"], ["off", "use"]]);
-  const operator = { manages: false, owns: true, may: { providers: true, tools: false } };
-  assert.deepEqual([0, 2, 3].map((at) => can(at, operator)), [["off"], ["use"], []]);
-  assert.deepEqual(can(2, { manages: true, owns: false, may: { providers: true, tools: true } }), ["off"]);
+  const admin = { manages: true, owns: true, may: { tools: true } };
+  assert.deepEqual([0, 1, 2].map((at) => can(at, admin)), [["off"], ["off"], ["off", "use"]]);
+  const operator = { manages: false, owns: true, may: { tools: false } };
+  assert.deepEqual([0, 1, 2].map((at) => can(at, operator)), [["off"], [], []]);
+  assert.deepEqual(can(1, { manages: true, owns: false, may: { tools: true } }), ["off"]);
 });
 
 test("the search offers what is not connected yet for whoever will use it, GitHub by its own sign-in", () => {
-  const both = { providers: true, tools: true };
-  const ids = ({ ai, tools }) => [ai.map((each) => each.id), tools.map((each) => `${each.kind}:${each.id}`)];
-  assert.deepEqual(ids(offersOf(own, "own", both, true)), [["openai", "kiro"], ["hub:github", "tool:linear", "tool:jira", "mcp:mcp"]]);
-  assert.deepEqual(ids(offersOf(server, "server", both)), [[], ["tool:github", "tool:jira", "mcp:mcp"]]);
-  assert.deepEqual(ids(offersOf(own, "own", { providers: true, tools: false }, false)), [["openai", "kiro"], []]);
+  const both = { tools: true };
+  const ids = ({ tools }) => tools.map((each) => `${each.kind}:${each.id}`);
+  assert.deepEqual(ids(offersOf(own, "own", both, true)), ["hub:github", "tool:linear", "tool:jira", "mcp:mcp"]);
+  assert.deepEqual(ids(offersOf(server, "server", both)), ["tool:github", "tool:jira", "mcp:mcp"]);
+  assert.deepEqual(ids(offersOf(own, "own", { tools: false }, false)), []);
+  assert.deepEqual(thinkers(own).map((each) => each.id), ["kiro"]);
   assert.deepEqual(sought([{ name: "Jira" }, { name: "Linear" }], " LIN"), [{ name: "Linear" }]);
 });
 
@@ -268,10 +268,8 @@ test("each account runs the terminal's own command, and GitHub shows while it is
 });
 
 test("what the server keeps off is said in a line, and nothing when all is allowed", () => {
-  assert.deepEqual(ownNotes({ providers: true, tools: true }), []);
-  assert.match(ownNotes({ providers: false, tools: true })[0], /^AI providers: off/);
-  assert.match(ownNotes({ providers: true, tools: false })[0], /^Connectors: off/);
-  assert.match(ownNotes({ sandboxed: true })[0], /^Off on this server$/);
+  assert.deepEqual(ownNotes({ tools: true }), []);
+  assert.match(ownNotes({ tools: false, sandboxed: true })[0], /^Connectors: off/);
   assert.match(ownNotes({ sandboxed: false })[0], /sandbox/);
 });
 

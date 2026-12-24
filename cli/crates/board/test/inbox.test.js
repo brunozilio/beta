@@ -4,14 +4,14 @@ import { untilOf } from "../page/figures.js";
 import { progressOf, viewedOf } from "../page/inboxreview.js";
 import { parse } from "../page/patch.js";
 import { fingerprint } from "../page/reviewfiles.js";
-import { inboxOf, moved, nextOf, responsible, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
+import { inboxOf, moved, nextOf, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
 
 const NOW = 1_800_000_000_000;
 const OPERATOR = { approve: true, drive: true, manage: false };
 const APPROVER = { approve: true, drive: false, manage: false };
 const VIEWER = { approve: false, drive: false, manage: false };
 
-const card = (more = {}) => ({ id: "c1", title: "Refund", column: "planning", state: "idle", items: [], pull: null, planState: "none", owner: { id: "ana" }, assignee: null, updatedAt: NOW - 5000, ...more });
+const card = (more = {}) => ({ id: "c1", title: "Refund", column: "planning", state: "idle", items: [], pull: null, planState: "none", owner: { id: "ana" }, updatedAt: NOW - 5000, ...more });
 const ask = (kind, more = {}) => ({ id: `i-${kind}`, kind: "ask", ask: kind, status: "pending", asked: 3, at: NOW - 1000, ...more });
 
 test("a pending question, permission, plan, open review and failure each wait with a key of their own", () => {
@@ -29,34 +29,21 @@ test("a pending question, permission, plan, open review and failure each wait wi
   assert.deepEqual(waitsOf(card()), []);
 });
 
-test("a task waits on its assignee, else its owner, else anyone; an approver sees every answer an approver may give", () => {
+test("a task waits on who created it alone, or on anyone who may when it is nobody's", () => {
   const question = card({ items: [ask("question")] });
   const [wait] = waitsOf(question);
-  assert.equal(responsible(question), "ana");
   assert.equal(waitsOn(question, wait, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(question, wait, { me: "bia", may: OPERATOR }), false);
-  const given = { ...question, assignee: { id: "bia", name: "Bia" } };
-  assert.equal(waitsOn(given, wait, { me: "bia", may: OPERATOR }), true);
-  assert.equal(waitsOn(given, wait, { me: "ana", may: OPERATOR }), false);
-  assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: OPERATOR }), true);
-  assert.equal(waitsOn(question, wait, { me: "cid", may: APPROVER }), true);
+  assert.equal(waitsOn(question, wait, { me: "cid", may: APPROVER }), false);
+  assert.equal(waitsOn({ ...question, assignee: { id: "bia", name: "Bia" } }, wait, { me: "bia", may: OPERATOR }), false);
+  assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: APPROVER }), true);
   assert.equal(waitsOn(question, wait, { me: "ana", may: VIEWER }), false);
   const failed = card({ state: "failed" });
   const [broke] = waitsOf(failed);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: APPROVER }), false);
   assert.equal(waitsOn(failed, broke, { me: "", may: OPERATOR }), false);
-});
-
-test("a task assigned to the agent waits on its owner for questions, plans, review and failure", () => {
-  const agent = { id: "agent", name: "Beta" };
-  for (const shape of [{ items: [ask("question")] }, { state: "failed" }, { column: "review", pull: { state: "OPEN", number: 4 } }]) {
-    const given = card({ ...shape, assignee: agent });
-    const [wait] = waitsOf(given);
-    assert.equal(responsible(given), "ana");
-    assert.equal(waitsOn(given, wait, { me: "ana", may: OPERATOR }), true);
-    assert.equal(waitsOn(given, wait, { me: "bia", may: OPERATOR }), false);
-  }
+  assert.deepEqual(inboxOf([question], { me: "bia", may: OPERATOR, marks: { read: { [wait.key]: NOW }, snoozed: { [wait.key]: NOW + 1 } }, now: NOW }), { open: [], snoozed: [] });
 });
 
 test("the inbox shows what waits newest first, unread until read, apart from what is snoozed, and nothing already settled", () => {

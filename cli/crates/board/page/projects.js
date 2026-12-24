@@ -2,15 +2,17 @@ import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, render, state, toast } from "./app.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
-import { face } from "./cardprops.js";
-import { squadBadge } from "./avatar.js";
+import { avatar, squadBadge } from "./avatar.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
 import { rulesField } from "./rules.js";
 import { restore, sash } from "./sash.js";
+import { spentPath, usedView } from "./limits.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
 import { roleName } from "./people.js";
-import { t } from "./words.js";
+import { currency, t } from "./words.js";
+
+const FACE = () => ({ tag: "span.sq-face", people: state.people });
 
 function mark(source) {
   if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
@@ -76,7 +78,7 @@ function mountSquad(root, wanted) {
   }
 
   async function reload() {
-    const now = await api("GET", "/api/state").catch(() => null);
+    const now = await api("GET", "/api/state?brief=1").catch(() => null);
     if (!now) return;
     state.projects = now.projects;
     if (Array.isArray(now.people)) state.people = now.people;
@@ -161,7 +163,7 @@ function mountSquad(root, wanted) {
           h(
             "span.chip.sq-person",
             {},
-            face({ id, name: nameOf(id) }, ".small"),
+            avatar({ id, name: nameOf(id) }, FACE()),
             h("span", {}, nameOf(id)),
             h("button", { type: "button", "data-tip": t("Remove"), "data-side": "top", "aria-label": t("Remove {}", nameOf(id)), onclick: () => (change("members", draft.members.filter((one) => one !== id)), paint()) }, icon("x")),
           ),
@@ -176,7 +178,7 @@ function mountSquad(root, wanted) {
         people.map((each) => ({
           label: each.name || each.id,
           side: sides[each.id],
-          icon: face({ id: each.id, name: each.name || each.id }, ".small"),
+          icon: avatar({ id: each.id, name: each.name || each.id }, FACE()),
           on: draft.members.includes(each.id),
           run: () => (change("members", toggled(draft.members, each.id)), paint()),
         }));
@@ -226,6 +228,33 @@ function mountSquad(root, wanted) {
     replace(spaces, sources ? sources.map(space) : h("div.sq-field", {}, h("span.sq-label", {}, t("Loading…"))));
   }
 
+  const used = h("div.sq-month", {});
+  let month = null;
+
+  function paintUsed() {
+    replace(used, usedView(month?.id === selected ? { ...month, limit: Number(draft.limit) || 0 } : null, (each) => state.people.find((one) => one.id === each.id)?.name || each.name || (each.id === "-" ? t("Nobody") : each.id)));
+  }
+
+  async function loadUsed(id) {
+    if (!id || month?.id === id) return;
+    const found = await api("GET", spentPath(id)).catch(() => null);
+    if (!found) return;
+    month = { ...found, id };
+    if (id === selected && used.isConnected) paintUsed();
+  }
+
+  function limit() {
+    const typed = (event) => {
+      event.target.value = event.target.value.replace(/\D/g, "").slice(0, 7);
+      change("limit", event.target.value);
+      paintUsed();
+    };
+    const input = h("input.input", { value: draft.limit, inputmode: "numeric", autocomplete: "off", placeholder: t("No limit"), "aria-label": t("Usage limit"), oninput: typed });
+    paintUsed();
+    loadUsed(selected);
+    return h("div.sq-limit", {}, h("div.sq-money", {}, h("span", { "aria-hidden": "true" }, currency()), input, h("span", {}, t("per month"))), used);
+  }
+
   function paintForm() {
     paintSpaces();
     repos.update();
@@ -239,6 +268,7 @@ function mountSquad(root, wanted) {
         { "aria-label": savedOf()?.name || t("New squad"), onsubmit: (event) => (event.preventDefault(), save()) },
         field(t("Name"), name, "label"),
         field(t("Members"), members()),
+        field(t("Usage limit"), limit()),
         field(t("Repositories"), repos.element),
         spaces,
         field(t("Context"), context, "label"),

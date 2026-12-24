@@ -3,6 +3,7 @@ use crate::card::{item, spoken};
 use crate::drawing;
 use crate::exits::judge;
 use crate::machine::now;
+use crate::remembering::Fact;
 use crate::showing::marked_note;
 use crate::threads::Reply;
 use crate::value::{figure, holds, list, said, set, string, text, whole, within};
@@ -17,7 +18,7 @@ pub struct Folded {
     pub plan: Option<String>,
     pub plan_path: Option<String>,
     pub result: Option<String>,
-    pub facts: Vec<String>,
+    pub facts: Vec<Fact>,
     pub replies: Vec<Reply>,
     pub held: String,
     pub session: Option<String>,

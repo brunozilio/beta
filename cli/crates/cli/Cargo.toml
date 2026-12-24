@@ -41,6 +41,7 @@ sdk = { workspace = true }
 signing = { path = "../signing" }
 sso = { path = "../sso" }
 sys = { workspace = true }
+toml = { workspace = true }
 toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
 web = { path = "../web" }

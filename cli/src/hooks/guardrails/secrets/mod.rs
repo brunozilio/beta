@@ -8,6 +8,7 @@ use json::Value;
 use sdk::ports::Files;
 use sdk::{Attempt, Past};
 
+const SHARED: &str = "credentials";
 const NAMES: [&str; 7] = [
     ".env",
     "grants.json",
@@ -15,7 +16,7 @@ const NAMES: [&str; 7] = [
     ".npmrc",
     "id_rsa",
     "id_ed25519",
-    "credentials",
+    SHARED,
 ];
 const ENDINGS: [&str; 3] = [".pem", ".key", ".p12"];
 const FOLDERS: [&str; 3] = [".ssh", ".aws", ".gnupg"];
@@ -44,6 +45,14 @@ pub fn protected(path: &str) -> bool {
         || ENDINGS.iter().any(ends)
 }
 
+fn plain_folder(files: &dyn Files, path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    let named = path.rsplit('/').next().unwrap_or(path);
+    named.eq_ignore_ascii_case(SHARED)
+        && !protected(&format!("{path}/any"))
+        && files.list(path).is_ok()
+}
+
 impl Secrets {
     fn kept(&self, files: &dyn Files, path: &str) -> bool {
         let path = path.to_lowercase();
@@ -60,7 +69,7 @@ impl Secrets {
     }
 
     fn guarded(&self, files: &dyn Files, path: &str) -> bool {
-        protected(path) || self.kept(files, path)
+        (protected(path) && !plain_folder(files, path)) || self.kept(files, path)
     }
 
     fn held(&self, files: &dyn Files, path: &str) -> bool {

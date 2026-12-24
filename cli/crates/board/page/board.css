@@ -42,7 +42,7 @@
   position: relative;
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18px 24px 24px;
+  grid-template-columns: minmax(0, 1fr) 18px 24px;
   align-items: center;
   column-gap: 4px;
   row-gap: 8px;
@@ -73,6 +73,8 @@
 .card-meta { grid-area: 2 / 1; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); line-height: 22px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
 .card-meta .lead { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .card-meta .when { flex: none; display: inline-flex; align-items: center; gap: 7px; }
+.card-meta:has(.late) { flex-wrap: nowrap; }
+.card-meta .late .time { color: var(--wait); }
 .card-meta .sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--mark); }
 .card-clip { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--text-3); }
 .card-glyph { grid-area: 2 / 2; display: grid; margin-right: 2px; place-items: center; min-width: 18px; height: 22px; color: var(--mark); }
@@ -103,34 +105,12 @@
 }
 .card > .card-prop { pointer-events: auto; }
 .card-prio { grid-area: 2 / 3; }
-.card-who { grid-area: 2 / 4; border-radius: 50%; }
 .card-prop[aria-expanded="true"] { background-color: var(--bg-hover); }
 .card-prop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .prio { display: inline-grid; place-items: center; color: var(--text-2); }
 .prio svg { display: block; }
 .prio.none { color: var(--mark); }
 .prio.urgent { color: var(--wait); }
-.card-late { grid-column: 1 / -1; margin: 0 0 0 -4px; padding: 4px 9px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--wait) 13%, transparent); font-size: var(--type-meta); line-height: 18px; overflow-wrap: anywhere; }
-.card-face {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: hsl(var(--hue) 32% 18%);
-  color: hsl(var(--hue) 65% 80%);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.card-face.small { width: 18px; height: 18px; font-size: 9px; }
-[data-theme="light"] .card-face { background: hsl(var(--hue) 80% 91%); color: hsl(var(--hue) 55% 28%); }
-.card-face.none, [data-theme="light"] .card-face.none, .card-face.agent, [data-theme="light"] .card-face.agent { background: none; color: var(--text-3); }
-.card-face.none svg { display: block; }
-.card-face.agent img { display: block; width: 20px; height: 20px; border-radius: 6px; }
-.card-face.agent.small img { width: 16px; height: 16px; border-radius: 5px; }
 .card.needs { border-color: var(--ring-strong); background: var(--bg-card-hover); }
 [data-theme="light"] .card.needs { background: var(--bg-card); }
 .card.needs > .card-meta { grid-column: 1 / 3; flex-wrap: nowrap; color: var(--text); font-weight: 500; }
@@ -139,7 +119,7 @@
 .card.dragging { opacity: 0.5; }
 @container (max-width: 172px) {
   .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
-  .card-meta .when { display: none; }
+  .card-meta .when:not(.late) { display: none; }
 }
 @media (hover: hover) {
   .card:hover { background-color: var(--bg-card-hover); transition-duration: 0s; }

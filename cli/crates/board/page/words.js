@@ -48,6 +48,11 @@ export function money(amount) {
   return new Intl.NumberFormat(spoken.language, { style: "currency", currency: "USD" }).format(amount);
 }
 
+export function currency() {
+  const parts = new Intl.NumberFormat(spoken.language, { style: "currency", currency: "USD" }).formatToParts(0);
+  return parts.find((each) => each.type === "currency")?.value || "$";
+}
+
 export function speak(language, words) {
   spoken = { language, words };
 }

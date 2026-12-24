@@ -1,8 +1,8 @@
 import { pendingAsk } from "./asking.js";
-import { isAgent } from "./cardview.js";
 import { awaited, roundsOf } from "./made.js";
 import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./pulls.js";
 import { pendingDialog } from "./dialogs.js";
+import { owns } from "./rights.js";
 
 const DRIVEN = new Set(["result", "pull", "review", "failed", "merge", "conflict", "checks"]);
 const EARLY = 5;
@@ -10,15 +10,6 @@ const EARLY = 5;
 function lastOf(items, kind) {
   for (let index = items.length - 1; index >= 0; index -= 1) if (items[index].kind === kind) return items[index];
   return null;
-}
-
-export function responsible(card) {
-  const assigned = isAgent(card.assignee) ? "" : card.assignee?.id;
-  return assigned || card.owner?.id || "";
-}
-
-export function answersAll(may) {
-  return Boolean(may.approve && !may.drive);
 }
 
 export function waitsOf(card) {
@@ -49,10 +40,7 @@ export function waitsOf(card) {
 }
 
 export function waitsOn(card, wait, { me, may }) {
-  const whose = responsible(card);
-  const mine = Boolean(me) && (whose === me || !whose);
-  if (DRIVEN.has(wait.kind)) return Boolean(may.drive) && mine;
-  return answersAll(may) || (Boolean(may.approve) && mine);
+  return owns(card, me) && Boolean(DRIVEN.has(wait.kind) ? may.drive : may.approve);
 }
 
 export function inboxOf(cards, { me, may, marks, now }) {

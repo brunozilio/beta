@@ -5,7 +5,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 globalThis.localStorage = { getItem: () => null };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { createPullBlock } = await import("../page/pullblock.js");
@@ -61,4 +61,22 @@ test("the block says when it offers the review itself, so nothing else offers it
   assert.equal(shown({}, alone, () => {}).block.reviews(), true);
   assert.equal(shown({}, alone).block.reviews(), false);
   assert.equal(shown({}, {}, () => {}).block.reviews(), false);
+});
+
+test("another person's task says whose it is where its button was, and an administrator may take it over", () => {
+  state.me = { id: "bia" };
+  state.people = [{ id: "ana", name: "Ana" }];
+  const look = (manage) => {
+    state.cards = [{ id: "c", column: "review", state: "idle", base: "origin/main", items: [opened], owner: { id: "ana" }, pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING", checks: "" } }];
+    state.may = { approve: true, drive: true, manage };
+    const block = createPullBlock({ id: "c" });
+    block.update();
+    return block.element;
+  };
+  const operator = look(false);
+  assert.equal(operator.querySelector(".pl-now").textContent, "Only Ana may change this task");
+  assert.ok(!operator.textContent.includes("Take over task"));
+  assert.ok(look(true).textContent.includes("Take over task"));
+  state.me = undefined;
+  state.people = [];
 });

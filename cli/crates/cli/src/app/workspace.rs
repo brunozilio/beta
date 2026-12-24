@@ -147,6 +147,8 @@ pub fn prepare(
     if env::var_os(&named).is_some() && !passed.variables.iter().any(|(name, _)| *name == named) {
         passed.variables.push((named, home.to_string()));
     }
+    let built = super::lighter::built(Path::new(home), Path::new(&root), &variables());
+    passed.variables.extend(built);
     let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
     let sandbox = sandbox.map(|sandbox| {
         let (sandbox, told) = sandbox.settled();

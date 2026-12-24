@@ -1,5 +1,5 @@
 import { avatar } from "./avatar.js";
-import { card as cardOf, render, state } from "./app.js";
+import { api, attempt, card as cardOf, mayOn, render, state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { glyph, working } from "./glyphs.js";
 import { askFix, chooseMethod, mergePulls, methodNow, openPull } from "./mergeway.js";
@@ -7,6 +7,7 @@ import { planWaits } from "./planbar.js";
 import { webLink } from "./prrows.js";
 import { FIXES, conflicted, failedNames, isOpen, pullNext, pullsOf, sentBack } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
+import { heldBy } from "./rights.js";
 import { many, t } from "./words.js";
 
 export const SETTLE = 500;
@@ -90,11 +91,19 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
   const merge = () => act("merge", () => mergePulls(id));
   const button = (look, name, run, ...inside) => h(`button.btn${look}`, { type: "button", "data-focus": `pull:${name}`, disabled: Boolean(busy), onclick: run }, inside);
 
+  const holder = (card) => heldBy(card, { me: state.me?.id, may: state.may, people: state.people });
+  const take = () => act("take", () => attempt(() => api("POST", `/api/cards/${id}/owner`)));
+
+  function held(name) {
+    if (!name) return [];
+    return [h("p.pl-now", {}, t("Only {} may change this task", name)), state.may.manage ? button("", "take", take, t("Take over task")) : null];
+  }
+
   function actionOf(card, next) {
     const fixing = next === "fixing" ? card.fixing.what : "";
     if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
     if (next === "opening" || busy === "open") return h("p.pl-now", { role: "status" }, working(), t("Opening…"));
-    if (!state.may.drive) return null;
+    if (!mayOn(cardOf(id)).drive) return null;
     if (next === "reopen") return button(".primary", "open", () => act("open", () => openPull(id)), t("Try again"));
     if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) {
       const why = t("Answer the agent first");
@@ -108,7 +117,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
 
   function skip(card = cardOf(id), next = shown) {
     const skips = card?.gate && isOpen(card.pull) && (next === "review" || next === "reading");
-    return skips && state.may.drive ? merging(".ghost") : null;
+    return skips && mayOn(cardOf(id)).drive ? merging(".ghost") : null;
   }
 
   function merging(look) {
@@ -124,14 +133,15 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const card = cardOf(id);
     const pulls = pullsOf(card);
     const next = pullNext(card, read());
-    element.hidden = !pulls.length && !["opening", "reopen", ...(onReview && state.may.drive ? ["review"] : [])].includes(next);
+    const theirs = holder(card);
+    element.hidden = !theirs && !pulls.length && !["opening", "reopen", ...(onReview && mayOn(cardOf(id)).drive ? ["review"] : [])].includes(next);
     if (element.hidden) return;
     if (next !== shown) since = shown ? clock() : 0;
     shown = next;
-    const whole = JSON.stringify([pulls, next, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, busy, state.may.drive, methodNow().short]);
+    const whole = JSON.stringify([pulls, next, theirs, state.may.manage, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, busy, mayOn(cardOf(id)).drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
-    const action = [actionOf(card, next)].flat().filter(Boolean);
+    const action = [actionOf(card, next), held(theirs)].flat().filter(Boolean);
     const failed = next === "reopen" ? listOf([line("stop", glyph("fail"), card.gate.failed)]) : null;
     keepFocus(element, () => replace(element, failed, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action.length ? h("div.pl-next", {}, action) : null));
     if (method.isConnected) return;
@@ -139,7 +149,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     shut = null;
   }
 
-  const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && state.may.drive);
+  const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && mayOn(cardOf(id)).drive);
 
   return { element, update, reviews, skip: () => skip(), acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
 }

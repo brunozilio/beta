@@ -2,6 +2,7 @@ mod filter;
 mod line;
 mod models;
 mod shelf;
+mod squad;
 mod tally;
 mod ties;
 

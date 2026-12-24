@@ -1,6 +1,6 @@
 use super::{
-    BUILD, FIELD, Held, LANES, Load, answering, left, load, next, placed, placed_at, queued, since,
-    wait, waiting_in, waits,
+    BUILD, FIELD, FULL, Held, LANES, Load, answering, left, load, next, placed, placed_at, queued,
+    since, wait, waiting_in, waits,
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
@@ -9,7 +9,7 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::queue::authored;
 use crate::starting;
-use crate::value::{figure, object, whole};
+use crate::value::{figure, holds, object, whole};
 use json::Value;
 
 impl Flow {
@@ -20,17 +20,19 @@ impl Flow {
 
     fn arranged(&self, held: &mut Held) {
         for lane in LANES {
-            let mut all: Vec<(i64, String, i64)> = self.store.look(|cards| {
+            let mut all: Vec<(i64, String, (i64, bool))> = self.store.look(|cards| {
                 let own = cards.iter().filter(|card| waiting_in(card, lane));
                 let each = |card: &Card| {
                     let place = waits(card).and_then(|held| whole(held, "place"));
+                    let full = waits(card).is_some_and(|held| holds(held.get(FULL)));
                     let at = since(card).unwrap_or(0);
-                    (at, card.id().to_string(), place.unwrap_or(0))
+                    (at, card.id().to_string(), (place.unwrap_or(0), full))
                 };
                 own.map(each).collect()
             });
             all.sort();
             for (place, (_, id, before)) in (1..).zip(all) {
+                let place = (place, held.full);
                 if place != before {
                     self.store
                         .changed((&id, false), |card| placed_at(card, place));
@@ -62,6 +64,7 @@ impl Flow {
 
     pub(crate) fn begins(&self, id: &str, kind: Kind, make: impl FnOnce(&mut Card) -> Work) {
         let mut held = self.lanes.held();
+        held.full = self.tidy.short(held.full);
         let loads = self.loads(id);
         let last = self
             .store
@@ -98,6 +101,7 @@ impl Flow {
 
     pub(crate) fn admits(&self) {
         let mut held = self.lanes.held();
+        held.full = self.tidy.short(held.full);
         let mut all = Vec::new();
         for lane in LANES {
             let ready = |cards: &[Card]| {

@@ -2,7 +2,6 @@ use crate::accounts::variable;
 use crate::dialogs::message;
 use crate::flow::Flow;
 use crate::opinion::Reading;
-use crate::opinion::prompts::asking;
 use crate::reading::{followed, started};
 use crate::speaking;
 use crate::value::{object, said, string, text};
@@ -70,10 +69,10 @@ impl Flow {
         &self,
         id: &str,
         reading: &Reading,
+        words: Result<String, String>,
     ) -> (Result<String, String>, Option<Value>) {
         let asked = || {
-            let shown = (reading.text.as_str(), reading.skipped.as_slice());
-            let words = asking(&self.card(id)?, shown, &self.random.uuid());
+            let words = words?;
             Ok::<_, String>((started(self.reader(id, reading)?)?, words))
         };
         let (started, words) = match asked() {

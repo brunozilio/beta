@@ -74,3 +74,14 @@
   .sq-spaces { flex-direction: column; }
 }
 .sign-row { display: flex; align-items: center; gap: 18px; }
+.sq-face { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: hsl(var(--hue) 32% 18%); color: hsl(var(--hue) 65% 80%); font-size: 9px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+[data-theme="light"] .sq-face { background: hsl(var(--hue) 80% 91%); color: hsl(var(--hue) 55% 28%); }
+.sq-limit { display: grid; gap: 10px; }
+.sq-money { display: flex; align-items: center; gap: 10px; color: var(--text-3); }
+.sq-form .sq-money .input { width: 140px; font-variant-numeric: tabular-nums; }
+.sq-month { display: grid; gap: 8px; }
+.sq-used { margin: 0; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.sq-who { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--type-ui); }
+.sq-who li { display: flex; justify-content: space-between; gap: 16px; }
+.sq-who span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-who span:last-child { flex: none; color: var(--text-2); font-variant-numeric: tabular-nums; }

@@ -1,23 +1,25 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, mode_for, spoken};
 use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::issuing::{self, Stage};
 use crate::lanes::Lanes;
-use crate::machine::{Programs, now};
+use crate::machine::Programs;
 use crate::making::made;
+use crate::notes;
 use crate::opinion::Readers;
 use crate::people::Person;
-use crate::projects::{Projects, kept};
+use crate::projects::Projects;
+use crate::remembering::Fact;
+use crate::rework;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
-use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
-use crate::value::{figure, object, set, string};
+use crate::tidying::Tidy;
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -39,6 +41,7 @@ pub struct Flow {
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
+    pub tidy: Arc<Tidy>,
 }
 
 impl Flow {
@@ -107,27 +110,16 @@ impl Flow {
         Ok(())
     }
 
-    fn remember(&self, id: &str, facts: &[String]) -> Result<(), String> {
+    fn remember(&self, id: &str, facts: &[Fact]) -> Result<(), String> {
         let card = self.card(id)?;
-        let Some(mut project) = self.projects.of(&card).filter(|_| !facts.is_empty()) else {
-            return Ok(());
-        };
-        let (context, added) = kept(project.text("context"), facts);
-        if added.is_empty() {
-            return Ok(());
+        let project = card.text("project");
+        let changed = !facts.is_empty()
+            && self
+                .projects
+                .change(project, |project| notes::settled(project, facts))?;
+        if changed {
+            self.did(id, "project memory", &[("project", project)]);
         }
-        set(&mut project.0, "context", string(context));
-        let at = figure(now());
-        set(&mut project.0, "updatedAt", at);
-        let name = project.text("name").to_string();
-        self.projects.put(project)?;
-        self.did(id, "project memory", &[("project", card.text("project"))]);
-        let told = format!("Saved to {name}'s memory: {}", added.join("; "));
-        let facts = Value::Array(added.iter().map(string).collect());
-        let memory = object(vec![("squad", string(name)), ("facts", facts)]);
-        let fields = vec![("text", string(told)), (MEMORY, memory)];
-        self.store
-            .change(id, |card| card.push(item("note", fields)));
         Ok(())
     }
 
@@ -182,18 +174,27 @@ impl Flow {
         if ended.ok && self.resorted(id, ended) {
             return kept;
         }
+        if ended.line == CARRIED || !commanded(&ended.line) {
+            rework::worked(&self.store, id, ended.ok);
+            if rework::cut_short(&self.store, id) {
+                self.drained(id);
+                return kept;
+            }
+        }
         if ended.ok && self.drained(id) {
             return kept;
         }
+        let over = ended.ok || (commanded(&ended.line) && ended.line != CARRIED);
+        let back = over && rework::ended(&self.store, &self.programs, id);
         if ended.line == CARRIED {
             return self.carried(id);
         }
-        if commanded(&ended.line) && result.is_none_or(str::is_empty) {
+        if !back && commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;
         }
         kept?;
         let card = self.card(id)?;
-        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+        if !(ended.ok || back) || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if made(&card).is_some() {

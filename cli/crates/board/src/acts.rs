@@ -13,8 +13,8 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
-const PLAIN: [(&str, &str); 29] = [
+const CHANGED: [&str; 5] = ["title", "model", "effort", "tiers", "priority"];
+const PLAIN: [(&str, &str); 30] = [
     ("POST /api/server/update", "update start"),
     ("POST /api/server/update/now", "update hurry"),
     ("DELETE /api/server/update", "update cancel"),
@@ -43,6 +43,7 @@ const PLAIN: [(&str, &str); 29] = [
     ("DELETE /api/cards/:id/agent", "agent stop"),
     ("POST /api/cards/:id/drawing", "drawing pick"),
     ("POST /api/cards/:id/probe", "task check"),
+    ("POST /api/cards/:id/owner", "task take over"),
     ("PUT /api/cards/:id/brief", "task brief"),
 ];
 
@@ -105,9 +106,6 @@ fn dialog(call: &Call, card: Option<&Card>) -> String {
 fn changed(body: &Value) -> Vec<(&'static str, String)> {
     let named = CHANGED.into_iter().filter(|name| body.get(name).is_some());
     let mut fields = vec![("changed", named.collect::<Vec<_>>().join(","))];
-    if let Some(Value::String(id)) = body.get("assignee") {
-        fields.push(("assignee", cut(id, LONGEST)));
-    }
     let priority = PRIORITIES
         .into_iter()
         .find(|each| *each == text(body, "priority"));

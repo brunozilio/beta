@@ -14,6 +14,7 @@ use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
 use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
+use crate::rework;
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -130,7 +131,6 @@ impl Delivery {
         let again = gated(&card);
         let failed = !told(&card, FAILED).is_empty();
         let mut opened = Vec::new();
-        let opener = flow.opener(&card);
         let mut before = false;
         for at in 0..trees.len() {
             if let Some(pull) = pull(&trees[at]) {
@@ -147,7 +147,6 @@ impl Delivery {
             set(&mut trees[at], "pull", made.clone());
             flow.store.change(id, |card| {
                 keep(card, &trees);
-                card.opened_by(opener.clone());
                 if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
                     card.set("pull", made);
                 }
@@ -263,7 +262,10 @@ impl Delivery {
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
         let merged = !pulls.is_empty() && pulls.iter().all(merged);
-        let rests = |card: &Card| merged && busy(card).is_none() && told(card, FAILED).is_empty();
+        let rests = |card: &Card| {
+            let stays = rework::left_done(card);
+            merged && !stays && busy(card).is_none() && told(card, FAILED).is_empty()
+        };
         let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
             return self.following.looked(card, read);

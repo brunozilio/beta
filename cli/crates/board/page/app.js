@@ -13,6 +13,7 @@ import { bringDock, dockTyped, focusDock, hideDock, mountDock } from "./composer
 import { docOf } from "./diffs.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
+import { rightsOn } from "./rights.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
 import { inboxNow } from "./marks.js";
@@ -23,6 +24,7 @@ import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
 import { createUpdating, heldBack } from "./updating.js";
+import { heardTask, reloaded } from "./tasksync.js";
 import { createStay, watchUse } from "./stay.js";
 import { gathered, handedBack } from "./typing.js";
 import { watchFocus } from "/own/focus.js";
@@ -59,7 +61,7 @@ export const state = {
   consoleOpen: false,
   mine: null,
   mineAt: 0,
-  allowed: { providers: false, tools: false, shared: true, sandboxed: true, own: true },
+  allowed: { tools: false, shared: true, sandboxed: true, own: true },
   person: "",
   me: { id: "", name: "", photo: "" },
   may: { approve: true, drive: true, manage: true },
@@ -118,6 +120,8 @@ export async function attempt(work) {
 export function card(id) {
   return state.cards.find((each) => each.id === id);
 }
+
+export const mayOn = (card) => rightsOn(card, { me: state.me.id, may: state.may, people: state.people });
 
 export function pickDefaults(picked) {
   state.picked = picked;
@@ -239,6 +243,8 @@ export function widen(wanted, keep = true) {
   if (keep) localStorage.setItem(WIDE, next ? "1" : "0");
   hideTip();
   if (!shell) return;
+  const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
+  document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
   document.documentElement.style.setProperty("--rail-now", next ? "var(--side-w, 232px)" : "56px");
 }
@@ -285,6 +291,8 @@ function paint(force) {
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (!kept) return paint(true);
   }
+  const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
+  document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
   const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;
@@ -300,6 +308,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
+  follow();
   if (state.view.name === "settings" || mounted.foot === null) hideDock(shell.main.parentNode);
   else mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
@@ -308,12 +317,20 @@ function paint(force) {
 }
 
 let source = null;
+let followed = "";
 const updates = createUpdating({ state, ask: (method, path) => attempt(() => api(method, path)), again: ended, lifted: () => reload() });
 
+function follow() {
+  const wanted = state.view.name === "card" ? state.view.id : "";
+  if (source && wanted && wanted !== followed) listen();
+}
+
 function listen() {
-  source?.close();
-  source = new EventSource(spoke("/api/events"));
+  const before = source;
+  followed = state.view.name === "card" ? state.view.id : "";
+  source = new EventSource(spoke(`/api/events?brief=1${followed ? `&task=${followed}` : ""}`));
   const opened = source;
+  source.onopen = () => before?.close();
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
     if ("updating" in changed) {
@@ -330,9 +347,8 @@ function listen() {
       state.lanes = changed.lanes;
       return render();
     }
-    if (changed.mine || changed.models) {
-      if (changed.mine) state.mine = changed.mine;
-      if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
+    if (changed.mine) {
+      state.mine = changed.mine;
       return render();
     }
     if (changed.menu || changed.mentions || changed.console) {
@@ -346,15 +362,12 @@ function listen() {
       render();
       return;
     }
-    const index = state.cards.findIndex((each) => each.id === changed.id);
-    if (changed.gone) {
-      if (index >= 0) state.cards.splice(index, 1);
-    } else if (index >= 0) state.cards[index] = changed;
-    else state.cards.unshift(changed);
-    state.cards.sort((a, b) => b.updatedAt - a.updatedAt);
+    if (changed.task && changed.task !== followed) return;
+    state.cards = heardTask(state.cards, changed);
     render();
   };
   source.onerror = () => {
+    before?.close();
     opened.close();
     setTimeout(async () => {
       if (opened !== source) return;
@@ -368,7 +381,7 @@ function listen() {
 }
 
 export async function reload() {
-  const data = await attempt(() => api("GET", "/api/state"));
+  const data = await attempt(() => api("GET", "/api/state?brief=1"));
   if (!data && loaded) return;
   loaded = true;
   if (!data) return render();
@@ -376,7 +389,7 @@ export async function reload() {
   named(data.name);
   Object.assign(state, {
     ready: true,
-    cards: data.cards,
+    cards: reloaded(state.cards, data.cards, followed),
     projects: data.projects,
     squad: data.squad || "",
     squads: Array.isArray(data.squads) ? data.squads : [],
@@ -452,8 +465,8 @@ window.matchMedia(PHONE).addEventListener("change", () => {
 });
 setInterval(() => render(), 30000);
 setTimeout(async () => {
-  const data = await api("GET", "/api/state").catch(() => null);
-  if (data) state.connections = data.connections;
+  const connections = await api("GET", "/api/connections").catch(() => null);
+  if (connections) state.connections = connections;
   render();
 }, 3000);
 const spoken = await learn();
