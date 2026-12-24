@@ -52,6 +52,7 @@ impl Board {
             tasks::drop_trees(&self.flow.programs, card);
         }
         self.flow.store.remove(call.id);
+        self.flow.crew.forget(call.id);
         self.flow.runner.agents.forget(call.id);
         images::forget(&self.flow.data, call.id);
         making::forget(&self.flow.data, call.id);

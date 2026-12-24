@@ -9,6 +9,7 @@ export function groupsOf(may) {
     may.drive && { id: "accounts", name: t("Accounts"), icon: "link" },
     { id: "usage", name: t("Usage"), icon: "chart" },
     { id: "apps", name: t("Connected apps"), icon: "sparkle" },
+    { id: "keys", name: t("API keys"), icon: "code" },
     may.drive && { id: "browser", name: t("Browser"), icon: "globe" },
   ].filter(Boolean);
   const all = [

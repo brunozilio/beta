@@ -1176,3 +1176,41 @@ paused the queue	a mis la file en pause
 resumed the queue	a repris la file
 moved to the front of the queue	a fait passer en tête de file
 Only what already runs goes on	Seul ce qui tourne déjà continue
+Workers	Workers
+Central server	Serveur central
+No connection	Pas de connexion
+{} of {} tasks	{} tâches sur {}
+Full, waits in the queue	Complet, attend dans la file
+Free|worker	Libre
+Automatic	Automatique
+Where it runs	Où elle s'exécute
+Runs on: {}	S'exécute sur : {}
+Processor – {} cores	Processeur – {} cœurs
+Memory – {}	Mémoire – {}
+Processor: {}	Processeur : {}
+Connect worker	Connecter un worker
+Create an API key	Créer une clé d'API
+API keys	Clés d'API
+What it is for	À quoi elle sert
+Name of the key	Nom de la clé
+Create key	Créer la clé
+Copy it now; it is not shown again	Copiez-la maintenant ; elle ne sera plus affichée
+Copy the key	Copier la clé
+Created on {}	Créée le {}
+No API key yet	Aucune clé d'API pour l'instant
+Your API keys did not load	Vos clés d'API ne se sont pas chargées
+{} lost its connection	{} a perdu sa connexion
+Move to another worker now	Déplacer vers un autre worker maintenant
+Waiting for {}	En attente de {}
+the worker	le worker
+disconnected a worker	a déconnecté un worker
+created an API key	a créé une clé d'API
+deleted an API key	a supprimé une clé d'API
+Delete	Supprimer
+Delete {}	Supprimer {}
+Run it on the other computer	À exécuter sur l'autre ordinateur
+With no browser	Sans navigateur
+Needs Docker or Podman	Nécessite Docker ou Podman
+Connects workers and apps with no browser	Connecte workers et applications sans navigateur
+Moves by itself after 15 minutes	Se déplace seule après 15 minutes
+Tasks at the same time	Tâches en même temps

@@ -408,20 +408,13 @@ const FOR_OTHERS: [&str; 52] = [
     "- {}\n",
 ];
 
-const NOT_FOR_THE_PERSON: [&str; 4] = ["catalog", "offering", "prompts", "tests"];
+const NOT_FOR_THE_PERSON: [&str; 5] = ["acts", "catalog", "offering", "prompts", "tests"];
 
 fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for file in sources(&root().join("crates/board/src")) {
         let name = file.file_name().unwrap_or_default().to_string_lossy();
-        if [
-            "acts.rs",
-            "frames.rs",
-            "noting.rs",
-            "testing.rs",
-            "tests.rs",
-        ]
-        .contains(&name.as_ref())
+        if ["frames.rs", "noting.rs", "testing.rs", "tests.rs"].contains(&name.as_ref())
             || file.iter().any(|part| {
                 let part = part.to_string_lossy();
                 NOT_FOR_THE_PERSON.contains(&part.trim_end_matches(".rs"))
@@ -570,7 +563,9 @@ const SPOKEN_CORE: [&str; 12] = [
     "engine/machine/src/curl.rs",
 ];
 const FOR_THE_MODEL: [&str; 3] = ["fn description(", "fn schema(", "fn about("];
-const NOT_SAID: [&str; 21] = [
+const NOT_SAID: [&str; 23] = [
+    "echo $$ > ",
+    "no program runs commands on a worker",
     "\n  done\n",
     " != config ]",
     " | while IFS=",

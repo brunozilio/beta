@@ -1176,3 +1176,41 @@ paused the queue	pausou a fila
 resumed the queue	retomou a fila
 moved to the front of the queue	passou para a frente da fila
 Only what already runs goes on	Só continua o que já está rodando
+Workers	Trabalhadores
+Central server	Servidor central
+No connection	Sem conexão
+{} of {} tasks	{} de {} tarefas
+Full, waits in the queue	Cheio, espera na fila
+Free|worker	Livre
+Automatic	Automático
+Where it runs	Onde roda
+Runs on: {}	Roda em: {}
+Processor – {} cores	Processador – {} núcleos
+Memory – {}	Memória – {}
+Processor: {}	Processador: {}
+Connect worker	Conectar trabalhador
+Create an API key	Criar uma chave de API
+API keys	Chaves de API
+What it is for	Para que ela serve
+Name of the key	Nome da chave
+Create key	Criar chave
+Copy it now; it is not shown again	Copie agora; ela não aparece de novo
+Copy the key	Copiar a chave
+Created on {}	Criada em {}
+No API key yet	Nenhuma chave de API ainda
+Your API keys did not load	Suas chaves de API não carregaram
+{} lost its connection	{} perdeu a conexão
+Move to another worker now	Mover para outro trabalhador agora
+Waiting for {}	Esperando {}
+the worker	o trabalhador
+disconnected a worker	desconectou um trabalhador
+created an API key	criou uma chave de API
+deleted an API key	apagou uma chave de API
+Delete	Apagar
+Delete {}	Apagar {}
+Run it on the other computer	Rode no outro computador
+With no browser	Sem navegador
+Needs Docker or Podman	Precisa do Docker ou do Podman
+Connects workers and apps with no browser	Conecta trabalhadores e aplicativos sem navegador
+Moves by itself after 15 minutes	Muda sozinha depois de 15 minutos
+Tasks at the same time	Tarefas ao mesmo tempo

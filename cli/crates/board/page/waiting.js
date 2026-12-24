@@ -4,7 +4,7 @@ import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./p
 import { pendingDialog } from "./dialogs.js";
 import { owns } from "./rights.js";
 
-const DRIVEN = new Set(["result", "pull", "review", "failed", "merge", "conflict", "checks"]);
+const DRIVEN = new Set(["worker", "result", "pull", "review", "failed", "merge", "conflict", "checks"]);
 const EARLY = 5;
 
 function lastOf(items, kind) {
@@ -14,6 +14,7 @@ function lastOf(items, kind) {
 
 export function waitsOf(card) {
   const waits = [];
+  if (card.away) waits.push({ kind: "worker", key: `${card.id}:worker:${card.away.at}`, at: card.away.at });
   const ask = pendingAsk(card);
   if (ask && (ask.ask === "question" || ask.ask === "permission")) waits.push({ kind: ask.ask, key: `${card.id}:${ask.ask}:${ask.id}`, at: ask.at || card.updatedAt, ask });
   else if (card.planState === "pending" && card.state !== "running" && !pendingDialog(card)) {

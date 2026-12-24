@@ -37,7 +37,7 @@ import { many, t } from "./words.js";
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const COMMANDS = new Set(["Bash", "REPL", "Monitor"]);
 const PER = 42;
-const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield" };
+const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield", worker: "terminal" };
 const UNDRAWN = new Set(["quiet", "retry"]);
 
 const retrying = (items) => (items.at(-1)?.about === "retry" ? items.at(-1) : null);

@@ -4,6 +4,7 @@ use super::{
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
+use crate::crew::{busy, picked};
 use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
@@ -55,8 +56,9 @@ impl Flow {
             ];
             (lane, object(told))
         };
-        let mut told: Vec<_> = loads.map(each).collect();
+        let mut told: Vec<(&str, Value)> = loads.map(each).collect();
         told.push((PAUSED, string(held.paused_by())));
+        told.push(("workers", self.crew_told(held.limits.of(BUILD))));
         object(told)
     }
 
@@ -65,12 +67,13 @@ impl Flow {
     }
 
     pub(crate) fn begins(&self, id: &str, kind: Kind, make: impl FnOnce(&mut Card) -> Work) {
+        let places = self.places();
         let mut held = self.lanes.held();
         held.full = self.tidy.short(held.full);
-        let loads = self.loads(id);
         let last = self
             .store
             .look(|cards| cards.iter().filter_map(since).max());
+        let others = self.store.all();
         let by = self.runner.person(id);
         let work = self.store.change(id, |card| {
             let own = placed(card);
@@ -84,11 +87,15 @@ impl Flow {
             }
             let work = make(card);
             let lane = work.lane(card);
-            let load = loads[usize::from(lane == BUILD)];
-            let fits = held.fits(lane, load) && load.queued == 0;
-            let fits = fits || (!held.closed && (answers || own == Some(lane)));
-            if fits && !delivering(card) && work.after <= now() {
+            let all = (others.as_slice(), places.as_slice());
+            let ahead = next(&held, all, lane, id).is_some();
+            let room = held.room(card, lane, all).filter(|_| !ahead);
+            let keeps = !held.closed && (answers || own == Some(lane));
+            let any = || picked(card, &places, (&busy(&others, id), false));
+            let place = room.or_else(|| any().filter(|_| keeps));
+            if let Some(place) = place.filter(|_| !delivering(card) && work.after <= now()) {
                 starting::begin(card, (&work.words(), &work.images), lane);
+                self.stationed(card, &place, None);
                 return Some(work);
             }
             wait(card, &work, (lane, at, &by));
@@ -102,20 +109,19 @@ impl Flow {
     }
 
     pub(crate) fn admits(&self) {
+        let places = self.places();
         let mut held = self.lanes.held();
         held.full = self.tidy.short(held.full);
         let mut all = Vec::new();
         for lane in LANES {
-            let ready = |cards: &[Card]| {
-                let fits = held.fits(lane, load(cards, lane, ""));
-                next(cards, lane).filter(|_| fits)
-            };
-            while let Some(id) = self.store.look(ready) {
+            let ready = |cards: &[Card]| next(&held, (cards, &places), lane, "");
+            while let Some((id, place)) = self.store.look(ready) {
                 let taken = self.store.change(&id, |card| {
                     let held = waits(card).cloned().unwrap_or(Value::Null);
                     let work = Work::read(&held);
                     card.set(FIELD, Value::Null);
                     starting::begin(card, (&work.words(), &work.images), lane);
+                    self.stationed(card, &place, None);
                     (work, authored(&held))
                 });
                 all.extend(taken.map(|(work, by)| (id, work, by)));
@@ -134,10 +140,16 @@ impl Flow {
         id: &str,
         work: impl FnOnce() -> Result<(), String>,
     ) -> Option<Result<(), String>> {
+        let places = self.places();
         let held = self.lanes.held();
-        let [_, load] = self.loads(id);
-        let fits = held.fits(BUILD, load) && load.queued == 0;
-        fits.then(work)
+        let cards = self.store.all();
+        let all = (cards.as_slice(), places.as_slice());
+        let ahead = next(&held, all, BUILD, id).is_some();
+        let card = cards.iter().find(|card| card.id() == id)?;
+        let place = held.room(card, BUILD, all).filter(|_| !ahead)?;
+        self.store
+            .change(id, |card| self.stationed(card, &place, None));
+        Some(work())
     }
 
     pub(crate) fn fronted(&self, id: &str) -> bool {

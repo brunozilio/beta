@@ -301,3 +301,13 @@ write the month's limit in whole dollars, up to 1,000,000	indiquez la limite du 
 that squad no longer exists; reload the page	cette squad n'existe plus ; rechargez la page
 say whether the queue is paused: true or false	indiquez si la file est en pause : true ou false
 this task is not in the queue	cette tâche n'est pas dans la file
+Running on the central server	S'exécute sur le serveur central
+Running on {}	S'exécute sur {}
+{} did not come back; running on the central server	{} n'est pas revenu ; s'exécute sur le serveur central
+{} did not come back; running on {}	{} n'est pas revenu ; s'exécute sur {}
+Lost the connection to {}; waiting for it	Connexion perdue avec {} ; en attente de son retour
+{} is back	{} est de retour
+cannot move the task: {}	impossible de déplacer la tâche : {}
+choose a limit from 1 to {}	choisissez une limite de 1 à {}
+that worker is no longer connected	ce worker n'est plus connecté
+that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre

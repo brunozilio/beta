@@ -1,5 +1,6 @@
 use super::{LANES, Limits, MOST};
 use crate::board::Board;
+use crate::crew::ROUTES;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::value::{object, text, whole};
 use json::Value;
@@ -20,6 +21,10 @@ fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
 impl Board {
     fn limited(&self, body: &Value) -> Result<(), Refused> {
         let (lane, limit) = asked(body).map_err(|why| refuse(400, &why))?;
+        self.lane_limited(lane, limit)
+    }
+
+    pub(crate) fn lane_limited(&self, lane: &str, limit: Option<usize>) -> Result<(), Refused> {
         self.keeps(|limits| limits.set(lane, limit))
     }
 
@@ -47,6 +52,7 @@ impl Board {
             route if route.contains("/api/server/upd") || route.contains("/version") => {
                 return self.update_call(call);
             }
+            route if ROUTES.contains(&route) => return self.crew_call(call),
             "PUT /api/server" => self.limited(&call.body)?,
             "PUT /api/server/queue" => self.paused(&call.body)?,
             "PUT /api/server/restart" => {

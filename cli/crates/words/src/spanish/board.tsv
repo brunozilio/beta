@@ -1176,3 +1176,41 @@ paused the queue	pausó la cola
 resumed the queue	reanudó la cola
 moved to the front of the queue	pasó al frente de la cola
 Only what already runs goes on	Solo sigue lo que ya está en marcha
+Workers	Trabajadores
+Central server	Servidor central
+No connection	Sin conexión
+{} of {} tasks	{} de {} tareas
+Full, waits in the queue	Lleno, espera en la cola
+Free|worker	Libre
+Automatic	Automático
+Where it runs	Dónde se ejecuta
+Runs on: {}	Se ejecuta en: {}
+Processor – {} cores	Procesador – {} núcleos
+Memory – {}	Memoria – {}
+Processor: {}	Procesador: {}
+Connect worker	Conectar trabajador
+Create an API key	Crear una clave de API
+API keys	Claves de API
+What it is for	Para qué sirve
+Name of the key	Nombre de la clave
+Create key	Crear clave
+Copy it now; it is not shown again	Cópiala ahora; no se vuelve a mostrar
+Copy the key	Copiar la clave
+Created on {}	Creada el {}
+No API key yet	Aún no hay claves de API
+Your API keys did not load	Tus claves de API no se cargaron
+{} lost its connection	{} perdió la conexión
+Move to another worker now	Mover a otro trabajador ahora
+Waiting for {}	Esperando a {}
+the worker	el trabajador
+disconnected a worker	desconectó un trabajador
+created an API key	creó una clave de API
+deleted an API key	eliminó una clave de API
+Delete	Eliminar
+Delete {}	Eliminar {}
+Run it on the other computer	Ejecútalo en el otro ordenador
+With no browser	Sin navegador
+Needs Docker or Podman	Necesita Docker o Podman
+Connects workers and apps with no browser	Conecta trabajadores y aplicaciones sin navegador
+Moves by itself after 15 minutes	Se mueve sola después de 15 minutos
+Tasks at the same time	Tareas al mismo tiempo

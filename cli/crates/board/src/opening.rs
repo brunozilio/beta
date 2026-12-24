@@ -3,6 +3,7 @@ use crate::acts::Noted;
 use crate::audit::Ledger;
 use crate::board::Board;
 use crate::console::{Console, Place};
+use crate::crew::Crew;
 use crate::delivery::Delivery;
 use crate::flow::Flow;
 use crate::following::{Following, TICK};
@@ -129,6 +130,7 @@ impl Board {
             programs,
             random,
             lanes: Arc::new(Lanes::open(&data)),
+            crew: Arc::new(Crew::open(&data)),
             roster: Arc::new(Roster::open(&data)?),
             data,
             noted: Arc::clone(&noted),
@@ -137,7 +139,6 @@ impl Board {
             people: Arc::clone(&people),
             tidy: Arc::default(),
         });
-        flow.runner.agents.kept_in(flow.data.join("agents"));
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
         let board = Arc::new(Board {
@@ -167,6 +168,8 @@ impl Board {
     }
 
     fn begin(self: &Arc<Self>, stopped: Receiver<()>) -> Result<(), String> {
+        let agents = &self.flow.runner.agents;
+        agents.kept_in(self.flow.data.join("agents"));
         self.adopt()?;
         self.flow.filled();
         let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone(), Arc::downgrade(self)));
@@ -187,6 +190,7 @@ impl Board {
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
+                flow.crews();
                 flow.admits();
                 flow.tidies();
                 if let Some(board) = board.upgrade() {
