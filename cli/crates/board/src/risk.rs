@@ -13,7 +13,7 @@ const DIMENSIONS: [&str; 6] = ["I", "D", "S", "T", "P", "B"];
 const DOMAIN: &str = "D3";
 const OUTCOME: &str = "T3";
 const PIPELINES: [&str; 3] = ["/.github/workflows/", "/.github/actions/", "/.circleci/"];
-const CONFIGURED: [&str; 3] = [".gitlab-ci", "azure-pipelines", "bitbucket-pipelines"];
+const CONFIGURED: [&str; 3] = ["gitlab-ci", "azure-pipelines", "bitbucket-pipelines"];
 const JENKINS: &str = "jenkinsfile";
 const MIGRATIONS: [&str; 3] = ["migrations", "migration", "migrate"];
 const SCHEMAS: [&str; 2] = ["schema", "structure"];
@@ -57,8 +57,10 @@ fn migrates(script: &str) -> bool {
 }
 
 fn builds(path: &str, name: &str) -> bool {
+    let folder = |each: &str| CONFIGURED.contains(&each.trim_start_matches('.'));
+    let part = |part: &str| CONFIGURED.iter().any(|each| part.starts_with(each));
     let configured = [".yml", ".yaml"].iter().any(|end| name.ends_with(end))
-        && CONFIGURED.iter().any(|each| path.contains(each));
+        && (name.split('.').any(part) || path.split('/').any(folder));
     let script = !name.contains('.') || name.ends_with(".groovy");
     let jenkins = name.split('.').any(|part| part == JENKINS) && !name.ends_with(".md")
         || script && name.starts_with(JENKINS);

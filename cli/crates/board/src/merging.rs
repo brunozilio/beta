@@ -25,7 +25,7 @@ const PASSING: [&str; 5] = [
 ];
 
 pub(crate) enum Merged {
-    Here,
+    Taken,
     Found,
     Other,
 }
@@ -176,7 +176,7 @@ pub(crate) fn merge(
     let mut pauses = PAUSES.into_iter();
     loop {
         let Err(told) = asked(programs, open, method) else {
-            return Ok(Merged::Here);
+            return Ok(Merged::Taken);
         };
         let passing = PASSING.iter().any(|sign| told.contains(sign));
         let pause = pauses.next().filter(|_| passing);
@@ -202,6 +202,18 @@ pub(crate) fn merge(
             )));
         }
     }
+}
+
+pub(crate) fn confirmed(programs: &Programs, open: &Open) -> bool {
+    let merged = || {
+        let seen = open.look(programs);
+        seen.is_some_and(|seen| text(&seen, "state") == "MERGED")
+    };
+    let later = |pause: Duration| {
+        thread::sleep(pause);
+        merged()
+    };
+    merged() || PAUSES.into_iter().any(later)
 }
 
 impl Board {

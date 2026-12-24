@@ -6,7 +6,7 @@ use crate::flow::Flow;
 use crate::git;
 use crate::github;
 use crate::machine::Programs;
-use crate::merging::{Merged, Open, every, merge};
+use crate::merging::{Merged, Open, confirmed, every, merge};
 use crate::opinion::print;
 use crate::owing::{READING, owe};
 use crate::reviewing::{PRINT, told};
@@ -14,7 +14,7 @@ use crate::risk;
 use crate::routes::Refused;
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
-use crate::trouble::open;
+use crate::trouble::{open, target};
 use crate::value::{object, said, text};
 use json::Value;
 use std::collections::HashMap;
@@ -75,7 +75,18 @@ impl Flow {
         let words = format!(
             "Pull request #{number} is already merged; the server's own try was not confirmed"
         );
-        let note = noted((PULL, &words), MERGES, &[name(each)]);
+        self.tells_pull(id, each, &words);
+    }
+
+    fn tells_taken(&self, id: &str, each: &Open) {
+        let (_, number) = each.place();
+        let words =
+            format!("GitHub took pull request #{number} to merge, but did not confirm it yet");
+        self.tells_pull(id, each, &words);
+    }
+
+    fn tells_pull(&self, id: &str, each: &Open, words: &str) {
+        let note = noted((PULL, words), MERGES, &[name(each)]);
         self.store.change(id, |card| card.push(note));
         self.delivery.following.soon(id);
     }
@@ -92,9 +103,7 @@ impl Flow {
         let (_, number) = each.place();
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        let note = noted((PULL, &words), MERGES, &[name(each)]);
-        self.store.change(id, |card| card.push(note));
-        self.delivery.following.soon(id);
+        self.tells_pull(id, each, &words);
     }
 
     fn lands(&self, id: &str) -> Result<(), Held> {
@@ -124,7 +133,13 @@ impl Flow {
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
             match merge(&programs, (each, method), again) {
-                Ok(Merged::Here) => self.tells_merged(id, each, method),
+                Ok(Merged::Taken) if confirmed(&programs, each) => {
+                    self.tells_merged(id, each, method);
+                }
+                Ok(Merged::Taken) => {
+                    self.tells_taken(id, each);
+                    return Err(Held::Waits);
+                }
                 Ok(Merged::Found) => self.tells_found(id, each),
                 Ok(Merged::Other) => {
                     self.delivery.following.soon(id);
@@ -153,7 +168,9 @@ impl Flow {
         if !open.all(|each| fine(programs, each, each.seen())) {
             return Err(Held::Waits);
         }
-        if !sent(programs, &card, &all) {
+        let trees = trees_of(&card);
+        let based = trees.iter().all(|tree| rebased(programs, tree, &all));
+        if !based || !sent(programs, &card, &all) {
             return Err(Held::Waits);
         }
         let head = |tree: &Value| latest(tree, &all).map(|pull| text(pull, "head").to_string());
@@ -219,6 +236,12 @@ fn latest<'a>(tree: &'a Value, all: &'a [Open]) -> Option<&'a Value> {
     let (home, number) = (home_of(tree), said(pull.get("number")));
     let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
     Some(all.iter().find(same).map_or(pull, Open::seen))
+}
+
+fn rebased(programs: &Programs, tree: &Value, all: &[Open]) -> bool {
+    let waits = latest(tree, all).is_some_and(open);
+    let theirs = waits && text(tree, "base").starts_with("origin/");
+    !theirs || syncing::fetch(programs, &path_of(tree), target(tree)).is_ok()
 }
 
 fn delivered(programs: &Programs, tree: &Value, all: &[Open]) -> bool {

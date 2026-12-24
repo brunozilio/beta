@@ -36,6 +36,7 @@ case "$1 $2" in
     [ -f "$DIR/refuse" ] && { . "$DIR/refuse"; echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/always" ] && { echo "HTTP 502" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
+    [ -f "$DIR/queue" ] && exit 0
     echo MERGED > "$DIR/state.$3"; hook "merged.$3" ;;
 esac
 "##;
@@ -1065,8 +1066,8 @@ fn a_pull_request_that_changes_its_address_is_still_the_one_that_was_read() {
 #[test]
 fn a_new_try_asks_about_each_pull_request_left_only_once() {
     for (name, first, views) in [
-        ("alone-once", true, [2, 1]),
-        ("alone-once-next", false, [1, 1]),
+        ("alone-once", true, ["78", "78"]),
+        ("alone-once-next", false, ["78", "8"]),
     ] {
         let bench = Bench::paired(name);
         match first {
@@ -1081,9 +1082,15 @@ fn a_new_try_asks_about_each_pull_request_left_only_once() {
         bench.rests();
         let log = bench.folder.read("gh.log");
         let between: Vec<&str> = log.split("gh pr merge").collect();
-        let asked = |part: &&str| part.matches("gh pr view").count();
-        let asked: Vec<usize> = between[1..3].iter().map(asked).collect();
-        assert_eq!((bench.merges(), asked), (3, views.to_vec()), "{name}");
+        let asked = |part: &&str| {
+            let each = part.split("gh pr view ").skip(1);
+            let mut numbers: Vec<&str> = each.map(|line| &line[..1]).collect();
+            numbers.sort_unstable();
+            numbers.concat()
+        };
+        let asked: Vec<String> = between[1..3].iter().map(asked).collect();
+        assert_eq!(bench.merges(), 3, "{name}");
+        assert_eq!(asked, views, "{name}");
         bench.board.stop();
     }
 }
@@ -1184,6 +1191,75 @@ fn a_person_merging_by_hand_keeps_the_server_out_of_the_same_pull_request() {
             .contains("gh pr merge 7 --rebase")
     );
     assert!(bench.notes(MERGES).is_empty());
+    bench.board.stop();
+}
+
+#[test]
+fn a_base_rewritten_on_github_is_fetched_and_what_it_left_is_read_first() {
+    let bench = bench("alone-rewritten", MERGES, LOW);
+    let head = |name: &str| ["git", "checkout", "--quiet", name].map(str::to_string);
+    let runs = |line: &[String]| {
+        let line: Vec<&str> = line.iter().map(String::as_str).collect();
+        bench.runs("tree", &line);
+    };
+    runs(&head("main"));
+    bench.folder.write("tree/a.ts", "taken back\n");
+    bench.runs("tree", &["git", "commit", "--quiet", "-am", "taken back"]);
+    runs(&head("task"));
+    bench.runs("tree", &["git", "merge", "--quiet", "-m", "main", "main"]);
+    bench.runs("", &["git", "clone", "--quiet", "--bare", "tree", "origin"]);
+    let origin = bench.folder.0.join("origin").to_string_lossy().into_owned();
+    bench.runs("tree", &["git", "remote", "add", "origin", &origin]);
+    bench.runs("tree", &["git", "fetch", "--quiet", "origin"]);
+    let flow = &bench.board.flow;
+    flow.store.change(ID, |card| {
+        let mut trees = list(&card.0, "trees").to_vec();
+        set(&mut trees[0], "base", string("origin/main"));
+        card.set("trees", Value::Array(trees));
+    });
+    bench.read();
+    let read = bench.card().0.get("gate").cloned();
+    let moves = |to: &str| {
+        let line = ["git", "update-ref", "refs/heads/main", to];
+        bench.runs("origin", &line);
+    };
+    moves("main~1");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    assert_ne!(bench.card().0.get("gate").cloned(), read);
+    assert!(tasks::changes(&flow.programs, &bench.card()).contains("+taken back"));
+    bench.read();
+    fs::rename(&origin, bench.folder.0.join("away")).unwrap();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    fs::rename(bench.folder.0.join("away"), &origin).unwrap();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_pull_request_github_only_queued_is_not_told_as_merged_and_holds_the_others() {
+    let bench = Bench::paired("alone-queued");
+    bench.folder.write("queue", "");
+    for _ in 0..2 {
+        bench.looks();
+        bench.rests();
+    }
+    assert_eq!(bench.merges(), 1);
+    assert!(bench.acts("task merge").is_empty());
+    let told = "GitHub took pull request #7 to merge, but did not confirm it yet";
+    assert_eq!(bench.notes(MERGES), [told]);
+    assert!(bench.card().is("column", "review"));
+    fs::remove_file(bench.folder.0.join("queue")).unwrap();
+    bench.folder.write("state.7", "MERGED");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 2);
+    assert_eq!(bench.acts("task merge").len(), 1);
     bench.board.stop();
 }
 

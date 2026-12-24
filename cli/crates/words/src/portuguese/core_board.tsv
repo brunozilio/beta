@@ -159,6 +159,7 @@ Fixing the failing checks on its own, try {} of {}	Corrigindo sozinho os checks 
 Resolving the conflict on its own, try {} of {}, risk {}	Resolvendo o conflito sozinho, tentativa {} de {}, risco {}
 Fixing the failing checks on its own, try {} of {}, risk {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}, risco {}
 The merge waits for you, it failed on its own: {}	O merge espera você, porque o automático falhou: {}
+GitHub took pull request #{} to merge, but did not confirm it yet	O GitHub aceitou o merge do pull request #{}, mas ainda não o confirmou
 Pull request #{} is already merged; the server's own try was not confirmed	O pull request #{} já está integrado; a tentativa do servidor não foi confirmada
 Pull request #{} merged without a review, the risk is low: {}	Merge do pull request #{} feito sem revisão, o risco é baixo: {}
 pull request #{} is already merged	o merge do pull request #{} já foi feito
