@@ -87,3 +87,52 @@ fn every_change_is_told_at_once_and_many_small_ones_together() {
     assert_eq!(next().to_json(), r#"{"id":"c","gone":true}"#);
     assert!(events.recv_timeout(Duration::from_millis(150)).is_err());
 }
+
+fn saved(folder: &Scratch, words: &str) -> bool {
+    let changed = folder.0.join("cards.changed");
+    let files = std::fs::read_dir(changed).into_iter().flatten().flatten();
+    let texts = files.filter_map(|file| std::fs::read_to_string(file.path()).ok());
+    texts.into_iter().any(|text| text.contains(words))
+}
+
+fn waited(ready: impl Fn() -> bool) {
+    let start = std::time::Instant::now();
+    while !ready() {
+        assert!(start.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn a_change_writes_its_task_alone_and_survives_a_server_cut_off() {
+    let folder = Scratch::new("store-alone");
+    let (store, _writer, _) = opened(&folder);
+    for id in ["a", "b"] {
+        store.add(Card::blank(id, vec![("title", string(id))]), true);
+    }
+    store.save();
+    let whole = folder.read("cards.json");
+    store.edit("a", |card| card.say("title", "quiet"));
+    store.change("b", |card| card.say("title", "told"));
+    waited(|| saved(&folder, "quiet") && saved(&folder, "told"));
+    assert_eq!(folder.read("cards.json"), whole);
+    let (again, ..) = opened(&folder);
+    assert!(again.get("a").unwrap().is("title", "quiet"));
+    assert!(again.get("b").unwrap().is("title", "told"));
+}
+
+#[test]
+fn a_task_removed_does_not_come_back_from_what_was_written_alone() {
+    let folder = Scratch::new("store-removed");
+    let (store, _writer, _) = opened(&folder);
+    for id in ["a", "b"] {
+        store.add(Card::blank(id, vec![("title", string(id))]), true);
+    }
+    store.save();
+    store.change("a", |card| card.say("title", "last words"));
+    waited(|| saved(&folder, "last words"));
+    store.remove("a");
+    waited(|| !folder.read("cards.json").contains(r#""id":"a""#));
+    let (again, ..) = opened(&folder);
+    assert!(again.get("a").is_none() && again.get("b").is_some());
+}

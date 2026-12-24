@@ -307,8 +307,10 @@ Running on {}	Ejecutándose en {}
 {} did not come back; running on {}	{} no volvió; ejecutándose en {}
 Lost the connection to {}; waiting for it	Se perdió la conexión con {}; esperando a que vuelva
 {} is back	{} ha vuelto
+{} does not have the image the commands run in	{} no tiene la imagen en la que se ejecutan los comandos
 cannot move the task: {}	no se puede mover la tarea: {}
 choose a limit from 1 to {}	elige un límite de 1 a {}
 that worker is no longer connected	ese trabajador ya no está conectado
 that worker is no longer connected; choose another	ese trabajador ya no está conectado; elige otro
 choose which queue to pause: planning or working	elige qué cola pausar: planning o working
+name the message with letters, digits and hyphens	da al mensaje un nombre con letras, números y guiones

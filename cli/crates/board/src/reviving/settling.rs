@@ -5,7 +5,7 @@ use crate::flow::Flow;
 use crate::git;
 use crate::issuing::{self, Stage};
 use crate::owing::{FOLDER, READING, owe};
-use crate::reviewing::{FAILED, gated, opens, tell};
+use crate::reviewing::{fails, gated, opens};
 use crate::rework;
 use crate::tasks::{path_of, trees_of};
 use crate::trouble::open;
@@ -120,7 +120,7 @@ impl Flow {
             card.say("column", "review");
             if missing {
                 opens(card);
-                tell(card, FAILED, MISSING);
+                fails(card, MISSING);
             }
             if gated(card) {
                 owe(card, READING, object(Vec::new()));

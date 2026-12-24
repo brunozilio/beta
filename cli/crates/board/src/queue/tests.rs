@@ -209,6 +209,32 @@ fn sending_a_queued_message_now_interrupts_the_turn_and_goes_before_the_others()
 }
 
 #[test]
+fn a_message_sent_again_after_its_answer_was_lost_is_heard_once() {
+    let folder = Scratch::new("queue-twice");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    let body = r#"{"text":"once","id":"aa-1"}"#;
+    assert_eq!(say(&board, &ana(), &id, body).0, 200);
+    let (status, told) = say(&board, &ana(), &id, body);
+    assert_eq!((status, queued(&told)), (200, vec!["once".to_string()]));
+    let interrupt = format!("POST /api/cards/{id}/stop");
+    call(&board, &ana(), (&interrupt, ""));
+    until(&board, &id, |card| text(card, "state") == "idle");
+    say(&board, &ana(), &id, r#"{"text":"again"}"#);
+    until(&board, &id, |card| {
+        queued(card).is_empty() && text(card, "state") == "idle"
+    });
+    let (_, told) = say(&board, &ana(), &id, body);
+    let heard = list(&told, "items").iter();
+    let heard = heard.filter(|item| text(item, "text") == "once");
+    assert_eq!((heard.count(), queued(&told).len()), (1, 0));
+    let odd = r#"{"text":"odd","id":"a b"}"#;
+    assert_eq!(say(&board, &ana(), &id, odd).0, 400);
+    board.stop();
+}
+
+#[test]
 fn a_removed_message_comes_back_with_its_pictures_and_never_reaches_the_agent() {
     let folder = Scratch::new("queue-remove");
     let board = opened(&folder);

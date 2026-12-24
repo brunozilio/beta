@@ -21,7 +21,7 @@ use crate::reviewing::review_choice;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, holds, object, string, text};
+use crate::value::{cut, figure, holds, object, set, string, text};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -128,7 +128,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
 }
 
 fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
-    object(vec![
+    let mut opinion = object(vec![
         ("id", string(&reading.id)),
         ("state", string("done")),
         ("model", string(&reading.model)),
@@ -138,7 +138,11 @@ fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
         ("print", string(print(&reading.diff))),
         ("left", figure(found.left as u64)),
         ("findings", Value::Array(found.findings)),
-    ])
+    ]);
+    if !found.dropped.is_empty() {
+        set(&mut opinion, "dropped", Value::Array(found.dropped));
+    }
+    opinion
 }
 
 impl Flow {

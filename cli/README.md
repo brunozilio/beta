@@ -229,14 +229,14 @@ Outra máquina pode rodar os comandos das tarefas (compilar, testar) no lugar do
 
 O navegador abre, um administrador aprova e ela aparece em Configurações, Servidor, onde se escolhe quantas tarefas ela faz ao mesmo tempo. Em um servidor sem navegador, crie uma chave em Configurações, Chaves de API, e use `--key <chave>`.
 
-A tarefa vai para a máquina mais livre, ou para a que você escolher ao criá-la. O agente, a conversa, os arquivos e as contas ficam no servidor: se o trabalhador cair, a tarefa espera 15 minutos por ele e continua em outro, ou na hora se você mandar. Os comandos rodam em contêineres, sem acesso às pastas da máquina.
+A tarefa vai para a máquina mais livre, ou para a que você escolher ao criá-la. O agente, a conversa, os arquivos e as contas ficam no servidor: se o trabalhador cair, a tarefa espera 15 minutos por ele e continua em outro, ou na hora se você mandar. Os comandos rodam em contêineres, sem acesso às pastas da máquina. Se o `image` do sandbox foi montado no servidor (`localhost/...`), monte a mesma imagem em cada máquina: sem ela, a máquina não recebe tarefas.
 
 ## Sandbox
 Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. O `<name> server` liga o Docker se você ainda não escolheu.
 
 Em uma tarefa do quadro, os comandos que ficam dentro do container rodam sem pedir aprovação durante a construção; `git push`, pull requests, deploys e comandos que citam uma credencial continuam pedindo. A rede do container vem ligada, então um comando pode enviar o código da tarefa para fora: use `"network": "off"` para impedir. Os containers das sessões não alcançam uns aos outros; `"network": "shared"` volta à rede padrão do Docker. Para aprovar cada comando, ponha `"sandbox_commands": "ask"` no `config.json`.
 
-Com o sandbox ligado em um servidor Linux, o agente também tem uma tela própria no servidor, em outro container: um Chromium, usado quando você não conectou o seu Chrome e sem nenhuma conta logada, e um desktop onde ele abre e usa programas com janela. O primeiro uso baixa cerca de 400 MB. A tela fecha com a sessão ou após dez minutos sem uso, usa até 900 MB de memória e não abre com menos de 500 MB livres.
+Com o sandbox ligado em um servidor Linux, o agente também tem uma tela própria no servidor, em outro container: um Chromium, sem nenhuma conta logada, usado quando você não conectou o seu Chrome ou quando o agente precisa abrir uma página que ele mesmo serve, e um desktop onde ele abre e usa programas com janela. O primeiro uso baixa cerca de 400 MB. A tela fecha com a sessão ou após dez minutos sem uso, usa até 900 MB de memória e não abre com menos de 500 MB livres.
 
 ## O que roda em segundo plano
 `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele. Com `/web`, abre a página web de um plugin instalado que tenha uma.

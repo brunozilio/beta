@@ -65,7 +65,7 @@ fn due(held: &Value) -> bool {
     whole(held, "after").is_none_or(|after| after as u64 <= now())
 }
 
-fn waiting_in(card: &Card, lane: &str) -> bool {
+pub(crate) fn waiting_in(card: &Card, lane: &str) -> bool {
     let waits = waits(card).is_some_and(|held| text(held, "name") == lane && due(held));
     waits && !delivering(card)
 }

@@ -56,6 +56,23 @@ fn a_command_goes_to_its_worker_and_its_output_and_status_come_back() {
 }
 
 #[test]
+fn a_worker_says_which_image_it_lacks_with_the_command_that_failed_and_when_it_has_it() {
+    let hub = Hub::default();
+    joined(&hub);
+    let _handle = hub.open("w", &spec()).unwrap();
+    let asked = orders(&hub, &said("w", "b1", 0.0));
+    let over = object(vec![
+        ("run", string(&text(order(&asked[0]), "run"))),
+        ("status", Value::Number(125.0)),
+        ("lacks", string("localhost/tools:1")),
+    ]);
+    hub.answer("over", ("l", &over), &[]);
+    assert_eq!(hub.online()[0].lacks, "localhost/tools:1");
+    joined(&hub);
+    assert_eq!(hub.online()[0].lacks, "");
+}
+
+#[test]
 fn what_is_sent_twice_over_a_bad_line_counts_once() {
     let hub = Hub::default();
     joined(&hub);

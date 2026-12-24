@@ -307,8 +307,10 @@ Running on {}	In esecuzione su {}
 {} did not come back; running on {}	{} non è tornato; in esecuzione su {}
 Lost the connection to {}; waiting for it	Connessione persa con {}; in attesa che torni
 {} is back	{} è tornato
+{} does not have the image the commands run in	{} non ha l'immagine in cui girano i comandi
 cannot move the task: {}	impossibile spostare l'attività: {}
 choose a limit from 1 to {}	scegli un limite da 1 a {}
 that worker is no longer connected	quel worker non è più connesso
 that worker is no longer connected; choose another	quel worker non è più connesso; scegline un altro
 choose which queue to pause: planning or working	scegli quale coda mettere in pausa: planning o working
+name the message with letters, digits and hyphens	dai al messaggio un nome con lettere, cifre e trattini

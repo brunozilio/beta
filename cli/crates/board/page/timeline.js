@@ -31,6 +31,7 @@ import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { broke, testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
+import { unsentRow } from "./unsent.js";
 import { GLYPHS, labelOf, verbOf } from "./verbs.js";
 import { handStopped } from "./waiting.js";
 import { many, t } from "./words.js";
@@ -609,7 +610,7 @@ export function timeline(card, ctx) {
   const main = !ctx.plain && !ctx.apart;
   if (main && card.column === "backlog" && !items.length && card.state !== "running") {
     ctx.kept?.finish();
-    return entering(card, [draft(card, ctx)]);
+    return entering(card, [draft(card, ctx), ...unsentRows(card, ctx)]);
   }
   const live = card.state === "running" && !held;
   const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live && !retrying(items));
@@ -617,12 +618,17 @@ export function timeline(card, ctx) {
   if (main) nodes.push(...[slot("reviewed", { card, ctx })].filter(Boolean));
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(handStopped(card) ? row({ mark: "wait", lead: t("Paused") }) : row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (main) nodes.push(...unsentRows(card, ctx));
   if (held) nodes.push(waitingRow(held));
   if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) }), inLine(card, ctx.line)));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
   if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
   ctx.kept?.finish();
   return entering(card, joined(nodes));
+}
+
+function unsentRows(card, ctx) {
+  return (ctx.unsent?.(card) || []).map((entry) => unsentRow(entry, { me: ctx.me?.(), people: ctx.people?.() }));
 }
 
 function inLine(card, line) {

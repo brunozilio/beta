@@ -372,14 +372,15 @@ export function mountReview(root, id, pane, tools) {
     if (!card || !reading.files.length || busy) return pane.next(null);
     const notes = openThreads(threads()).filter(pending).length;
     const decide = () => pane.reveal("end");
+    const shown = (run) => () => (decide(), run());
     const steps = {
       fix: { label: t("Fix all"), run: fixAll },
       mark: { label: t("Mark reviewed"), run: markCluster },
       next: { label: t("Next cluster"), run: nextCluster },
       view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
       send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
-      finish: { label: t("Approve and open PR"), run: conclude },
-      reopen: { label: t("Try again"), run: () => act("open", () => openPull(id), () => "") },
+      finish: { label: t("Approve and open PR"), run: shown(conclude) },
+      reopen: { label: t("Try again|verb"), run: shown(() => act("open", () => openPull(id), () => "")) },
       merge: { label: t("Merge"), run: decide },
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },

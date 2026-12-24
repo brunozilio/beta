@@ -18,6 +18,10 @@ pub trait Elsewhere: Send + Sync {
         false
     }
 
+    fn apart(&self) -> Option<String> {
+        None
+    }
+
     fn call(
         &self,
         name: &str,
