@@ -35,8 +35,12 @@ pub fn cleared(card: &Card) -> bool {
         && list(held, "findings").iter().all(settled)
 }
 
-pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
-    if !ready(card) || mending::spent(card) {
+pub fn mends(
+    card: &mut Card,
+    (reading, hands): (&Reading, bool),
+    lines: &[Changed],
+) -> Vec<String> {
+    if !hands || !ready(card) || mending::spent(card) {
         return Vec::new();
     }
     let server = Person::server();

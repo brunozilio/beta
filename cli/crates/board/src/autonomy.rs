@@ -150,6 +150,11 @@ impl Flow {
         project.map_or(OFF, |project| level(project.text(FIELD)).unwrap_or(OFF))
     }
 
+    pub(crate) fn hands_findings(&self, id: &str) -> bool {
+        let project = self.store.get(id).and_then(|card| self.projects.of(&card));
+        project.is_none_or(|project| project.text(FIELD) != OFF)
+    }
+
     pub(crate) fn presses_on(&self, id: &str) {
         let Ok(card) = self.card(id) else {
             return;

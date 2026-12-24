@@ -1126,7 +1126,7 @@ Only fix	Corriger seulement
 Off	Désactivée
 A low risk goes in without a review	Un risque faible passe sans revue
 A person does every merge	Une personne fait chaque fusion
-Conflicts, checks and merges wait for a person	Les conflits, les checks et les fusions attendent une personne
+Findings, conflicts, checks and merges wait for you	Les remarques, les conflits, les checks et les fusions vous attendent
 Only a specialist can judge it	Seul un spécialiste peut en juger
 Only a person can judge the result	Seule une personne peut juger du résultat
 The risk was not scored	Le risque n'a pas été noté

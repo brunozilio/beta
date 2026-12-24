@@ -934,6 +934,41 @@ fn what_a_reading_a_person_asked_for_finds_in_review_goes_to_the_agent_too() {
 }
 
 #[test]
+fn a_squad_that_turned_the_automatic_review_off_keeps_the_findings_for_a_person() {
+    for (level, sends) in [("off", false), ("fix", true), ("merge", true), ("", true)] {
+        let bench = bench(&format!("squad-sends-{level}"));
+        let squad = format!(r#"{{"id":"shop","name":"Shop","autonomy":"{level}"}}"#);
+        let flow = &bench.board.flow;
+        flow.projects
+            .put(crate::projects::Project(parsed(&squad)))
+            .unwrap();
+        bench.delivered();
+        flow.store.change(&bench.id, |card| {
+            card.say("project", "shop");
+            card.say("planState", "accepted");
+            card.set("due", Value::Null);
+        });
+        answer(&bench.folder, &point("Held for a person", 2));
+        bench.asked();
+        if sends {
+            waited(|| bench.folder.read("log").contains("Held for a person"));
+            assert_eq!(bench.finding(), "sent", "{level}");
+        } else {
+            bench.reviewer("b:one");
+            bench.writes("one\nthree\n");
+            bench.turned();
+            assert_eq!(bench.readings(), 2);
+            assert_eq!(bench.finding(), "open");
+            assert!(bench.card().is("column", "review") && bench.card().is("state", "idle"));
+            assert!(!bench.folder.read("log").contains("Held for a person"));
+            assert_eq!(bench.act("fix").0, 200);
+            waited(|| bench.folder.read("log").contains("Held for a person"));
+        }
+        bench.board.stop();
+    }
+}
+
+#[test]
 fn a_reading_of_a_task_out_of_review_sends_nothing_and_is_shown_in_the_conversation() {
     let bench = bench("asked-mends");
     bench.asked();

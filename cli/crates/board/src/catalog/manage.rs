@@ -28,7 +28,7 @@ const LIMIT: Field = may(
 const AUTONOMY: Field = may(
     "autonomy",
     Kind::Pick(&LEVELS),
-    "What goes on by itself in its open pull requests: merge fixes conflicts and failing checks and merges a low risk, fix only fixes, off does nothing; merge when never set",
+    "What its reviews do by themselves: merge sends the findings to the agent, fixes conflicts and failing checks and merges a low risk, fix does the same but never merges, off leaves all of it to a person; merge when never set",
 );
 
 pub const ALL: &[Action] = &[

@@ -172,6 +172,7 @@ impl Flow {
         };
         let mut threads = Vec::new();
         let closing = self.readers.closing();
+        let hands = self.hands_findings(id);
         let current = self.store.change(id, |card| {
             if !is_reading(card, &reading.id) {
                 return None;
@@ -182,7 +183,7 @@ impl Flow {
                     card.set(KEY, done);
                     if !closing {
                         mending::told(card);
-                        threads = alone::mends(card, reading, &lines);
+                        threads = alone::mends(card, (reading, hands), &lines);
                     }
                 }
                 Err(unread) => {

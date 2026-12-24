@@ -37,7 +37,7 @@ test("a squad that never chose fixes and merges by itself, and picking another l
   field.querySelectorAll("[aria-checked]")[2].click();
   assert.equal(level, "off");
   assert.deepEqual(on(), ["Off"]);
-  assert.ok(field.textContent.includes("Conflicts, checks and merges wait for a person"));
+  assert.ok(field.textContent.includes("Findings, conflicts, checks and merges wait for you"));
 });
 
 test("a squad saves only the fields that differ from what was sent before", () => {

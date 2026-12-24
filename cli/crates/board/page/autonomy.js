@@ -5,7 +5,7 @@ import { t } from "./words.js";
 const LEVELS = () => [
   { id: "merge", name: t("Fix and merge"), note: t("A low risk goes in without a review") },
   { id: "fix", name: t("Only fix"), note: t("A person does every merge") },
-  { id: "off", name: t("Off"), note: t("Conflicts, checks and merges wait for a person") },
+  { id: "off", name: t("Off"), note: t("Findings, conflicts, checks and merges wait for you") },
 ];
 
 export function autonomyField({ now, change }) {
