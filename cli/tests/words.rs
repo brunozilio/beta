@@ -408,7 +408,14 @@ const FOR_OTHERS: [&str; 52] = [
     "- {}\n",
 ];
 
-const NOT_FOR_THE_PERSON: [&str; 5] = ["acts", "catalog", "offering", "prompts", "tests"];
+const NOT_FOR_THE_PERSON: [&str; 6] = [
+    "supervising",
+    "acts",
+    "catalog",
+    "offering",
+    "prompts",
+    "tests",
+];
 
 fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();

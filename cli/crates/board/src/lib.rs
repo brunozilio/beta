@@ -120,6 +120,7 @@ mod state;
 mod stays;
 mod store;
 mod stream;
+mod supervising;
 mod syncing;
 mod tally;
 mod taskcalls;

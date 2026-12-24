@@ -95,6 +95,13 @@ pub const ALL: &[Action] = &[
         &[],
     ),
     tool(
+        "GET /api/server/findings",
+        "get_findings",
+        READS,
+        "Read what the server noticed by itself in the tasks: failures, conflicts, reviews with points left out, tests that fail in several tasks, long waits and high costs, the open ones first.",
+        &[],
+    ),
+    tool(
         "PUT /api/server",
         "set_task_limit",
         SETS,
