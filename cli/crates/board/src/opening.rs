@@ -118,7 +118,6 @@ impl Board {
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
         let at = (&*data, &*workspace, &*program);
         let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
-        let updating = Updating::open(&data);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
@@ -127,6 +126,7 @@ impl Board {
             programs,
             random,
             lanes: Arc::new(Lanes::open(&data)),
+            sending: Arc::default(),
             roster: Arc::new(Roster::open(&data)?),
             data,
             noted: Arc::clone(&noted),
@@ -147,6 +147,7 @@ impl Board {
             connected: Arc::default(),
             writers: Mutex::new(vec![saving, spoken]),
             stopping: Mutex::new(Some(stopping)),
+            updating: Updating::open(&flow.data),
             flow,
             console,
             workspace,
@@ -158,7 +159,6 @@ impl Board {
             ledger: Ledger::default(),
             shelf: Shelf::default(),
             usage: Arc::default(),
-            updating,
         });
         board.begin(stopped)?;
         Ok(board)

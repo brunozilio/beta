@@ -1,4 +1,5 @@
-use super::{HELD, Place, QUEUED, Waiting, place};
+use super::placing::{Place, place};
+use super::{HELD, QUEUED, Waiting};
 use crate::board::Asked;
 use crate::card::Card;
 use crate::people::Person;
@@ -158,7 +159,7 @@ fn first(folder: &Scratch, word: &str) -> usize {
 fn working(folder: &Scratch, board: &Board, id: &str) {
     assert_eq!(say(board, &ana(), id, r#"{"text":"zzhold first"}"#).0, 200);
     until(board, id, |card| text(card, "state") == "running");
-    waited(|| first(folder, "zzhold") < usize::MAX);
+    waited(|| first(folder, "zzhold") < usize::MAX && board.flow.runner.alive(id));
 }
 
 fn waited(ready: impl Fn() -> bool) {
@@ -191,8 +192,8 @@ fn a_message_sent_while_the_agent_works_waits_and_goes_after_the_turn_in_order()
         queued(card).is_empty() && text(card, "state") == "idle"
     });
     let at = |word: &str| first(&folder, word);
+    waited(|| at("third") < usize::MAX);
     assert!(at("again") < at("second") && at("second") < at("third"));
-    assert!(at("third") < usize::MAX, "{}", folder.read("log"));
     board.stop();
 }
 
@@ -213,7 +214,8 @@ fn sending_a_queued_message_now_interrupts_the_turn_and_goes_before_the_others()
         queued(card).is_empty() && text(card, "state") == "idle"
     });
     let at = |word: &str| first(&folder, word);
-    assert!(at("urgent") < at("later") && at("later") < usize::MAX);
+    waited(|| at("later") < usize::MAX);
+    assert!(at("urgent") < at("later"));
     assert!(folder.read("log").contains("interrupt"));
     assert_eq!(call(&board, &ana(), (&line, &body)).0, 404);
     board.stop();
