@@ -64,25 +64,25 @@ impl Flow {
         });
     }
 
-    fn tells_failed(&self, id: &str, pull: &Value, why: &str) {
+    fn tells_failed(&self, id: &str, each: &Open, why: &str) {
         let words = format!("The merge waits for you, it failed on its own: {why}");
-        let note = noted((FAIL, &words), MERGES, &named(pull));
+        let note = noted((FAIL, &words), MERGES, &name(each));
         self.store.change(id, |card| card.push(note));
     }
 
-    fn tells_merged(&self, id: &str, pull: &Value, method: &str) {
+    fn tells_merged(&self, id: &str, each: &Open, method: &str) {
         let line = self.store.get(id).map(|card| risk::told(&card).to_string());
         let line = line.unwrap_or_default();
         let fields = [
             ("method", method),
-            ("pull", text(pull, "url")),
+            ("pull", text(each.seen(), "url")),
             ("risk", &line),
         ];
         self.did(id, MERGE, &fields);
-        let number = said(pull.get("number"));
+        let (_, number) = each.place();
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        let note = noted((PULL, &words), MERGES, &named(pull));
+        let note = noted((PULL, &words), MERGES, &name(each));
         self.store.change(id, |card| card.push(note));
         self.delivery.following.soon(id);
     }
@@ -110,11 +110,17 @@ impl Flow {
             }
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
-            if let Err(Refused(_, why)) = merge(&programs, (each, method), again) {
-                self.tells_failed(id, each.seen(), &why);
-                return Err(Held::Waits);
+            match merge(&programs, (each, method), again) {
+                Ok(true) => self.tells_merged(id, each, method),
+                Ok(false) => {
+                    self.delivery.following.soon(id);
+                    return Err(Held::Waits);
+                }
+                Err(Refused(_, why)) => {
+                    self.tells_failed(id, each, &why);
+                    return Err(Held::Waits);
+                }
             }
-            self.tells_merged(id, each.seen(), method);
         }
         Ok(())
     }
@@ -154,8 +160,12 @@ fn methods(programs: &Programs, card: &Card) -> Option<HashMap<PathBuf, &'static
     waiting.map(method).collect()
 }
 
+fn name(each: &Open) -> String {
+    named(each.place(), each.seen())
+}
+
 fn names(all: &[Open]) -> Vec<String> {
-    all.iter().map(|each| named(each.seen())).collect()
+    all.iter().map(name).collect()
 }
 
 fn fine(programs: &Programs, each: &Open, seen: &Value) -> bool {
@@ -171,7 +181,7 @@ fn looked(programs: &Programs, place: (&Path, &str), known: Known) -> Option<Val
 
 fn stands(programs: &Programs, each: &Open, known: Known) -> bool {
     let seen = looked(programs, each.place(), known);
-    let same = seen.filter(|seen| named(seen) == named(each.seen()));
+    let same = seen.filter(|seen| named(each.place(), seen) == name(each));
     same.is_some_and(|seen| fine(programs, each, &seen))
 }
 

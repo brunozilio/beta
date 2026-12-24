@@ -33,6 +33,7 @@ case "$1 $2" in
   "pr merge")
     [ -f "$DIR/refuse.$3" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
+    [ -f "$DIR/always" ] && { echo "HTTP 502" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
     echo MERGED > "$DIR/state.$3"; hook "merged.$3" ;;
 esac
@@ -939,6 +940,69 @@ fn a_new_try_asks_about_each_pull_request_left_only_once() {
         assert_eq!((bench.merges(), asked), (3, views.to_vec()), "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_merge_of_another_commit_made_by_someone_else_is_not_told_as_the_server_s() {
+    let landed = r#"echo MERGED > "$DIR/state.7""#;
+    let other = format!(r#"{landed}; echo {} > "$DIR/head""#, "b".repeat(40));
+    for (name, then, own) in [
+        ("alone-landed", landed, 1),
+        ("alone-landed-other", other.as_str(), 0),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        bench.folder.write("flaky", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), 1, "{name}");
+        assert_eq!(bench.acts("task merge").len(), own, "{name}");
+        assert_eq!(bench.notes(MERGES).len(), own, "{name}");
+        bench.looks();
+        bench.rests();
+        assert!(bench.card().is("column", "done"), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_new_address_gives_no_new_try_to_a_commit_that_was_refused() {
+    let bench = bench("alone-refused-renamed", MERGES, LOW);
+    bench.folder.write("refuse", "");
+    bench.looks();
+    bench.rests();
+    bench.folder.write("moved", "new/");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    assert_eq!(bench.notes(MERGES).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_waits_while_github_does_not_tell_the_commit_of_the_pull_request() {
+    let bench = bench("alone-headless", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    bench.folder.write("head", "not a commit");
+    bench.looks();
+    assert!(bench.notes(CONFLICT).is_empty());
+    fs::remove_file(bench.folder.0.join("head")).unwrap();
+    bench.looks();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn nothing_more_is_asked_once_the_last_try_failed() {
+    let bench = Bench::paired("alone-last-try");
+    bench.folder.write("always", "");
+    bench.looks();
+    bench.rests();
+    let log = bench.folder.read("gh.log");
+    let after = log.rsplit("gh pr merge").next().unwrap();
+    assert_eq!(bench.merges(), 3);
+    assert_eq!(after.matches("gh pr view").count(), 1, "{log}");
+    assert!(!after.contains("graphql"), "{log}");
+    bench.board.stop();
 }
 
 #[test]

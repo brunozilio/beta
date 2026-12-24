@@ -12,11 +12,12 @@ use crate::resuming::asking;
 use crate::reviewing::{FAILED, told};
 use crate::risk;
 use crate::syncing;
-use crate::tasks::{path_of, trees_of};
+use crate::tasks::{home_of, path_of, trees_of};
 use crate::threads::unsettled;
 use crate::trouble::{CONFLICT, open, since, target};
-use crate::value::{holds, list, string, text, whole};
+use crate::value::{holds, list, said, string, text, whole};
 use json::Value;
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 mod landing;
@@ -67,14 +68,18 @@ fn tries(card: &Card, what: &str) -> usize {
     lately.filter(|item| own(item, what)).count()
 }
 
-fn named(pull: &Value) -> String {
-    format!("{} {}", text(pull, "url"), text(pull, "head"))
+fn named((home, number): (&Path, &str), pull: &Value) -> String {
+    format!("{} #{number} {}", home.display(), text(pull, "head"))
 }
 
 fn waiting(card: &Card) -> Vec<String> {
     let trees = trees_of(card);
-    let pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-    pulls.filter(|pull| open(pull)).map(named).collect()
+    let name = |tree: &Value| {
+        let pull = tree.get("pull").filter(|pull| open(pull))?;
+        let number = said(pull.get("number"));
+        Some(named((&home_of(tree), &number), pull))
+    };
+    trees.iter().filter_map(name).collect()
 }
 
 fn tried(card: &Card) -> bool {
@@ -193,8 +198,10 @@ impl Flow {
 fn stale(programs: &Programs, card: &Card) -> bool {
     trees_of(card).iter().any(|tree| {
         let pull = tree.get("pull").filter(|pull| open(pull));
-        let head = pull.map_or("", |pull| text(pull, "head"));
-        !head.is_empty() && syncing::head(programs, &path_of(tree)) != head
+        pull.is_some_and(|pull| {
+            let head = text(pull, "head");
+            head.is_empty() || syncing::head(programs, &path_of(tree)) != head
+        })
     })
 }
 

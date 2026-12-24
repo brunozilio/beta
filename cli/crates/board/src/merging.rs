@@ -156,12 +156,12 @@ pub(crate) fn merge(
     programs: &Programs,
     (open, method): (&Open, &str),
     again: impl Fn(Option<&Value>) -> Result<bool, Refused>,
-) -> Result<(), Refused> {
+) -> Result<bool, Refused> {
     let number = &open.number;
     let mut pauses = PAUSES.into_iter();
     loop {
         let Err(told) = asked(programs, open, method) else {
-            return Ok(());
+            return Ok(true);
         };
         let passing = PASSING.iter().any(|sign| told.contains(sign));
         let pause = pauses.next().filter(|_| passing);
@@ -169,16 +169,16 @@ pub(crate) fn merge(
             thread::sleep(pause);
         }
         let seen = open.look(programs);
-        let state = seen.as_ref().map_or("", |seen| text(seen, "state"));
-        if state == "MERGED" {
-            return Ok(());
+        let said = |name: &str| seen.as_ref().map_or("", |seen| text(seen, name));
+        if said("state") == "MERGED" {
+            return Ok(open.head.is_empty() || said("head") == open.head);
         }
         if !passing {
             return Err(conflict(format!(
                 "gh pr merge #{number} failed: {told}; check gh auth status"
             )));
         }
-        if !again(seen.as_ref())? || pause.is_none() {
+        if pause.is_none() || !again(seen.as_ref())? {
             let told = told.trim_end_matches('.');
             return Err(conflict(format!(
                 "GitHub failed to merge pull request #{number}: {told}; try again in a minute"
