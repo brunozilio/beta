@@ -20,6 +20,18 @@ fn another_provider_reads_first_then_another_model_of_the_same_one_and_never_the
 }
 
 #[test]
+fn a_task_is_asked_about_until_the_last_person_asking_is_answered() {
+    let readers = Readers::default();
+    let one = readers.asks("t");
+    let other = readers.asks("t");
+    assert!(readers.asked("t") && !readers.asked("u"));
+    drop(one);
+    assert!(readers.asked("t"));
+    drop(other);
+    assert!(!readers.asked("t"));
+}
+
+#[test]
 fn a_reader_is_known_until_it_ends_and_none_starts_once_closing() {
     let readers = Readers::default();
     assert!(readers.began("t", "one", 7));

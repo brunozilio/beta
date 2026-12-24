@@ -243,6 +243,7 @@ impl Board {
         if reads(card) {
             return Err(refuse(409, BUSY));
         }
+        let _asking = self.flow.readers.asks(call.id);
         let postpones = |card: &mut Card| again::postponed(card, now());
         self.flow.store.changed((call.id, false), postpones);
         let diff = match card.text("worktree") {
@@ -262,12 +263,9 @@ impl Board {
             diff,
             parts,
         };
-        let begun = self.flow.store.edit(call.id, |held| {
-            let read = state(held) == "done" && again::named(held) != again::named(card);
-            (!read).then(|| begun(held, &reading)).transpose()
-        });
-        let begun = begun.ok_or_else(|| refuse(404, "no such task"))??;
-        if begun.is_none() {
+        let asks = |held: &mut Card| again::asks(held, card, &reading);
+        let begun = self.flow.store.edit(call.id, asks);
+        if !begun.ok_or_else(|| refuse(404, "no such task"))?? {
             return self.after(call, Ok(()));
         }
         self.flow.store.put(call.id);

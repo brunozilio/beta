@@ -20,6 +20,22 @@ fn reading(tries: usize) -> Reading {
 }
 
 #[test]
+fn a_try_writes_no_print_unless_the_gate_what_was_owed_and_the_changes_are_the_same() {
+    let owed = parsed(r#"{"tries":1,"print":"p","failed":"o"}"#);
+    for (gate, now) in [("newer", "p"), ("newer", "other"), ("p", "other")] {
+        let mut card = failed(gate);
+        tell(&mut card, "done", gate);
+        assert_eq!(marks(&mut card, &owed, now), None);
+        assert_eq!(told(&card, PRINT), gate);
+        assert!(read(&card));
+    }
+    assert_eq!(marks(&mut failed("p"), &owed, "p"), Some(None));
+    let mut first = failed("newer");
+    assert_eq!(marks(&mut first, &parsed("{}"), "p"), Some(None));
+    assert_eq!(told(&first, PRINT), "p");
+}
+
+#[test]
 fn a_try_does_not_begin_once_the_gate_tells_other_changes_though_the_failure_is_the_same() {
     let owed = parsed(r#"{"tries":1,"print":"p","failed":"o"}"#);
     let mut moved = failed("newer");

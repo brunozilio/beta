@@ -14,12 +14,41 @@ struct Live {
 #[derive(Default)]
 pub struct Readers {
     live: Mutex<HashMap<String, Live>>,
+    asking: Mutex<Vec<String>>,
     closing: AtomicBool,
 }
 
 pub type Reading = (String, String, u32);
 
+pub struct Asking<'a> {
+    readers: &'a Readers,
+    id: String,
+}
+
+impl Drop for Asking<'_> {
+    fn drop(&mut self) {
+        let mut asking = self.readers.asking();
+        if let Some(at) = asking.iter().position(|each| *each == self.id) {
+            asking.swap_remove(at);
+        }
+    }
+}
+
 impl Readers {
+    fn asking(&self) -> MutexGuard<'_, Vec<String>> {
+        self.asking.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn asks(&self, id: &str) -> Asking<'_> {
+        self.asking().push(id.to_string());
+        let id = id.to_string();
+        Asking { readers: self, id }
+    }
+
+    pub fn asked(&self, id: &str) -> bool {
+        self.asking().iter().any(|each| each == id)
+    }
+
     fn live(&self) -> MutexGuard<'_, HashMap<String, Live>> {
         self.live.lock().unwrap_or_else(PoisonError::into_inner)
     }

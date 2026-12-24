@@ -4,9 +4,10 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::alone::ready;
 use crate::opinion::entire::Unread;
-use crate::opinion::{KEY, Reading, state};
+use crate::opinion::{KEY, Reading, begun, print, state};
 use crate::owing::{READING, owe, step};
 use crate::reviewing::{FAILED, PRINT, SEEN, tell};
+use crate::routes::Refused;
 use crate::value::{cut, figure, object, set, string, text, whole, within};
 use json::Value;
 
@@ -90,6 +91,18 @@ pub fn postponed(card: &mut Card, now: u64) {
     if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
         set(again, AT, figure(now + UNSTARTED));
     }
+}
+
+pub fn asks(card: &mut Card, before: &Card, reading: &Reading) -> Result<bool, Refused> {
+    let now = print(&reading.diff);
+    let held = card.0.get(KEY).filter(|_| state(card) == "done");
+    let same = held.is_some_and(|held| text(held, PRINT) == now);
+    if same && named(card) != named(before) {
+        return Ok(false);
+    }
+    begun(card, reading)?;
+    tell(card, SEEN, &now);
+    Ok(true)
 }
 
 fn takes(card: &mut Card, now: u64) -> bool {

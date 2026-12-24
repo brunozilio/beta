@@ -51,19 +51,14 @@ pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<Strin
     raised
 }
 
-fn marks(card: &mut Card, owed: &Value, (seen, now): (&str, &str)) -> Option<Option<String>> {
-    let again = tried(owed) > 0;
-    if again && (!answers(card, owed) || told(card, PRINT) != seen) {
+fn marks(card: &mut Card, owed: &Value, now: &str) -> Option<Option<String>> {
+    let same = text(owed, PRINT) == now && told(card, PRINT) == now;
+    if tried(owed) > 0 && !(same && answers(card, owed)) {
         lapsed(card, owed);
         return None;
     }
     tell(card, PRINT, now);
-    let claim = concluded(card);
-    if again && claim.is_none() && text(owed, PRINT) != now {
-        lapsed(card, owed);
-        return None;
-    }
-    Some(claim)
+    Some(concluded(card))
 }
 
 fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, bool> {
@@ -97,11 +92,11 @@ impl Flow {
         let diff = tasks::changes(&self.programs, &card);
         let now = print(&diff);
         let tries = tried(owed);
-        let seen = told(&card, PRINT);
         let marked = self
             .store
-            .changed((id, false), |card| marks(card, owed, (seen, &now)));
+            .changed((id, false), |card| marks(card, owed, &now));
         let Some(claim) = marked.flatten() else {
+            self.concludes(id);
             return Ok(true);
         };
         if claim.is_some() {
@@ -128,6 +123,9 @@ impl Flow {
             parts,
         };
         let begun = self.store.change(id, |card| {
+            if self.readers.asked(id) {
+                return Err(false);
+            }
             reading.model = self.reviewer(card).ok_or(true)?;
             starts(card, &reading, owed)
         });
