@@ -9,6 +9,7 @@ mod keys;
 mod links;
 mod mcp;
 mod oauth;
+mod own;
 mod pages;
 mod passkeys;
 mod ranged;

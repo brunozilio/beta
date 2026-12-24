@@ -6,6 +6,7 @@ import { inboxIcon } from "./marks.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
 import { createSearch } from "./search.js";
+import { foundIn } from "./settingsfind.js";
 import { neighbours } from "./stages.js";
 import { t } from "./words.js";
 
@@ -55,6 +56,15 @@ function places() {
   ].filter(Boolean);
 }
 
+function settings(query) {
+  if (!query.trim()) return [];
+  const group = t("Settings");
+  const go = (id) => () => open({ name: "settings", id });
+  const pages = foundIn(state.may, query);
+  const whole = pages.filter((page) => !page.options.length).map((page) => ({ group, label: page.name, icon: page.icon, run: go(page.id) }));
+  return [...whole, ...pages.flatMap((page) => page.options.map((name) => ({ group, label: name, note: page.name, icon: page.icon, run: go(page.id) })))];
+}
+
 function talked(shown, hits) {
   const group = t("Conversations");
   const here = new Set(shown.map((item) => item.card.id));
@@ -65,7 +75,7 @@ function talked(shown, hits) {
 
 function listed(query, hits, done) {
   const cards = found(tasks(), query).slice(0, query.trim() ? FOUND : SHOWN);
-  const rest = found([...actions(), ...places()], query);
+  const rest = [...found([...actions(), ...places()], query), ...settings(query)];
   const finished = (item) => ({
     ...item,
     icon: item.card ? stageGlyph(item.card) : item.icon,

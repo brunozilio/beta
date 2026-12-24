@@ -16,6 +16,7 @@ import { createPulse } from "./pulse.js";
 import { mountQueue } from "./queuepage.js";
 import { onPhone } from "./rail.js";
 import { stepOf } from "./setkit.js";
+import { foundIn } from "./settingsfind.js";
 import { mountServer } from "./server.js";
 import { groupsOf, HOME, pageAt, pagesOf } from "./settingspages.js";
 import { mountUsage } from "./spending.js";
@@ -57,17 +58,29 @@ export function mountSettings(root) {
     all[next].focus();
   }
 
-  function item(each) {
-    return h("button.set-go", { type: "button", "data-page": each.id, onclick: () => visit(each.id) }, icon(each.icon), h("span", {}, each.name), h("i.set-dot", { hidden: true }));
+  function item(each, options) {
+    return h("button.set-go", { type: "button", "data-page": each.id, onclick: () => visit(each.id) }, icon(each.icon), h("span", {}, each.name, options.length ? h("small", {}, options.join(", ")) : null), h("i.set-dot", { hidden: true }));
+  }
+
+  const pages = h("div.set-pages");
+  const search = h("input", { type: "search", placeholder: t("Search settings"), "aria-label": t("Search settings"), spellcheck: "false", autocomplete: "off", oninput: menu, onkeydown: seek });
+
+  function seek(event) {
+    if (event.key === "Escape" && search.value) return (event.preventDefault(), (search.value = ""), menu());
+    const first = pages.querySelector(".set-go");
+    if (event.key === "Enter" && search.value && first) return (event.preventDefault(), visit(first.dataset.page));
+    if (event.key === "ArrowDown") return (event.preventDefault(), first?.focus());
   }
 
   function menu() {
-    replace(
-      nav,
-      h("h1", {}, t("Settings")),
-      groupsOf(state.may).map((group) => [group.name ? h("h2", {}, group.name) : null, group.pages.map(item)]),
-    );
+    const found = new Map(foundIn(state.may, search.value).map((each) => [each.id, each.options]));
+    const groups = groupsOf(state.may).map((group) => ({ ...group, pages: group.pages.filter((each) => found.has(each.id)) }));
+    const shown = groups.filter((group) => group.pages.length);
+    replace(pages, shown.length ? shown.map((group) => [group.name ? h("h2", {}, group.name) : null, group.pages.map((each) => item(each, found.get(each.id)))]) : h("p.set-quiet", {}, t("Nothing found")));
+    mark();
   }
+
+  replace(nav, h("h1", {}, t("Settings")), h("label.set-search", {}, icon("search"), search), pages);
 
   function mark() {
     const waiting = new Set(todosNow(pulse, state).map((each) => each.page));

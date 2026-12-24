@@ -250,12 +250,23 @@ export function widen(wanted, keep = true) {
   const next = wanted && !onPhone();
   state.wide = next;
   if (keep) localStorage.setItem(WIDE, next ? "1" : "0");
+  if (keep && tucked !== null) tucked = next;
   hideTip();
   if (!shell) return;
   const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
   document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
   document.documentElement.style.setProperty("--rail-now", next ? "var(--side-w, 232px)" : "56px");
+}
+
+let tucked = null;
+
+function tuck() {
+  const inside = state.view.name === "settings";
+  if (inside === (tucked !== null)) return;
+  const before = tucked;
+  tucked = inside ? state.wide : null;
+  widen(inside ? false : before, false);
 }
 
 let queued = false;
@@ -293,6 +304,7 @@ function paint(force) {
     replace(app, side.element, sideSash, h("div.panel", {}, top.element, main));
     widen(state.wide, false);
   }
+  tuck();
   if (state.view.name === "card") {
     if (!loaded) return;
     const kept = Boolean(card(state.view.id));

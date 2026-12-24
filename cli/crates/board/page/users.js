@@ -1,5 +1,6 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
+import { agoOf } from "./figures.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
 import { ROLES, roleName, roleNote } from "./people.js";
 import { permissions } from "./permissions.js";
@@ -40,10 +41,11 @@ function face(person) {
   return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
 }
 
-function noteOf(person) {
+export function noteOf(person, squads = []) {
   if (person.active === false) return t("No access");
-  if (person.from === "sso") return t("Company account");
-  return (person.signs || []).map((each) => ({ password: t("Password"), passkey: t("Passkey") })[each]).filter(Boolean).join(" · ");
+  const last = person.seen ? t("Last access {}", agoOf(person.seen)) : t("No recent access");
+  const own = squads.filter((each) => each.members?.includes(person.id)).map((each) => each.name);
+  return [person.from === "sso" ? t("Company account") : "", last, ...own].filter(Boolean).join(" · ");
 }
 
 export function lockedOf(person, people) {
@@ -67,14 +69,14 @@ function personRow(person, people, { on, below, open, ...does }) {
   const locked = lockedOf(person, people);
   const inside = [
     face(person),
-    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person))),
+    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person, does.squads))),
     h("span.set-who", {}, person.role ? roleName(person.role) : ""),
   ];
   const line = locked.whole ? h("div.set-line", { "data-tip": person.you ? null : locked.role, "data-side": "top" }, inside, h("i.set-gap")) : h("button.set-line.set-open", { type: "button", "aria-expanded": String(on), "data-keep": `person:${person.id}`, onclick: open }, inside, icon("down"));
   return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below, on && !locked.whole ? detail(person, locked, does) : null);
 }
 
-export function mountPeople(box, { api, ask, toast, back }) {
+export function mountPeople(box, { api, ask, toast, back, known }) {
   let people = [];
   let line = null;
   let rows = [];
@@ -138,6 +140,7 @@ export function mountPeople(box, { api, ask, toast, back }) {
   function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
     const row = personRow(person, people, {
+      squads: known?.squads(),
       on: opened === person.id,
       sure: sure === person.id,
       below: passwordRow(person.id, { toast, hidden }),

@@ -220,6 +220,9 @@ impl Site {
             ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            ("GET", "/api/me/devices") => self.devices(request, responder),
+            ("POST", "/api/leave/device") => self.ends(request, responder),
+            ("POST", "/api/me/password") => self.repassword(request, responder),
             ("POST", "/api/leave/others") => self.alone(request, responder),
             ("POST", "/api/stay") => self.stay(request, responder),
             (_, oauth::RESOURCE) => self.mcp(request, responder),
@@ -281,4 +284,4 @@ impl Site {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

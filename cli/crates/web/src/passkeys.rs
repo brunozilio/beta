@@ -157,7 +157,7 @@ impl Site {
             no(401, &why)
         })?;
         (self.noted)(self.door.inside(&entry).as_ref(), "enter with a passkey");
-        let cookies = vec![self.seat(&entry), self.asking("", 0)];
+        let cookies = vec![self.seat(&entry, request), self.asking("", 0)];
         Ok((cookies, object(Vec::new())))
     }
 

@@ -4,7 +4,7 @@ mod shown;
 use super::company::{self, Reach};
 use super::directory::{provisioning, token};
 use super::kept;
-use super::settings::settings;
+use super::settings::{published, settings};
 use board::Company;
 use builtin::store::Store;
 use encoding::base64;
@@ -53,6 +53,16 @@ fn checked(
     let sign_on = company::sign_on(&planned.user, url.as_deref(), reach)?;
     token(&planned.user, &secret)?;
     Ok(sign_on)
+}
+
+fn addressed(url: &Value) -> Result<&str, String> {
+    let url = url.as_str().unwrap_or("").trim().trim_end_matches('/');
+    let host = url.strip_prefix("https://").unwrap_or("");
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':');
+    match !host.is_empty() && host.len() <= 253 && host.chars().all(plain) {
+        true => Ok(url),
+        false => Err("write the address people open, like https://tasks.example.com".to_string()),
+    }
 }
 
 fn host(address: &str) -> String {
@@ -104,6 +114,12 @@ impl Company for Idp {
 
     fn change(&self, given: &Value) -> Result<Value, String> {
         let user = Self::configured(&self.home)?;
+        if let Some(url) = given.get("url") {
+            let user = published(user, addressed(url)?);
+            let store = crate::app::machine::kept(&self.home.to_string_lossy());
+            store.save_config(&user)?;
+            return Ok(self.told(&user, None));
+        }
         self.kept(plan(&self.home, &user, given, self.random.as_ref())?)
     }
 

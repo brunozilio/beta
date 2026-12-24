@@ -213,6 +213,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             vec![("squad", text(&call.body, "id").to_string())],
         ),
         "PUT /api/profile/email" => act("profile email", Vec::new()),
+        "PUT /api/company" if call.body.get("url").is_some() => act("server url", Vec::new()),
         "PUT /api/company" => act("sign-in change", signing(&call.body)),
         "POST /api/company/token" => act("directory token", Vec::new()),
         "POST /api/company/test" => act("sign-in test", signing(&call.body)),

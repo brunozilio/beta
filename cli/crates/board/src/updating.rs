@@ -23,10 +23,16 @@ const CANCELLED: &str = "cancelled";
 const HURRY: &str = "now";
 const DONE: &str = "ok";
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Latest {
+    pub tag: String,
+    pub news: Vec<String>,
+}
+
 pub trait Updates: Send + Sync {
     fn current(&self) -> String;
 
-    fn newest(&self) -> Result<String, String>;
+    fn newest(&self) -> Result<Latest, String>;
 
     fn ready(&self) -> bool;
 
@@ -72,6 +78,7 @@ struct Held {
     told: Value,
     problem: String,
     newest: String,
+    news: Vec<String>,
     unread: String,
     looked: u64,
     due: u64,
@@ -170,6 +177,7 @@ impl Updating {
             told: Value::Null,
             problem: String::new(),
             newest: String::new(),
+            news: Vec::new(),
             unread: String::new(),
             looked: 0,
             due: 0,

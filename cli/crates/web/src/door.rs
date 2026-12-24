@@ -139,6 +139,10 @@ impl Door {
         self.in_turn(|| self.identity.signed(name, password).is_some())
     }
 
+    pub(crate) fn renews(&self, name: &str, password: &str) -> Result<(), String> {
+        self.in_turn(|| self.identity.renew(name, password))?
+    }
+
     pub fn known(&self, name: &str) -> Option<Principal> {
         self.identity.known(name)
     }

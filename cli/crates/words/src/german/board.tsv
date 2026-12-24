@@ -559,7 +559,6 @@ Rotate	Erneuern
 Rotate token	Token erneuern
 Scopes	Bereiche
 Set by {}	Gesetzt durch {}
-Set the address people open first: {} server url https://…	Legen Sie zuerst die Adresse fest, die geöffnet wird: {} server url https://…
 No server address	Server ohne Adresse
 Shown only now	Wird nur jetzt angezeigt
 Test sign-in	Anmeldung testen
@@ -724,7 +723,6 @@ Nothing to solve	Nichts zu erledigen
 Nothing with these filters	Nichts mit diesen Filtern
 Only me	Nur ich
 Overview	Übersicht
-Passkey	Passkey
 Password	Passwort
 Password or passkey	Passwort oder Passkey
 People with a passkey	Personen mit Passkey
@@ -739,8 +737,6 @@ Sign in without a password	Ohne Passwort anmelden
 Sign-in|page	Anmeldung
 Test and save	Testen und speichern
 The Chrome extension has an update	Update für die Chrome-Erweiterung verfügbar
-To think	Zum Denken
-To work	Zum Arbeiten
 Turn off company sign-in	Firmenanmeldung ausschalten
 Which service?	Welcher Dienst?
 Who may use it	Wer es nutzen darf
@@ -1017,7 +1013,6 @@ Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen
 Connected apps	Verbundene Apps
-Address	Adresse
 No app is connected yet	Noch keine App verbunden
 Your connected apps did not load	Deine verbundenen Apps wurden nicht geladen
 {} disconnected	{} getrennt
@@ -1254,3 +1249,33 @@ Needs Docker or Podman	Benötigt Docker oder Podman
 Connects workers and apps with no browser	Verbindet Worker und Apps ohne Browser
 Moves by itself after 15 minutes	Wechselt nach 15 Minuten von selbst
 Tasks at the same time	Aufgaben gleichzeitig
+Search settings	Einstellungen durchsuchen
+AI models	KI-Modelle
+Tools	Tools
+Resets {}|soon	Erneuert sich {}
+Needs the sandbox, which is off	Braucht die Sandbox, die aus ist
+Needs the sandbox, which is on	Braucht die Sandbox, die an ist
+Sees	Sieht
+The tabs it opens, signed in as you	Die Tabs, die er öffnet, mit deiner Anmeldung
+Never touches	Berührt nie
+Your other tabs	Deine anderen Tabs
+Follow and run tasks from another AI app	Aufgaben aus einer anderen KI-App steuern
+Open the app's connector settings	Öffne die Konnektoren in den App-Einstellungen
+Add a custom connector	Füge einen eigenen Konnektor hinzu
+Paste this address	Füge diese Adresse ein
+Run in the terminal	Im Terminal ausführen
+Connected|apps	Verbunden
+This device	Dieses Gerät
+Last used {}	Zuletzt genutzt: {}
+Unknown device	Unbekanntes Gerät
+Signed out	Abgemeldet
+Change password	Passwort ändern
+Current password	Aktuelles Passwort
+New password, 10 characters or more	Neues Passwort, mindestens 10 Zeichen
+Password changed; other devices signed out	Passwort geändert; andere Geräte abgemeldet
+Last access {}	Letzter Zugriff {}
+No recent access	Kein Zugriff in letzter Zeit
+Address people open	Adresse, die alle öffnen
+New in {}	Neu in {}
+signed out of a device	hat sich auf einem Gerät abgemeldet
+changed their password	hat das Passwort geändert

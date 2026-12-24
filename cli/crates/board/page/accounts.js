@@ -1,5 +1,5 @@
 import { createRun } from "./accountrun.js";
-import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers, usersOf } from "./accountview.js";
+import { doingOf, hubRow, joined, lineFor, offersOf, rowsOf, sought, thinkers, usersOf } from "./accountview.js";
 import { accountDetail, accountRow, markFor } from "./accountrows.js";
 import { state } from "./app.js";
 import { commitAuthor } from "./author.js";
@@ -124,7 +124,7 @@ export function mountAccounts(box, ctx) {
     return github ? [...all.filter((each) => each.kind === "ai"), github, ...all.filter((each) => each.kind !== "ai")] : all;
   }
 
-  function item(row, all) {
+  function detail(row, all) {
     const can = row.kind === "hub" ? { off: hub.connected && hub.from === "own", use: hub.connected && hub.from !== "own" && hub.own } : doingOf(row, all, { manages, owns, may: may() });
     const does = {
       busy: running(),
@@ -138,8 +138,14 @@ export function mountAccounts(box, ctx) {
       retry: () => session.run("connect"),
       author: author.element,
     };
+    return accountDetail(row, can, does);
+  }
+
+  function item(group, all) {
+    const row = group.find((each) => each.key === opened) || group[0];
     const on = opened === row.key || Boolean(row.hub?.pending);
-    return h("li.set-item", {}, accountRow(row, on, () => open(row), owns), on ? accountDetail(row, can, does) : null);
+    const parts = group.map((each) => [group.length > 1 ? h("h3.acc-whose", {}, each.who === "own" ? t("Only me") : t("Everyone")) : null, detail(each, all)]);
+    return h("li.set-item", {}, accountRow(row, on, () => open(row), owns, group.map((each) => each.who)), on ? parts : null);
   }
 
   function paintList() {
@@ -148,10 +154,10 @@ export function mountAccounts(box, ctx) {
     const told = ctx.pulse.of("accounts");
     if (!told.value) return replace(list, told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : waitingLines(3));
     const all = rows();
-    const part = (name, some) => (some.length ? [h("h2.set-part", {}, name), h("ul.set-list", {}, some.map((row) => item(row, all)))] : null);
+    const part = (name, some) => (some.length ? [h("h2.set-part", {}, name), h("ul.set-list", {}, joined(some).map((group) => item(group, all)))] : null);
     const none = all.length ? null : h("p.set-quiet", {}, t("None connected"));
     const failed = [told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : null, problem ? broken(problem, () => loadServer(true)) : null];
-    repaint(list, () => replace(list, part(t("To think"), all.filter((each) => each.kind === "ai")), part(t("To work"), all.filter((each) => each.kind !== "ai")), none, failed));
+    repaint(list, () => replace(list, part(t("AI models"), all.filter((each) => each.kind === "ai")), part(t("Tools"), all.filter((each) => each.kind !== "ai")), none, failed));
   }
 
   function offer(each) {
@@ -173,7 +179,7 @@ export function mountAccounts(box, ctx) {
     const tools = all.tools.map((each) => (each.kind === "mcp" ? { ...each, name: t("MCP server") } : each));
     const part = (name, some) => (some.length ? [h("h3", {}, name), h("ul", {}, some.map(offer))] : null);
     const ai = manages && everyone() ? thinkers(everyone()) : [];
-    const shown = [part(t("To think"), sought(ai, search.value)), part(t("To work"), sought(tools, search.value))];
+    const shown = [part(t("AI models"), sought(ai, search.value)), part(t("Tools"), sought(tools, search.value))];
     return shown.some(Boolean) ? shown : h("p.set-quiet", {}, t("No matches"));
   }
 

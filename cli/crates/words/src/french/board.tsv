@@ -559,7 +559,6 @@ Rotate	Renouveler
 Rotate token	Renouveler le jeton
 Scopes	Portées
 Set by {}	Défini par {}
-Set the address people open first: {} server url https://…	Définissez d'abord l'adresse que les gens ouvrent : {} server url https://…
 No server address	Serveur sans adresse
 Shown only now	Affiché seulement maintenant
 Test sign-in	Tester la connexion
@@ -724,7 +723,6 @@ Nothing to solve	Rien à régler
 Nothing with these filters	Rien avec ces filtres
 Only me	Moi seulement
 Overview	Vue d'ensemble
-Passkey	Passkey
 Password	Mot de passe
 Password or passkey	Mot de passe ou passkey
 People with a passkey	Personnes avec une passkey
@@ -739,8 +737,6 @@ Sign in without a password	Connectez-vous sans mot de passe
 Sign-in|page	Connexion
 Test and save	Tester et enregistrer
 The Chrome extension has an update	L'extension Chrome a une mise à jour
-To think	Pour réfléchir
-To work	Pour travailler
 Turn off company sign-in	Désactiver la connexion d'entreprise
 Which service?	Quel service ?
 Who may use it	Qui peut l'utiliser
@@ -1017,7 +1013,6 @@ Reading failed	Lecture échouée
 Passed|tests	Réussis
 Failed|tests	Échoués
 Connected apps	Applications connectées
-Address	Adresse
 No app is connected yet	Aucune application connectée pour l’instant
 Your connected apps did not load	Vos applications connectées ne se sont pas chargées
 {} disconnected	{} déconnecté
@@ -1254,3 +1249,33 @@ Needs Docker or Podman	Nécessite Docker ou Podman
 Connects workers and apps with no browser	Connecte workers et applications sans navigateur
 Moves by itself after 15 minutes	Se déplace seule après 15 minutes
 Tasks at the same time	Tâches en même temps
+Search settings	Rechercher un réglage
+AI models	Modèles d'IA
+Tools	Outils
+Resets {}|soon	Se renouvelle {}
+Needs the sandbox, which is off	Exige le bac à sable, désactivé
+Needs the sandbox, which is on	Exige le bac à sable, activé
+Sees	Voit
+The tabs it opens, signed in as you	Les onglets qu'il ouvre, avec votre session
+Never touches	Ne touche jamais
+Your other tabs	Vos autres onglets
+Follow and run tasks from another AI app	Suivez et lancez des tâches depuis une autre app d'IA
+Open the app's connector settings	Ouvrez les connecteurs dans les réglages de l'app
+Add a custom connector	Ajoutez un connecteur personnalisé
+Paste this address	Collez cette adresse
+Run in the terminal	Lancez dans le terminal
+Connected|apps	Connectées
+This device	Cet appareil
+Last used {}	Utilisé {}
+Unknown device	Appareil inconnu
+Signed out	Déconnecté
+Change password	Changer le mot de passe
+Current password	Mot de passe actuel
+New password, 10 characters or more	Nouveau mot de passe, 10 caractères ou plus
+Password changed; other devices signed out	Mot de passe changé ; autres appareils déconnectés
+Last access {}	Dernier accès {}
+No recent access	Aucun accès récent
+Address people open	Adresse que les gens ouvrent
+New in {}	Nouveau dans {}
+signed out of a device	s'est déconnecté d'un appareil
+changed their password	a changé son mot de passe
