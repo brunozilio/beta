@@ -231,17 +231,21 @@ export function toneOf(card, stage) {
   return states.has("fail") ? "fail" : states.has("need") ? "need" : "";
 }
 
+const PROGRESS = { past: () => "shipped", next: () => "plan", now: (id) => (id === "shipped" ? "delivery" : id) };
+
+const marked = (stages) => stages.map((stage) => ({ ...stage, mark: PROGRESS[stage.when](stage.id) }));
+
 export function stagesOf(card) {
-  if (made(card)) return madeStages(card);
+  if (made(card)) return marked(madeStages(card));
   const reach = reachOf(card);
   const live = liveState(card);
-  return STAGES.map((spec, index) => {
+  const stages = STAGES.map((spec, index) => {
     const ended = index === reach && reach === STAGES.length - 1 && !deployed(card) && !shipping(card);
     const when = index < reach || ended ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
-    const mark = when === "now" && shipping(card) ? "delivery" : spec.stage;
-    return { id: spec.stage, mark, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
+    return { id: spec.stage, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
+  return marked(stages);
 }
 
 export function neighbours(state, id) {

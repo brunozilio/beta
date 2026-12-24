@@ -613,6 +613,9 @@ Create {}	Criar {}
 Allow {}	Permitir {}
 Approve the plan	Aprovar o plano
 Answer a question	Responder a uma pergunta
+Allow a command	Permitir um comando
+Plan failed	O plano falhou
+Build failed	A construção falhou
 Review the changes	Revisar as mudanças
 Review +{} −{}	Revisar +{} −{}
 Paused|group	Pausadas

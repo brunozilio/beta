@@ -613,6 +613,9 @@ Create {}	Créer {}
 Allow {}	Autoriser {}
 Approve the plan	Approuver le plan
 Answer a question	Répondre à une question
+Allow a command	Autoriser une commande
+Plan failed	Échec du plan
+Build failed	Échec de la construction
 Review the changes	Relire les modifications
 Review +{} −{}	Relire +{} −{}
 Paused|group	En pause

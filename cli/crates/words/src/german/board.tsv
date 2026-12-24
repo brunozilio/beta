@@ -613,6 +613,9 @@ Create {}	{} anlegen
 Allow {}	{} erlauben
 Approve the plan	Plan genehmigen
 Answer a question	Eine Frage beantworten
+Allow a command	Einen Befehl erlauben
+Plan failed	Plan fehlgeschlagen
+Build failed	Umsetzung fehlgeschlagen
 Review the changes	Änderungen prüfen
 Review +{} −{}	+{} −{} prüfen
 Paused|group	Pausiert

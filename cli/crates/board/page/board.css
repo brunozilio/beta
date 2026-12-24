@@ -74,7 +74,6 @@
 .card-meta .lead { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .card-meta .when { flex: none; display: inline-flex; align-items: center; gap: 7px; }
 .card-meta:has(.late) { flex-wrap: nowrap; }
-.card-meta .late .time { color: var(--wait); }
 .card-meta .sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--mark); }
 .card-clip { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--text-3); }
 .card-glyph { grid-area: 2 / 2; display: grid; margin-right: 2px; place-items: center; min-width: 18px; height: 22px; color: var(--mark); }
@@ -110,12 +109,14 @@
 .prio { display: inline-grid; place-items: center; color: var(--text-2); }
 .prio svg { display: block; }
 .prio.none { color: var(--mark); }
-.prio.urgent { color: var(--wait); }
+.prio.urgent { color: var(--text); }
 .card.needs { border-color: var(--ring-strong); background: var(--bg-card-hover); }
 [data-theme="light"] .card.needs { background: var(--bg-card); }
-.card.needs > .card-meta { grid-column: 1 / 3; flex-wrap: nowrap; color: var(--text); font-weight: 500; }
-.card.needs .card-glyph { flex: none; margin: 0; color: var(--wait); }
-.card.fail.needs .card-glyph { color: var(--stop); }
+.card.needs > .card-meta { grid-column: 1 / 3; flex-wrap: nowrap; height: 24px; margin-left: -3px; }
+.card-turn { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px 0 7px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait); font-weight: 500; }
+.card.fail .card-turn { background: var(--tint-red); color: var(--stop); }
+.card-turn .card-glyph { flex: none; min-width: 0; margin: 0; color: inherit; }
+.card-turn .card-glyph svg { width: 14px; height: 14px; }
 .card.dragging { opacity: 0.5; }
 @container (max-width: 172px) {
   .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
