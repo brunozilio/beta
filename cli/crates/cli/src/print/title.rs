@@ -42,6 +42,13 @@ fn classified(classes: Classes) -> Vec<(&'static str, String)> {
     vec![(PRIORITY, classes.priority), (TYPE, classes.sort)]
 }
 
+fn or_empty<T: Default>(answer: Result<T, String>) -> T {
+    answer.unwrap_or_else(|why| {
+        warn(&[why]);
+        T::default()
+    })
+}
+
 pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let mut request = String::new();
     std::io::stdin()
@@ -71,16 +78,13 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         let given = side::Asked::read(&request);
         let verb = asked.prompt.as_str();
         let answer = match verb {
-            PRIORITY => side::ranked(&mut session, &given).map(classified),
-            KIND => side::sorted(&mut session, &given).map(|kind| vec![(KIND, kind)]),
+            PRIORITY => classified(or_empty(side::ranked(&mut session, &given))),
+            KIND => vec![(KIND, or_empty(side::sorted(&mut session, &given)))],
             _ => {
-                side::named(&mut session, &given, language(asked)).map(|title| vec![(TITLE, title)])
+                let title = side::named(&mut session, &given, language(asked));
+                vec![(TITLE, or_empty(title))]
             }
         };
-        let answer = answer.unwrap_or_else(|why| {
-            warn(&[why]);
-            Vec::new()
-        });
         let title = answer.iter().find(|(name, _)| *name == TITLE);
         let title = title.map_or("", |(_, title)| title);
         let mut told = summary(&session, title, 0, Vec::new());

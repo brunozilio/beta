@@ -1,4 +1,4 @@
-use super::{asked, classified};
+use super::{asked, classified, or_empty};
 use commands::side::Classes;
 
 fn given(line: &str) -> Vec<String> {
@@ -28,4 +28,17 @@ fn a_priority_is_told_with_the_type_beside_it() {
     });
     let wanted = [("priority", "high"), ("taskType", "bug")];
     assert_eq!(told, wanted.map(|(name, value)| (name, value.to_string())));
+}
+
+#[test]
+fn a_model_that_fails_leaves_every_field_there_and_empty() {
+    fn failed<T>() -> Result<T, String> {
+        Err("the model is away".to_string())
+    }
+    let told = classified(or_empty(failed()));
+    assert_eq!(
+        told,
+        ["priority", "taskType"].map(|name| (name, String::new()))
+    );
+    assert_eq!(or_empty::<String>(failed()), "");
 }
