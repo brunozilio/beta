@@ -52,7 +52,6 @@ fn started(
         writer,
         Arc::clone(&engine) as Arc<dyn wire::peer::Handler>,
     );
-    let _ = engine.peer.set(Arc::downgrade(&peer));
     (engine, peer)
 }
 

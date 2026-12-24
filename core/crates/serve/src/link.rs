@@ -3,7 +3,7 @@ use runtime::held;
 use std::sync::{Arc, Mutex, Weak};
 use wire::peer::{Answer, Fault, Peer, Serve};
 
-pub(crate) const GONE: &str = "the channel closed the connection; open the session again";
+const GONE: &str = "the channel closed the connection; open the session again";
 
 pub(crate) struct Link {
     peer: Weak<Peer>,

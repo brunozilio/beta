@@ -12,13 +12,12 @@ use runtime::held;
 use sdk::{Span, Tracer};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::sync::{Arc, Mutex};
 use telemetry::Exporter;
 use wire::peer::{Answer, Asked, Fault, Handler, Peer};
 
 pub(crate) struct Engine {
     pub(crate) machine: Arc<Machine>,
-    pub(crate) peer: OnceLock<Weak<Peer>>,
     hello: Mutex<Option<Hello>>,
     sessions: Mutex<HashMap<String, Arc<Opened>>>,
     loose: Mutex<Vec<Span>>,
@@ -30,7 +29,6 @@ impl Engine {
     pub(crate) fn new(machine: Arc<Machine>) -> Engine {
         Engine {
             machine,
-            peer: OnceLock::new(),
             hello: Mutex::new(None),
             sessions: Mutex::new(HashMap::new()),
             loose: Mutex::new(Vec::new()),
@@ -49,11 +47,9 @@ impl Engine {
         Ok(welcome(&self.machine))
     }
 
-    fn open(&self, params: &Value) -> Answer {
+    fn open(&self, peer: &Arc<Peer>, params: &Value) -> Answer {
         let hello = self.greeted()?;
         declare::heard(params, &hello.listens)?;
-        let peer = self.peer.get().and_then(Weak::upgrade);
-        let peer = peer.ok_or_else(|| Fault::from(crate::link::GONE))?;
         let mut setup = Setup::take(params, &self.machine)?;
         setup.telemetry = hello.telemetry;
         if held(&self.sessions).contains_key(&setup.id) {
@@ -62,10 +58,10 @@ impl Engine {
                 setup.id
             )));
         }
-        let link = Link::new(Arc::downgrade(&peer));
+        let link = Link::new(Arc::downgrade(peer));
         *held(&link.session) = setup.id.clone();
         link.keep(setup.metadata.clone());
-        let parts = declare::parts(params, &peer, &link)?;
+        let parts = declare::parts(params, peer, &link)?;
         let worker = Worker {
             machine: Arc::clone(&self.machine),
             link,
@@ -94,10 +90,10 @@ impl Engine {
         opened.close()
     }
 
-    fn session(&self, method: &str, params: &Value) -> Answer {
+    fn session(&self, peer: &Arc<Peer>, method: &str, params: &Value) -> Answer {
         self.greeted()?;
         let job = match method {
-            "session.open" => return self.open(params),
+            "session.open" => return self.open(peer, params),
             "session.close" => return self.close(params),
             "session.send" => calls::send(params)?,
             "session.wake" => calls::wake(params)?,
@@ -182,10 +178,10 @@ impl Engine {
 }
 
 impl Handler for Engine {
-    fn handle(&self, _peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             "hello" => self.hello(asked.params),
-            method if method.starts_with("session.") => self.session(method, asked.params),
+            method if method.starts_with("session.") => self.session(peer, method, asked.params),
             other => Err(Fault::from(format!("{other} is unknown; {UNKNOWN}"))),
         }
     }
