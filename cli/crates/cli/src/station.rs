@@ -3,6 +3,7 @@ mod serving;
 pub use serving::serve;
 
 use crate::app::machine::{browser_home, personal};
+use crate::app::desktop;
 use crate::app::phone::{self, Started};
 use browser::relayed::Elsewhere;
 use builtin::store::Personal;
@@ -114,14 +115,14 @@ fn unsandboxed(person: Option<&Personal>, sandbox: bool) -> bool {
     !sandbox && person.is_some_and(|person| !person.tools)
 }
 
-fn runs_the_server(person: Option<&Personal>, started: Started) -> bool {
-    person.is_none() && started == Started::Phone
+fn runs_the_server(person: Option<&Personal>, started: Started, screenless: bool) -> bool {
+    person.is_none() && started == Started::Phone && screenless
 }
 
 pub fn offer(sandbox: Option<&Sandbox>, home: &str) {
     let person = personal();
     let lent = lent(person.as_ref(), home);
-    let owner = runs_the_server(person.as_ref(), phone::started());
+    let owner = runs_the_server(person.as_ref(), phone::started(), desktop::screenless());
     if lent.is_none() && !owner && !unsandboxed(person.as_ref(), sandbox.is_some()) {
         return;
     }

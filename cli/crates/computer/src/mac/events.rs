@@ -116,7 +116,10 @@ pub fn pointed(
     at: (i32, i32),
     (act, held): (Pointer, &[Modifier]),
 ) -> Result<(), String> {
-    front(target)?;
+    let fronted = front(target);
+    if !matches!(act, Pointer::Release(_)) {
+        fronted?;
+    }
     let point = Point {
         x: f64::from(at.0),
         y: f64::from(at.1),

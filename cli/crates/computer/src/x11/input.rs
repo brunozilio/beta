@@ -157,7 +157,10 @@ pub fn pointed(
 ) -> Result<(), String> {
     let window = target.window.id as u32;
     if target.foreground {
-        activate(conn, leading(target))?;
+        let fronted = activate(conn, leading(target));
+        if !matches!(act, Pointer::Release(_)) {
+            fronted?;
+        }
         let aimed = matches!(act, Pointer::Press(_) | Pointer::Scroll(..));
         if aimed && !under(conn, window, at)? {
             return Err("another window covers that point, so nothing was sent".to_string());

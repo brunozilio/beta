@@ -7,10 +7,11 @@ use std::sync::Mutex;
 #[test]
 fn the_owner_of_the_server_is_offered_the_station_in_served_sessions_only() {
     use crate::app::phone::Started;
-    assert!(super::runs_the_server(None, Started::Phone));
-    assert!(!super::runs_the_server(None, Started::Terminal));
+    assert!(super::runs_the_server(None, Started::Phone, true));
+    assert!(!super::runs_the_server(None, Started::Phone, false));
+    assert!(!super::runs_the_server(None, Started::Terminal, true));
     let person = Personal::default();
-    assert!(!super::runs_the_server(Some(&person), Started::Phone));
+    assert!(!super::runs_the_server(Some(&person), Started::Phone, true));
 }
 
 #[test]

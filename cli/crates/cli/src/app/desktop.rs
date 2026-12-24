@@ -19,6 +19,17 @@ pub fn present() -> bool {
 }
 
 #[cfg(target_os = "linux")]
+pub fn screenless() -> bool {
+    let session = session();
+    session.display.is_empty() && !session.wayland
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn screenless() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 pub fn desk() -> Result<Desk, String> {
     Ok(Desk::new(Box::new(computer::X11::open(session())?)))
 }

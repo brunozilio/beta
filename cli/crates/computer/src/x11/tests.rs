@@ -10,6 +10,7 @@ use std::thread;
 
 const ROOT: u32 = 0x100;
 const GONE: u32 = 0xdead;
+const XTEST: u8 = 132;
 
 type Seen = Arc<Mutex<Vec<Vec<u8>>>>;
 
@@ -46,6 +47,7 @@ fn answered(request: &[u8]) -> Option<Vec<u8>> {
         14 => set(&mut made, 16, 2 | (1 << 16)),
         16 => set(&mut made, 8, 77),
         40 => set(&mut made, 12, 5 | (6 << 16)),
+        98 if request[8..].starts_with(b"XTEST") => (made[8], made[9]) = (1, XTEST),
         98 => made[8] = 0,
         _ => {}
     }
@@ -205,6 +207,20 @@ fn a_window_destroyed_under_the_button_does_not_keep_the_next_click() {
 fn a_modifier_alone_is_a_key() {
     assert_eq!(super::keysyms::named("shift"), Some(0xffe1));
     assert_eq!(super::keysyms::named("cmd"), Some(0xffeb));
+}
+
+#[test]
+fn the_real_button_is_let_go_even_when_the_window_left_the_front() {
+    let (mut conn, seen) = server();
+    let target = Target {
+        window: &window(),
+        foreground: true,
+    };
+    assert!(input::pointed(&mut conn, target, (10, 20), (Pointer::Press(1), &[])).is_err());
+    input::pointed(&mut conn, target, (10, 20), (Pointer::Release(1), &[])).unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let released = |each: &&Vec<u8>| each[0] == XTEST && each[1] == 2 && each[4] == 5;
+    assert_eq!(requests.iter().filter(released).count(), 1);
 }
 
 #[test]
