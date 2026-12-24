@@ -192,6 +192,7 @@ fn another_model_reads_the_changes_and_its_answer_is_kept_apart_from_the_task_s_
     );
     assert_eq!(opinion.get("cost"), Some(&Value::Number(0.25)));
     assert_eq!(whole(&opinion, "left"), Some(1));
+    assert_eq!(list(&opinion, "dropped").len(), 1);
     let found = &list(&opinion, "findings")[0];
     assert_eq!((text(found, "path"), text(found, "code")), ("a.ts", "two"));
     let card = bench.board.flow.store.get(&bench.id).unwrap();
