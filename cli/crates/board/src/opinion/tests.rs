@@ -787,13 +787,17 @@ PATH="${PATH#*:}" exec git "$@"
 
 impl Bench {
     fn chosen_during_the_diff(&self, model: &str, begins: impl Fn()) {
+        self.during_the_diff(begins, || self.reviewer(model));
+    }
+
+    fn during_the_diff(&self, begins: impl Fn(), acts: impl Fn()) {
         self.folder.write("bin/git", SLOW);
         let mode = fs::Permissions::from_mode(0o755);
         fs::set_permissions(self.folder.0.join("bin/git"), mode).unwrap();
         self.folder.write("hold", "");
         begins();
         waited(|| self.folder.0.join("held").exists());
-        self.reviewer(model);
+        acts();
         fs::remove_file(self.folder.0.join("hold")).unwrap();
         waited(|| self.board.working() == 0);
         assert!(crate::owing::step(&self.card(), crate::owing::READING).is_none());
@@ -833,6 +837,41 @@ fn a_try_asks_the_review_model_of_when_it_starts_and_none_once_it_was_turned_off
         assert_eq!(asked.matches("--model b:one").count(), 1);
         assert_eq!(asked.matches("--model a:two").count(), again);
         assert_eq!(bench.readings(), 1 + again);
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_try_dropped_during_the_diff_leaves_the_review_as_the_newer_one_left_it() {
+    for replaced in [false, true] {
+        let bench = bench(&format!("again-newer-{replaced}"));
+        bench.holds_back();
+        bench.reviewer("b:one");
+        bench.refuses();
+        bench.turned();
+        bench.comes_due(&bench.board);
+        let before = crate::reviewing::told(&bench.card(), "print").to_string();
+        let acts = || {
+            bench.writes("one\nfive\n");
+            bench.board.flow.store.change(&bench.id, |card| {
+                if replaced {
+                    let newer = r#"{"id":"newer","state":"failed","print":"newer"}"#;
+                    return card.set("opinion", parsed(newer));
+                }
+                crate::reviewing::tell(card, "print", "newer");
+                crate::reviewing::tell(card, "done", "newer");
+                let mut trees = crate::tasks::trees_of(card);
+                crate::value::set(&mut trees[0], "pull", parsed(r#"{"state":"OPEN"}"#));
+                card.set("trees", Value::Array(trees));
+            });
+        };
+        bench.during_the_diff(|| bench.board.flow.reads_again(), acts);
+        let card = bench.card();
+        let print = if replaced { before.as_str() } else { "newer" };
+        assert_eq!(crate::reviewing::told(&card, "print"), print);
+        assert_eq!(crate::concluding::read(&card), !replaced);
+        assert_eq!(text(&bench.opinion(), "id") == "newer", replaced);
+        assert_eq!((bench.readings(), bench.scheduled()), (1, false));
         bench.board.stop();
     }
 }
