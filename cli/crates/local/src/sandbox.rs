@@ -39,6 +39,12 @@ pub struct Settings {
     pub variables: Vec<(String, String)>,
 }
 
+pub(crate) struct Housed {
+    pub(crate) runtime: String,
+    pub(crate) container: String,
+    pub(crate) user: (u32, u32),
+}
+
 struct Running {
     name: String,
     child: Child,
@@ -186,6 +192,16 @@ impl Sandbox {
         let name = started.name.clone();
         *running = Some(started);
         Ok(name)
+    }
+
+    pub(crate) fn housed(&self) -> Result<Housed, String> {
+        let owner = fs::metadata(&self.root)
+            .map_err(|error| format!("cannot read {}: {error}", self.root))?;
+        Ok(Housed {
+            runtime: self.settings.runtime.clone(),
+            container: self.container()?,
+            user: (owner.uid(), owner.gid()),
+        })
     }
 
     fn holds(&self, folder: &str) -> Result<(), String> {

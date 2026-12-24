@@ -10,7 +10,9 @@ use std::thread;
 use std::time::Duration;
 
 use crate::batch;
+use crate::home;
 use crate::host;
+use crate::relayed;
 use crate::session::{Ask, CONNECT_WAIT, Session};
 use crate::spec;
 use crate::value::{is_true, list, text, texts};
@@ -137,6 +139,13 @@ impl Tool for BrowserTool {
     }
 
     fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
+        let own = home::here().is_ok_and(|home| home.enabled() && !home.paused());
+        if let Some(far) = relayed::fallback().filter(|far| !own || far.instead()) {
+            let cancelled = || ctx.front.cancelled();
+            let call = (self.name(), args);
+            let answer = relayed::sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
+            return output(&answer?);
+        }
         let link = host::link()?;
         let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
         let answer = thread::scope(|scope| {
@@ -148,6 +157,7 @@ impl Tool for BrowserTool {
                 ask: self.ask.as_ref(),
                 cancel: &cancel,
                 connect_wait: CONNECT_WAIT,
+                relayed: false,
             };
             let answer = session.call(self.name(), args);
             done.store(true, Ordering::SeqCst);

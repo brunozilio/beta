@@ -88,6 +88,9 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::service::asked(args)? {
         return crate::service::run(&asked);
     }
+    if crate::station::asked(args) {
+        return crate::station::serve();
+    }
     if let Some(done) = printed(args)? {
         return done;
     }
