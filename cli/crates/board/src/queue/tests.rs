@@ -2,7 +2,10 @@ use super::placing::{Place, place};
 use super::{HELD, QUEUED, Waiting};
 use crate::board::Asked;
 use crate::card::Card;
+use crate::flow::Flow;
 use crate::people::Person;
+use crate::runner::{Heed, Runner, Turn};
+use crate::store::Store;
 use crate::testing::{Folk, Scratch, environment, parsed};
 use crate::value::{list, set, string, text};
 use crate::{Board, Opening};
@@ -10,8 +13,9 @@ use access::Role;
 use json::Value;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
@@ -147,6 +151,15 @@ fn say(board: &Board, person: &Person, id: &str, body: &str) -> (u16, Value) {
     )
 }
 
+fn saying(words: &str) -> Waiting {
+    Waiting {
+        text: words.to_string(),
+        images: Vec::new(),
+        effort: String::new(),
+        by: ana(),
+    }
+}
+
 fn queued(card: &Value) -> Vec<String> {
     let each = list(card, "queued").iter();
     each.map(|item| text(item, "text").to_string()).collect()
@@ -277,6 +290,98 @@ fn a_message_sent_while_a_question_waits_takes_its_place_and_is_read_at_once() {
     board.stop();
 }
 
+struct Weighing {
+    store: Store,
+    begun: Mutex<Sender<()>>,
+    allows: bool,
+}
+
+impl Heed for Weighing {
+    fn asked(&self, id: &str, ask: &Value) -> bool {
+        self.begun.lock().unwrap().send(()).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        if self.allows {
+            let answered = |card: &mut Card| card.mark(text(ask, "id"), "answered", None);
+            self.store.edit(id, answered);
+        }
+        self.allows
+    }
+}
+
+fn asks_now(folder: &Scratch, flow: &Flow, id: &str) {
+    let tree = folder.0.to_string_lossy().into_owned();
+    flow.store.edit(id, |card| card.say("worktree", &tree));
+    let turn = Turn {
+        prompt: "zzask first".to_string(),
+        mode: "default".to_string(),
+        ..Turn::default()
+    };
+    flow.runner.send(id, &turn).unwrap();
+}
+
+fn sent_while_weighed(name: &str, allows: bool) -> (Value, String) {
+    let folder = Scratch::new(name);
+    let board = opened(&folder);
+    let id = task(&board);
+    let (store, runner) = (board.flow.store.clone(), &board.flow.runner);
+    let flow = Flow {
+        runner: Runner::new(store.clone(), runner.program(), runner.programs.clone()),
+        ..Flow::clone(&board.flow)
+    };
+    let (begun, begins) = channel();
+    let begun = Mutex::new(begun);
+    let heed: Arc<dyn Heed> = Arc::new(Weighing {
+        store,
+        begun,
+        allows,
+    });
+    flow.runner.heeded_by(Arc::downgrade(&heed));
+    asks_now(&folder, &flow, &id);
+    begins.recv_timeout(Duration::from_secs(20)).unwrap();
+    flow.queues(&id, saying("change it")).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    let found = (card(&board, &id), folder.read("log"));
+    flow.runner.stop();
+    board.stop();
+    found
+}
+
+#[test]
+fn a_message_sent_while_a_question_is_being_recorded_takes_its_place() {
+    let (found, log) = sent_while_weighed("queue-weighed", false);
+    assert!(told(&found).contains(&("ask".to_string(), "expired".to_string())));
+    assert!(log.contains("interrupt"), "{log}");
+    assert_eq!(queued(&found), ["change it"]);
+}
+
+#[test]
+fn a_message_sent_while_the_board_answers_a_permission_by_itself_waits_for_the_turn() {
+    let (found, log) = sent_while_weighed("queue-allowed", true);
+    assert!(told(&found).contains(&("ask".to_string(), "answered".to_string())));
+    assert!(!log.contains("interrupt"), "{log}");
+    assert_eq!(text(&found, "state"), "running");
+    assert_eq!(queued(&found), ["change it"]);
+}
+
+#[test]
+fn a_question_of_an_agent_that_just_started_waits_for_the_send_that_did_not_see_it_alive() {
+    let folder = Scratch::new("queue-started");
+    let board = opened(&folder);
+    let id = task(&board);
+    let runner = &board.flow.runner;
+    runner.sending.alone(&id, || {
+        assert!(!runner.alive(&id));
+        asks_now(&folder, &board.flow, &id);
+        waited(|| first(&folder, "zzask") < usize::MAX);
+        std::thread::sleep(Duration::from_millis(200));
+        let found = card(&board, &id);
+        assert_eq!(text(&found, "state"), "running");
+        assert!(told(&found).is_empty(), "{:?}", told(&found));
+    });
+    until(&board, &id, |card| text(card, "state") == "waiting");
+    board.stop();
+}
+
 #[test]
 fn a_message_goes_behind_what_a_turn_that_just_ended_left_in_the_queue() {
     let placed = |state: &str, left: &str, held: bool| {
@@ -367,13 +472,7 @@ fn sending_a_queued_message_now_does_not_leave_it_behind_a_question() {
     let board = opened(&folder);
     let id = task(&board);
     asking(&board, &id);
-    let waiting = Waiting {
-        text: "from the queue".to_string(),
-        images: Vec::new(),
-        effort: String::new(),
-        by: ana(),
-    };
-    board.flow.enqueue(&id, &waiting).unwrap();
+    board.flow.enqueue(&id, &saying("from the queue")).unwrap();
     let found = card(&board, &id);
     assert_eq!(
         text(&found, "state"),

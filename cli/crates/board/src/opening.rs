@@ -126,7 +126,6 @@ impl Board {
             programs,
             random,
             lanes: Arc::new(Lanes::open(&data)),
-            sending: Arc::default(),
             roster: Arc::new(Roster::open(&data)?),
             data,
             noted: Arc::clone(&noted),

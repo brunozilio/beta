@@ -98,7 +98,7 @@ impl Flow {
     }
 
     pub(crate) fn drained(&self, id: &str) -> bool {
-        self.sending.alone(id, || self.goes_next(id))
+        self.runner.sending.alone(id, || self.goes_next(id))
     }
 
     fn goes_next(&self, id: &str) -> bool {
@@ -150,7 +150,7 @@ impl Flow {
     }
 
     pub(crate) fn queues(&self, id: &str, said: Waiting) -> Result<(), String> {
-        self.sending.alone(id, || self.goes(id, said))
+        self.runner.sending.alone(id, || self.goes(id, said))
     }
 
     fn goes(&self, id: &str, said: Waiting) -> Result<(), String> {
@@ -166,7 +166,7 @@ impl Flow {
     }
 
     fn sent_now(&self, id: &str, item: &str) -> bool {
-        self.sending.alone(id, || self.goes_now(id, item))
+        self.runner.sending.alone(id, || self.goes_now(id, item))
     }
 
     fn goes_now(&self, id: &str, item: &str) -> bool {

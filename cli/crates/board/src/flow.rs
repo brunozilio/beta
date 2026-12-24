@@ -12,7 +12,6 @@ use crate::notes;
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::Projects;
-use crate::queue::Sending;
 use crate::remembering::Fact;
 use crate::rework;
 use crate::roster::Roster;
@@ -41,7 +40,6 @@ pub struct Flow {
     pub readers: Arc<Readers>,
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
-    pub sending: Arc<Sending>,
     pub people: Arc<dyn People>,
     pub tidy: Arc<Tidy>,
 }
