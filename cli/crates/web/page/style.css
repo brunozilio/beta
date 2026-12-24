@@ -1,18 +1,20 @@
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/own/figtree.woff2") format("woff2"); }
+
 :root {
   color-scheme: light dark;
-  --back: light-dark(#ffffff, #121314);
-  --panel: light-dark(#ffffff, #191a1b);
-  --hover: light-dark(#f6f6f5, #202122);
-  --field: light-dark(#ededec, #26282a);
+  --back: light-dark(#f5f5f5, #111111);
+  --panel: light-dark(#ffffff, #1c1c1c);
+  --hover: light-dark(#f0f0f0, #262626);
+  --field: light-dark(#ebebeb, #262626);
   --focus: var(--dim);
-  --line: light-dark(#dfdfdd, #313234);
-  --ink: light-dark(#1b1c1d, #eceded);
-  --dim: light-dark(#6b6e71, #9c9ea0);
-  --accent: light-dark(#b9532f, #d97757);
-  --accent-hover: light-dark(#a54827, #e28a6d);
-  --on-accent: light-dark(#ffffff, #1f1310);
-  --bad: light-dark(#b3261e, #f2938c);
-  font: 15px/1.5 "Inter", system-ui, sans-serif;
+  --line: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.1));
+  --ink: light-dark(#161616, #f2f2f2);
+  --dim: light-dark(#666666, #929292);
+  --accent: light-dark(#161616, #f2f2f2);
+  --accent-hover: light-dark(#373737, #d9d9d9);
+  --on-accent: light-dark(#ffffff, #111111);
+  --bad: light-dark(#c33a33, #f47b74);
+  font: 15px/1.5 "Figtree", system-ui, sans-serif;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -49,6 +51,7 @@ button.main:disabled { cursor: default; opacity: 0.6; }
 .or { display: flex; align-items: center; gap: 12px; margin: 28px 0; color: var(--dim); font-size: 0.93rem; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tiles.one { grid-template-columns: 1fr; }
 .tile { display: grid; justify-items: center; align-content: center; gap: 4px; height: 74px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-weight: 500; font-size: 0.93rem; text-decoration: none; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
 .tile:hover { background: var(--hover); }
 .said { margin-top: 14px; color: var(--dim); font-size: 0.87rem; text-align: center; }

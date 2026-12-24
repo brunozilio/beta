@@ -1,6 +1,7 @@
 use json::Value;
 use local::sandbox::network::Network;
-use local::sandbox::{Sandbox, Settings};
+use local::sandbox::{Away, Sandbox, Settings};
+use std::path::Path;
 
 const KEY: &str = "sandbox";
 const COMMANDS: &str = "sandbox_commands";
@@ -98,6 +99,20 @@ pub fn of(
         }
         None => Ok(None),
     }
+}
+
+pub fn away(sandbox: Option<Sandbox>, home: &str) -> Option<Sandbox> {
+    let sandbox = sandbox?;
+    let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();
+    let program = std::env::current_exe().ok();
+    let Some(program) = program.filter(|_| !task.is_empty() && sandbox.holds_task()) else {
+        return Some(sandbox);
+    };
+    let placed = Path::new(home).join(toolbox::tasks::BOARD);
+    Some(sandbox.placed(Away {
+        program,
+        placed: placed.join("placed").join(task),
+    }))
 }
 
 pub fn contains(user: Option<&Value>, sandbox: Option<&Sandbox>) -> bool {

@@ -1,12 +1,15 @@
 mod board;
 mod browsers;
+mod crew;
 mod directory;
 mod door;
 mod entering;
 mod entries;
+mod keys;
 mod links;
 mod mcp;
 mod oauth;
+mod own;
 mod pages;
 mod passkeys;
 mod ranged;
@@ -17,6 +20,7 @@ mod wording;
 
 pub use board::{Allowance, Answer, Asked, Board, Boarded, Events, Heard};
 pub use browsers::{Browsers, Reaching};
+pub use crew::Crew;
 pub use directory::Provisioned;
 pub use door::{Door, Standing};
 pub use mcp::Calls;

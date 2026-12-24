@@ -14,6 +14,7 @@ use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
 use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
+use crate::reviving::{merged, pull, renewing};
 use crate::rework;
 use crate::settings::{Settings, load};
 use crate::signing::Known;
@@ -35,12 +36,8 @@ pub struct Delivery {
     pub server: Known,
 }
 
-fn pull(tree: &Value) -> Option<&Value> {
-    tree.get("pull").filter(|pull| **pull != Value::Null)
-}
-
 fn pushes(tree: &Value) -> bool {
-    pull(tree).is_some() && path_of(tree).exists()
+    pull(tree).is_some() && !merged(tree) && path_of(tree).exists()
 }
 
 pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
@@ -52,7 +49,8 @@ pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
 fn seen_in(card: &mut Card, looked: &[Value]) {
     let mut trees = trees_of(card);
     for tree in &mut trees {
-        let same = |each: &&Value| text(each, "path") == text(tree, "path");
+        let alike = |each: &Value, name: &str| text(each, name) == text(tree, name);
+        let same = |each: &&Value| alike(each, "path") && alike(each, "branch");
         if let Some(seen) = looked.iter().find(same).and_then(pull).cloned() {
             set(tree, "pull", seen);
         }
@@ -265,7 +263,7 @@ impl Delivery {
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
         let merged = !pulls.is_empty() && pulls.iter().all(merged);
         let rests = |card: &Card| {
-            let stays = rework::left_done(card);
+            let stays = rework::left_done(card) || renewing(card);
             merged && !stays && busy(card).is_none() && told(card, FAILED).is_empty()
         };
         let over = flow.card(id).is_ok_and(|card| rests(&card));

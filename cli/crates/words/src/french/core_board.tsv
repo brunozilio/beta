@@ -276,6 +276,7 @@ the changes moved since; reload the review	les changements ont bougé depuis ; r
 No commits on the branch, so there is nothing to review	Aucun commit sur la branche, donc rien à relire
 there is nothing on the branch to open a pull request with	rien sur la branche pour ouvrir une pull request
 another repository of this task has no pull request yet; open it too	un autre dépôt de cette tâche n'a pas encore de pull request ; ouvrez-la aussi
+a merge is still under way in {}; finish it there before going on	une fusion est encore en cours dans {} ; terminez-la là-bas avant de continuer
 The server restarted	Le serveur a redémarré
 The result was not kept: {}	Le résultat n'a pas été conservé : {}
 it named more than {} files	il a indiqué plus de {} fichiers
@@ -298,3 +299,16 @@ the audit filter `by` is people or agents	le filtre `by` de l'audit est people o
 search for {} to {} characters	cherchez entre {} et {} caractères
 write the month's limit in whole dollars, up to 1,000,000	indiquez la limite du mois en dollars entiers, jusqu'à 1 000 000
 that squad no longer exists; reload the page	cette squad n'existe plus ; rechargez la page
+say whether the queue is paused: true or false	indiquez si la file est en pause : true ou false
+this task is not in the queue	cette tâche n'est pas dans la file
+Running on the central server	S'exécute sur le serveur central
+Running on {}	S'exécute sur {}
+{} did not come back; running on the central server	{} n'est pas revenu ; s'exécute sur le serveur central
+{} did not come back; running on {}	{} n'est pas revenu ; s'exécute sur {}
+Lost the connection to {}; waiting for it	Connexion perdue avec {} ; en attente de son retour
+{} is back	{} est de retour
+cannot move the task: {}	impossible de déplacer la tâche : {}
+choose a limit from 1 to {}	choisissez une limite de 1 à {}
+that worker is no longer connected	ce worker n'est plus connecté
+that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
+choose which queue to pause: planning or working	choisissez la file à mettre en pause : planning ou working

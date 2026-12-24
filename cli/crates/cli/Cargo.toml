@@ -45,6 +45,7 @@ web = { path = "../web" }
 httpd = { path = "../httpd" }
 wire = { workspace = true }
 words = { path = "../words" }
+worker = { path = "../worker" }
 
 [dev-dependencies]
 commands = { path = "../commands", features = ["testing"] }

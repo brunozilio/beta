@@ -3,7 +3,7 @@ use crate::due::turning;
 use crate::leading::built;
 use crate::starting;
 use crate::store::write_whole;
-use crate::value::{figure, object, whole};
+use crate::value::{figure, object, string, whole};
 use json::Value;
 use std::fs;
 use std::path::Path;
@@ -14,6 +14,7 @@ pub const LANES: [&str; 2] = [PLAN, BUILD];
 pub const MOST: usize = 8;
 const KEPT: &str = "lanes.json";
 const USUAL: usize = 4;
+const PAUSED: &str = "paused";
 
 pub fn lane_of(card: &Card) -> &'static str {
     if built(card) { BUILD } else { PLAN }
@@ -30,6 +31,7 @@ pub fn placed(card: &Card) -> Option<&'static str> {
 pub struct Limits {
     plan: Option<usize>,
     build: Option<usize>,
+    paused: [bool; 2],
 }
 
 fn read(kept: &Value, lane: &str, usual: Option<usize>) -> Option<usize> {
@@ -40,6 +42,14 @@ fn read(kept: &Value, lane: &str, usual: Option<usize>) -> Option<usize> {
     found.filter(|limit| (1..=MOST).contains(limit)).or(usual)
 }
 
+fn stopped(kept: &Value, lane: &str) -> bool {
+    match kept.get(PAUSED) {
+        Some(Value::Bool(all)) => *all,
+        Some(Value::Array(some)) => some.iter().any(|each| each.as_str() == Some(lane)),
+        _ => false,
+    }
+}
+
 impl Limits {
     pub fn load(data: &Path) -> Limits {
         let text = fs::read_to_string(data.join(KEPT)).unwrap_or_default();
@@ -47,6 +57,7 @@ impl Limits {
         Limits {
             plan: read(&kept, PLAN, None),
             build: read(&kept, BUILD, Some(USUAL)),
+            paused: LANES.map(|lane| stopped(&kept, lane)),
         }
     }
 
@@ -62,6 +73,14 @@ impl Limits {
         }
     }
 
+    pub fn paused(&self, lane: &str) -> bool {
+        self.paused[usize::from(lane == BUILD)]
+    }
+
+    pub fn pause(&mut self, lane: &str, on: bool) {
+        self.paused[usize::from(lane == BUILD)] = on;
+    }
+
     pub fn value(&self, lane: &str) -> Value {
         self.of(lane)
             .map_or(Value::Null, |limit| figure(limit as u64))
@@ -69,7 +88,9 @@ impl Limits {
 
     pub fn save(&self, data: &Path) -> Result<(), String> {
         let each = |lane| (lane, self.value(lane));
-        let kept = object(LANES.into_iter().map(each).collect());
-        write_whole(&data.join(KEPT), &kept.to_json())
+        let mut kept: Vec<_> = LANES.into_iter().map(each).collect();
+        let paused = LANES.into_iter().filter(|lane| self.paused(lane));
+        kept.push((PAUSED, Value::Array(paused.map(string).collect())));
+        write_whole(&data.join(KEPT), &object(kept).to_json())
     }
 }

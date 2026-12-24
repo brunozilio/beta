@@ -9,6 +9,12 @@ export function pullsOf(card) {
   return card?.pull ? [{ ...card.pull, repo: "", base: shorter(card.base) }] : [];
 }
 
+export function lapOf(card) {
+  const items = card.items || [];
+  const at = card.lap ? items.findIndex((item) => item.id === card.lap) : -1;
+  return items.slice(at + 1);
+}
+
 export const isOpen = (pull) => pull?.state === "OPEN";
 export const conflicted = (pull) => isOpen(pull) && pull.mergeable === "CONFLICTING";
 export const failing = (pull) => isOpen(pull) && pull.checks === "failing";

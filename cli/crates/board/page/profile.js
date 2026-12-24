@@ -1,6 +1,7 @@
 import { keep, LANGUAGES, translated } from "/own/language.js";
 import { learnMe, respoken, setTheme, state, THEMES } from "./app.js";
 import { avatar, keepPicture, pictureOf, squarePhoto } from "./avatar.js";
+import { devicesField, passwordField } from "./devices.js";
 import { h, replace } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
@@ -108,6 +109,7 @@ export function mountProfile(box, ctx) {
 
   function paintKeys() {
     const { value, problem } = ctx.pulse.of("keys");
+    secret.hidden = !value || Boolean(value.owner) || value.passkeys === null;
     if (problem) return keys.note(broken(problem, () => ctx.pulse.load("keys")));
     if (!value) return;
     if (value.owner) return keys.note(t("The owner keeps no passkeys"));
@@ -128,14 +130,18 @@ export function mountProfile(box, ctx) {
     button.disabled = true;
     const told = await ctx.ask("POST", "/api/leave/others");
     button.disabled = false;
+    if (told) signed.load();
     if (told) ctx.toast(told.ended ? many("Signed out of {} other device", "Signed out of {} other devices", told.ended) : t("No other device was signed in"));
   }
 
-  const devices = h("button.btn", { type: "button", onclick: others }, t("Sign out of other devices"));
+  const signed = devicesField();
+  const secret = line(t("Password"), passwordField(signed.load));
+  secret.hidden = true;
+  const devices = [signed.element, h("button.btn", { type: "button", onclick: others }, t("Sign out of other devices"))];
   spoken.textContent = LANGUAGES[language()] || language();
   spoken.setAttribute("aria-label", `${t("Language")}: ${spoken.textContent}`);
   const rules = state.may.drive && !state.may.manage ? rulesField() : null;
-  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), line(t("Passkeys"), keys.element), line(t("Devices"), devices), rules));
+  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), secret, line(t("Passkeys"), keys.element), line(t("Devices"), devices), rules));
   load();
   paintKeys();
   if (ctx.act === "passkey") keys.add();

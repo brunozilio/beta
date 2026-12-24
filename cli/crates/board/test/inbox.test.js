@@ -4,7 +4,7 @@ import { untilOf } from "../page/figures.js";
 import { progressOf, viewedOf } from "../page/inboxreview.js";
 import { parse } from "../page/patch.js";
 import { fingerprint } from "../page/reviewfiles.js";
-import { inboxOf, moved, nextOf, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
+import { inboxOf, moved, nextOf, snoozeTimes, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
 
 const NOW = 1_800_000_000_000;
 const OPERATOR = { approve: true, drive: true, manage: false };
@@ -38,7 +38,8 @@ test("a task waits on who created it alone, or on anyone who may when it is nobo
   assert.equal(waitsOn({ ...question, assignee: { id: "bia", name: "Bia" } }, wait, { me: "bia", may: OPERATOR }), false);
   assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: APPROVER }), true);
   assert.equal(waitsOn(question, wait, { me: "ana", may: VIEWER }), false);
-  const failed = card({ state: "failed" });
+  assert.deepEqual(waitsOf(card({ state: "failed" })), []);
+  const failed = card({ state: "failed", items: [{ id: "e", kind: "error", text: "no" }] });
   const [broke] = waitsOf(failed);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: APPROVER }), false);
@@ -99,6 +100,13 @@ test("snoozing lasts until the next morning at nine, today's when it is still ni
   assert.equal(snoozeUntil(new Date(2026, 11, 18, 15, 30).getTime()), new Date(2026, 11, 19, 9).getTime());
   assert.equal(snoozeUntil(new Date(2026, 11, 31, 22).getTime()), new Date(2027, 0, 1, 9).getTime());
   assert.equal(snoozeUntil(new Date(2026, 11, 18, 2).getTime()), new Date(2026, 11, 18, 9).getTime());
+});
+
+test("an item is snoozed for an hour, until the afternoon only in the morning, or until tomorrow", () => {
+  const at = (hour) => snoozeTimes(new Date(2026, 11, 18, hour).getTime()).map((each) => each.id);
+  assert.deepEqual([at(9), at(12), at(20), at(3)], [["hour", "afternoon", "tomorrow"], ["hour", "tomorrow"], ["hour", "tomorrow"], ["hour", "tomorrow"]]);
+  const morning = snoozeTimes(new Date(2026, 11, 18, 9).getTime());
+  assert.deepEqual(morning.map((each) => each.until), [new Date(2026, 11, 18, 10).getTime(), new Date(2026, 11, 18, 14).getTime(), new Date(2026, 11, 19, 9).getTime()]);
 });
 
 test("j and k move through the list and stop at its ends", () => {

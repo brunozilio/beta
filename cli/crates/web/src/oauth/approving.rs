@@ -1,7 +1,7 @@
 use super::clients::{Client, found, place};
 use super::form::field;
 use crate::door::token;
-use crate::links::{Link, SCOPES, scoped};
+use crate::links::{Link, SCOPES, WORKER, scoped};
 use crate::site::{Site, entry, object, refuse, reply};
 use access::{Permission, Principal};
 use httpd::{Request, Responder};
@@ -31,11 +31,11 @@ fn encoded(text: &str) -> String {
     text.bytes().map(each).collect()
 }
 
-fn allowed(person: &Principal, scope: &str) -> bool {
+pub(crate) fn allowed(person: &Principal, scope: &str) -> bool {
     person.may(match scope {
         "approve" => Permission::Approve,
         "work" | "accounts" | "browser" => Permission::Drive,
-        "manage" => Permission::Manage,
+        "manage" | WORKER => Permission::Manage,
         _ => Permission::See,
     })
 }
@@ -96,10 +96,9 @@ impl Site {
             Err(why) => return refuse(responder, 400, &why),
         };
         let alone = self.private && !person.may(Permission::Manage);
-        let squads = self
-            .board
-            .as_ref()
-            .map(|board| board.squads(&person, alone));
+        let alone_works = asking.scopes.iter().all(|scope| scope == WORKER);
+        let board = self.board.as_ref().filter(|_| !alone_works);
+        let squads = board.map(|board| board.squads(&person, alone));
         let scopes = asking.scopes.iter().filter(|scope| allowed(&person, scope));
         let cancelled = going(&asking, &self.origin(request), ("error", "access_denied"));
         let told = object(vec![
@@ -159,7 +158,7 @@ impl Site {
         let Some(person) = self.inside(request) else {
             return refuse(responder, 401, "enter first");
         };
-        let found = self.door.held().entries.links(&person.id);
+        let found = self.door.held().entries.links(&person.id, false);
         let each = found.into_iter().map(|(link, at)| {
             object(vec![
                 ("id", text(&link.id)),

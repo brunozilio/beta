@@ -1,7 +1,6 @@
 use crate::asks::pending;
 use crate::assigning::PRIORITIES;
 use crate::card::{COLUMNS, Card};
-use crate::lanes::LANES;
 use crate::moding::{FIELD, named};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
@@ -13,8 +12,8 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const CHANGED: [&str; 5] = ["title", "model", "effort", "tiers", "priority"];
-const PLAIN: [(&str, &str); 31] = [
+const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "priority", "worker"];
+const PLAIN: [(&str, &str); 32] = [
     ("POST /api/server/update", "update start"),
     ("POST /api/server/update/now", "update hurry"),
     ("DELETE /api/server/update", "update cancel"),
@@ -37,6 +36,7 @@ const PLAIN: [(&str, &str); 31] = [
     ("DELETE /api/projects/:id", "project remove"),
     ("DELETE /api/cards/:id", "task remove"),
     ("POST /api/cards/:id/start", "task start"),
+    ("POST /api/cards/:id/front", "task front"),
     ("POST /api/cards/:id/deliver", "task deliver"),
     ("POST /api/cards/:id/fix", "task fix"),
     ("DELETE /api/cards/:id/job", "job stop"),
@@ -53,6 +53,8 @@ pub struct Act {
     pub did: &'static str,
     pub fields: Vec<(&'static str, String)>,
 }
+
+mod server;
 
 fn act(did: &'static str, fields: Vec<(&'static str, String)>) -> Act {
     Act { did, fields }
@@ -120,31 +122,6 @@ fn moded(body: &Value) -> Vec<(&'static str, String)> {
     mode.into_iter().collect()
 }
 
-fn limited(body: &Value) -> Vec<(&'static str, String)> {
-    let lane = LANES.into_iter().find(|lane| *lane == text(body, "lane"));
-    let limit = whole(body, "limit").unwrap_or(0).to_string();
-    vec![("lane", lane.unwrap_or("").to_string()), ("limit", limit)]
-}
-
-fn server(call: &Call) -> Act {
-    let on = holds(call.body.get("resume"));
-    match call.route {
-        "PUT /api/server/restart" => {
-            let on = if on { "on" } else { "off" };
-            act("resume change", vec![("resume", on.to_string())])
-        }
-        "PUT /api/server/version" => {
-            let on = if holds(call.body.get("on")) {
-                "on"
-            } else {
-                "off"
-            };
-            act("update change", vec![("update", on.to_string())])
-        }
-        _ => act("limit change", limited(&call.body)),
-    }
-}
-
 fn access(call: &Call) -> Act {
     let body = &call.body;
     let person = ("person", cut(text(body, "name"), LONGEST));
@@ -181,6 +158,16 @@ fn reviewed(call: &Call) -> Act {
     }
 }
 
+fn patched(body: &Value) -> Act {
+    let mut change = act("task change", changed(body));
+    let mode = moded(body);
+    if !mode.is_empty() && change.fields == [("changed", String::new())] {
+        change = act("mode", Vec::new());
+    }
+    change.fields.extend(mode);
+    change
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -205,17 +192,9 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             )
         }
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
-        "PATCH /api/cards/:id" => {
-            let mut change = act("task change", changed(&call.body));
-            let mode = moded(&call.body);
-            if !mode.is_empty() && change.fields == [("changed", String::new())] {
-                change = act("mode", Vec::new());
-            }
-            change.fields.extend(mode);
-            change
-        }
+        "PATCH /api/cards/:id" => patched(&call.body),
         "POST /api/cards" => act("task create", moded(&call.body)),
-        route if route.starts_with("PUT /api/server") => server(call),
+        route if server::TAKES.contains(&route) => server::done(call),
         "PUT /api/people" | "POST /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),
@@ -234,6 +213,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             vec![("squad", text(&call.body, "id").to_string())],
         ),
         "PUT /api/profile/email" => act("profile email", Vec::new()),
+        "PUT /api/company" if call.body.get("url").is_some() => act("server url", Vec::new()),
         "PUT /api/company" => act("sign-in change", signing(&call.body)),
         "POST /api/company/token" => act("directory token", Vec::new()),
         "POST /api/company/test" => act("sign-in test", signing(&call.body)),

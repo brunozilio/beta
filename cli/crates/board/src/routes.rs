@@ -169,6 +169,7 @@ impl Board {
         let tiers = call.body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(given));
         let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
+        self.crew_chosen(call)?;
         self.flow.store.change(call.id, |card| {
             if let Some(priority) = priority {
                 card.prioritize(priority, HAND);

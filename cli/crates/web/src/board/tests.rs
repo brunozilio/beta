@@ -46,6 +46,14 @@ fn site(board: Option<Boarded>) -> Server {
 }
 
 pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
+    crewed(board, browsers, None)
+}
+
+pub(crate) fn crewed(
+    board: Option<Boarded>,
+    browsers: Option<Reaching>,
+    crew: Option<Arc<dyn crate::Crew>>,
+) -> Server {
     serve(Site {
         people: None,
         browsers,
@@ -59,6 +67,7 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
         board,
         documents: None,
         calls: crate::Calls::default(),
+        crew,
     })
     .unwrap()
 }

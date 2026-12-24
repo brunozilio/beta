@@ -12,7 +12,12 @@ pub mod reminders;
 pub mod shelled;
 pub mod stopped;
 pub mod system;
+pub mod timely;
 pub mod widened;
 
 pub use compaction::hooks as compaction;
 pub use prompted::prompted;
+
+pub fn limits(config: &json::Value) -> impl Iterator<Item = Box<dyn sdk::hook::Hook>> {
+    std::iter::once(limit::hook()).chain(timely::hook(config))
+}

@@ -113,7 +113,6 @@ Log in to your {} account	Entre na sua conta do {}
 Enter your username…	Digite seu usuário…
 Enter your password…	Digite sua senha…
 or continue with	ou continue com
-SSO is not set up on this server yet.	O SSO ainda não está configurado neste servidor.
 Could not open a browser here. Open this link on any device:	Não foi possível abrir um navegador aqui. Abra este link em qualquer aparelho:
 Paste the address	Colar o endereço
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update traz este programa para a versão mais nova; para o servidor, use {0} cloud update.
@@ -162,7 +161,7 @@ Manage the server	Administrar o servidor
 Change squads, people, permissions and the console	Mudar squads, pessoas, permissões e o console
 {0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list mostra quem pode entrar neste servidor; {0} access add <name> viewer|approver|operator|admin dá a alguém uma senha própria, para assistir, também aprovar ou fazer tudo; {0} access remove <name> a retira e encerra o acesso da pessoa; {0} access password <name> [role] lê da entrada padrão uma senha para ela; {0} access passkeys <name> lista as passkeys dela, e remove <passkey> ou remove all depois disso as tira.
 {0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.	{0} daemon status mostra o programa que roda a página web e os watches em segundo plano; {0} daemon stop o encerra; {0} daemon restart o inicia de novo; {0} daemon logs mostra as últimas linhas dele.
-{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	O {0} roda em um servidor e é usado no navegador.\n\n{0} server o roda aqui, e {0} web abre a página dele.\n{0} cloud install monta um servidor passo a passo; {0} cloud --help diz o que cuida dele.\n{0} access list mostra quem pode entrar; {0} access password <name> troca uma senha.\n{0} daemon status mostra o que roda em segundo plano.\n{0} plugins, {0} workflow, {0} mail e {0} sign-in são para scripts.\n{0} -p <prompt> responde uma vez e sai.\n{0} update traz este programa para a versão mais nova, e {0} --version diz qual é.
+{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	O {0} roda em um servidor e é usado no navegador.\n\n{0} server o roda aqui, e {0} web abre a página dele.\n{0} cloud install monta um servidor passo a passo; {0} cloud --help diz o que cuida dele.\n{0} worker connect <endereço> torna esta máquina um trabalhador de um servidor.\n{0} access list mostra quem pode entrar; {0} access password <name> troca uma senha.\n{0} daemon status mostra o que roda em segundo plano.\n{0} plugins, {0} workflow, {0} mail e {0} sign-in são para scripts.\n{0} -p <prompt> responde uma vez e sai.\n{0} update traz este programa para a versão mais nova, e {0} --version diz qual é.
 Pages of plugins: {}	Páginas de plugins: {}
 Work under way: {}	Trabalho em andamento: {}
 {} is not a command.\n\n{}	{} não é um comando.\n\n{}
@@ -176,3 +175,16 @@ Failed	Falhou
 Free space	Espaço livre
 No matches	Nada encontrado
 {}/{} tokens ({})	{}/{} tokens ({})
+Run the tasks' commands	Rodar os comandos das tarefas
+Receive the code of the tasks and run their commands in containers	Receber o código das tarefas e rodar os comandos delas em contêineres
+{} is not the address of a server; give it as https://beta.example.com	{} não é o endereço de um servidor; informe como https://beta.example.com
+Working for {}. Press ctrl+c to stop.	Trabalhando para {}. Aperte ctrl+c para parar.
+This machine is no longer a worker.	Esta máquina não é mais um trabalhador.
+Worker {}	Trabalhador {}
+Sign in on the page that opened in your browser, or open this address:\n{}	Entre na página que abriu no seu navegador ou abra este endereço:\n{}
+the answer came from another server; try again	a resposta veio de outro servidor; tente de novo
+{} did not answer as a server of {} ({})	{} não respondeu como um servidor do {} ({})
+{} no longer takes this worker's sign-in; run `{} worker connect {}` again	{} não aceita mais o acesso deste trabalhador; rode `{} worker connect {}` de novo
+Connected to {}	Conectado a {}
+Cannot reach {}, trying again: {}	Não deu para alcançar {}, tentando de novo: {}
+{0} worker connect <address> makes this machine a worker of that server: it signs in through the browser and runs the commands of its tasks in containers until you stop it; with --key <API key>, or the key in {1}, it opens no browser, as on a server; {0} worker goes on with the server it already knows; {0} worker disconnect forgets it.	{0} worker connect <endereço> torna esta máquina um trabalhador daquele servidor: entra pelo navegador e roda os comandos das tarefas dele em contêineres até você parar; com --key <chave de API>, ou a chave em {1}, não abre navegador, como em um servidor; {0} worker continua com o servidor que já conhece; {0} worker disconnect o esquece.

@@ -2,6 +2,7 @@ pub mod access;
 pub mod app;
 pub mod assembled;
 pub mod cloud;
+pub mod crew;
 pub mod flows;
 mod installer;
 pub mod installing;

@@ -55,7 +55,7 @@ test("the review needs the person everywhere before there is a pull request", ()
   const card = built();
   assert.equal(taskStep(card, { may }), "review");
   const view = viewOf(card, who);
-  assert.deepEqual([view.needs, view.lead, view.why], [true, "Review +3 −1", "Review +3 −1"]);
+  assert.deepEqual([view.needs, view.lead, view.why], [true, "Review the changes", "Review +3 −1"]);
   assert.deepEqual(groupsOf([card], who).map((group) => group.id), ["need"]);
   assert.equal(viewOf(card, { ...who, me: "bia" }).needs, false);
   assert.deepEqual(inboxOf([card], { ...who, marks: null, now: 9 }).open.map((item) => item.key), ["c:review:p"]);

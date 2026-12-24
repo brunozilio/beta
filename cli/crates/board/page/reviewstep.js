@@ -34,7 +34,6 @@ export function createStep({ onMark, onNext, onView, onFinish, onFix, clock = Da
     if (kind === "fix") return button(settled(onFix), busy === "opinion:fixall" ? t("Sending…") : t("Fix all"));
     if (kind === "mark") return button(onMark, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"));
     if (kind === "next") return button(onNext, t("Next cluster"));
-    if (kind === "view") return button(onView, t("Mark as viewed"));
     return kind === "finish" ? button(settled(onFinish), t("Approve and open PR")) : null;
   }
 
