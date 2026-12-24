@@ -49,7 +49,7 @@ struct Load {
     queued: usize,
 }
 
-fn waits(card: &Card) -> Option<&Value> {
+pub(crate) fn waits(card: &Card) -> Option<&Value> {
     card.0.get(FIELD).filter(|held| **held != Value::Null)
 }
 
