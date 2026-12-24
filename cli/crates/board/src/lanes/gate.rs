@@ -20,14 +20,13 @@ impl Flow {
     }
 
     fn sent_to_build(&self) {
-        let leaves = |card: &Card| told_to_build(card) && rework::behind(card);
         let all: Vec<String> = self.store.look(|cards| {
-            let found = cards.iter().filter(|card| leaves(card));
+            let found = cards.iter().filter(|card| told_to_build(card));
             found.map(|card| card.id().to_string()).collect()
         });
         for id in all {
             self.store.change(&id, |card| {
-                if leaves(card) {
+                if told_to_build(card) {
                     rework::queues(card);
                 }
             });

@@ -6,6 +6,7 @@ use crate::events::pending_dialog;
 use crate::machine::now;
 use crate::people::Person;
 use crate::queue::author;
+use crate::rework::behind;
 use crate::runner::commanded;
 use crate::starting;
 use crate::value::{set, string, text, whole, within};
@@ -63,11 +64,8 @@ fn waiting_in(card: &Card, lane: &str) -> bool {
 }
 
 fn told_to_build(card: &Card) -> bool {
-    let message = |held: &Value| {
-        let work = Work::read(held);
-        work.kind == Kind::Say && !commanded(&work.text)
-    };
-    waiting_in(card, BUILD) && waits(card).is_some_and(message)
+    let message = |held: &Value| Kind::read(held) == Kind::Say && !commanded(text(held, "text"));
+    waiting_in(card, BUILD) && behind(card) && waits(card).is_some_and(message)
 }
 
 pub fn left(card: &mut Card) -> bool {
