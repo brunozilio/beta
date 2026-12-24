@@ -298,3 +298,13 @@ the audit filter `by` is people or agents	el filtro `by` de la auditoría es peo
 search for {} to {} characters	busca de {} a {} caracteres
 write the month's limit in whole dollars, up to 1,000,000	escribe el límite del mes en dólares enteros, hasta 1.000.000
 that squad no longer exists; reload the page	ese squad ya no existe; recarga la página
+Running on the central server	Ejecutándose en el servidor central
+Running on {}	Ejecutándose en {}
+{} did not come back; running on the central server	{} no volvió; ejecutándose en el servidor central
+{} did not come back; running on {}	{} no volvió; ejecutándose en {}
+Lost the connection to {}; waiting for it	Se perdió la conexión con {}; esperando a que vuelva
+{} is back	{} ha vuelto
+cannot move the task: {}	no se puede mover la tarea: {}
+choose a limit from 1 to {}	elige un límite de 1 a {}
+that worker is no longer connected	ese trabajador ya no está conectado
+that worker is no longer connected; choose another	ese trabajador ya no está conectado; elige otro

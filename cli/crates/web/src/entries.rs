@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub(crate) const KEY: &str = "key";
 const MOST: usize = 1_000;
 const EACH: usize = 10;
 const LINKED: usize = 40;
@@ -81,6 +82,21 @@ pub(crate) struct Entries {
 pub(crate) fn now() -> u64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |since| since.as_secs())
+}
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+enum Kind {
+    Person,
+    App,
+    Key,
+}
+
+fn kind(entry: &Entry) -> Kind {
+    match &entry.link {
+        None => Kind::Person,
+        Some(link) if link.client == KEY => Kind::Key,
+        Some(_) => Kind::App,
+    }
 }
 
 fn text(value: &Value, name: &str) -> Option<String> {
@@ -160,10 +176,10 @@ impl Entries {
     }
 
     fn make_room_for(&mut self, entry: &Entry) {
-        let linked = entry.link.is_some();
-        let most = if linked { LINKED } else { EACH };
+        let kind = kind(entry);
+        let most = if kind == Kind::Person { EACH } else { LINKED };
         let theirs = self.held.iter().filter(|(_, each)| {
-            each.principal.id == entry.principal.id && each.link.is_some() == linked
+            each.principal.id == entry.principal.id && kind == self::kind(each)
         });
         let made = |key: &String| self.made.get(key).copied().unwrap_or(0);
         let mut theirs: Vec<(u64, u64, String)> = theirs
@@ -230,17 +246,19 @@ impl Entries {
         ended
     }
 
-    pub fn links(&self, person: &str) -> Vec<(Link, u64)> {
+    pub fn links(&self, person: &str, keys: bool) -> Vec<(Link, u64)> {
         let now = now();
         let theirs = self
             .held
             .values()
             .filter(|each| each.principal.id == person && each.until > now);
-        let renewing = theirs.filter_map(|each| {
-            let link = each.link.as_ref().filter(|link| link.renews)?;
+        let keys = |each: &&Entry| (kind(each) == Kind::Key) == keys;
+        let kept = theirs.filter(keys).filter_map(|each| {
+            let link = each.link.as_ref();
+            let link = link.filter(|link| link.renews || link.client == KEY)?;
             Some((link.clone(), each.made))
         });
-        let mut found: Vec<(Link, u64)> = renewing.collect();
+        let mut found: Vec<(Link, u64)> = kept.collect();
         found.sort_by(|a, b| (b.1, &a.0.id).cmp(&(a.1, &b.0.id)));
         found
     }
@@ -256,6 +274,17 @@ impl Entries {
             self.keep();
         }
         ended
+    }
+
+    pub fn disconnect(&mut self, link: &str) {
+        let before = self.held.len();
+        self.held.retain(|_, each| {
+            let same = each.link.as_ref().is_some_and(|each| each.id == link);
+            !(same && kind(each) == Kind::App)
+        });
+        if self.held.len() < before {
+            self.keep();
+        }
     }
 
     pub fn remove(&mut self, token: &str) -> bool {

@@ -2,6 +2,7 @@ use crate::acts::Noted;
 use crate::agents::CARRIED;
 use crate::card::{Card, mode_for, spoken};
 use crate::concluding::reviews;
+use crate::crew::Crew;
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::issuing::{self, Stage};
@@ -40,6 +41,7 @@ pub struct Flow {
     pub readers: Arc<Readers>,
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
+    pub crew: Arc<Crew>,
     pub people: Arc<dyn People>,
     pub tidy: Arc<Tidy>,
 }

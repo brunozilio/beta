@@ -1,6 +1,7 @@
 use crate::asks::pending;
 use crate::begins::Work;
 use crate::card::Card;
+use crate::crew::{Place, busy, picked};
 use crate::due::delivering;
 use crate::events::pending_dialog;
 use crate::machine::now;
@@ -81,10 +82,22 @@ fn load(cards: &[Card], lane: &str, but: &str) -> Load {
     })
 }
 
-fn next(cards: &[Card], lane: &str) -> Option<String> {
+fn next(
+    held: &Held,
+    (cards, places): (&[Card], &[Place]),
+    lane: &str,
+    but: &str,
+) -> Option<(String, Place)> {
     let mut all: Vec<&Card> = cards.iter().filter(|card| waiting_in(card, lane)).collect();
+    all.retain(|card| card.id() != but);
     all.sort_by_key(|card| since(card));
-    all.first().map(|card| card.id().to_string())
+    let ready = |card: &Card| {
+        Some((
+            card.id().to_string(),
+            held.room(card, lane, (cards, places))?,
+        ))
+    };
+    all.into_iter().find_map(ready)
 }
 
 fn answering(card: &Card) -> bool {
@@ -133,6 +146,10 @@ impl Lanes {
         std::mem::replace(&mut self.held().paused, on)
     }
 
+    pub(crate) fn building(&self) -> Option<usize> {
+        self.held().limits.of(BUILD)
+    }
+
     pub fn full(&self) -> bool {
         self.held().full
     }
@@ -148,12 +165,18 @@ impl Lanes {
 }
 
 impl Held {
-    fn fits(&self, lane: &str, load: Load) -> bool {
-        let room = self
-            .limits
-            .of(lane)
-            .is_none_or(|limit| load.working < limit);
-        room && !self.closed && !self.paused && !self.full
+    fn opens(&self) -> bool {
+        !self.closed && !self.paused && !self.full
+    }
+
+    fn room(&self, card: &Card, lane: &str, (cards, places): (&[Card], &[Place])) -> Option<Place> {
+        let load = load(cards, lane, card.id());
+        let plans = lane == PLAN;
+        let limit = self.limits.of(lane).filter(|_| plans);
+        if !self.opens() || limit.is_some_and(|limit| load.working >= limit) {
+            return None;
+        }
+        picked(card, places, (&busy(cards, card.id()), !plans))
     }
 }
 

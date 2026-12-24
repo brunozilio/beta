@@ -106,6 +106,7 @@ dependencies = [
  "web",
  "wire",
  "words",
+ "worker",
 ]
 
 [[package]]
@@ -425,6 +426,18 @@ dependencies = [
 [[package]]
 name = "words"
 version = "0.282.0"
+
+[[package]]
+name = "worker"
+version = "0.282.0"
+dependencies = [
+ "encoding",
+ "json",
+ "local",
+ "sdk",
+ "sys",
+ "toolbox",
+]
 
 [[package]]
 name = "ws"

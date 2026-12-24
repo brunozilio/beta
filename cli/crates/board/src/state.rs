@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
+use crate::crew::CHOSEN;
 use crate::glimpse::glimpse;
 use crate::images;
 use crate::leading::{Led, built};
@@ -180,6 +181,10 @@ impl Board {
         fields.extend(tiers.map(|tiers| ("tiers", tiers)));
         fields.extend(speaking::of(call.query).map(|code| (speaking::FIELD, string(code))));
         fields.extend(moding::started(body, self.flow.sandboxed()));
+        let worker = text(body, CHOSEN);
+        if !worker.is_empty() {
+            fields.push((CHOSEN, string(worker)));
+        }
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
         let id = self.flow.random.uuid();
         let given = images::read(body).map_err(|why| refuse(400, &why))?;

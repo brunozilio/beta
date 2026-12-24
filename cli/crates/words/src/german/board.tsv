@@ -1144,3 +1144,40 @@ Who used it	Wer es verbraucht hat
 Usage limit	Nutzungslimit
 per month	pro Monat
 Nobody	Niemand
+Workers	Worker
+Central server	Zentraler Server
+No connection	Keine Verbindung
+{} of {} tasks	{} von {} Aufgaben
+Full, waits in the queue	Voll, wartet in der Warteschlange
+Free|worker	Frei
+Automatic	Automatisch
+Where it runs	Wo sie läuft
+Runs on: {}	Läuft auf: {}
+Processor – {} cores	Prozessor – {} Kerne
+Memory – {}	Arbeitsspeicher – {}
+Processor: {}	Prozessor: {}
+Connect worker	Worker verbinden
+Create an API key	Einen API-Schlüssel erstellen
+API keys	API-Schlüssel
+What it is for	Wofür er ist
+Name of the key	Name des Schlüssels
+Create key	Schlüssel erstellen
+Copy it now; it is not shown again	Jetzt kopieren; er wird nicht noch einmal gezeigt
+Copy the key	Den Schlüssel kopieren
+Created on {}	Erstellt am {}
+No API key yet	Noch kein API-Schlüssel
+Your API keys did not load	Deine API-Schlüssel wurden nicht geladen
+{} lost its connection	{} hat die Verbindung verloren
+Move to another worker now	Jetzt auf einen anderen Worker verschieben
+Waiting for {}	Wartet auf {}
+the worker	den Worker
+disconnected a worker	hat einen Worker getrennt
+created an API key	hat einen API-Schlüssel erstellt
+deleted an API key	hat einen API-Schlüssel gelöscht
+Delete	Löschen
+Delete {}	{} löschen
+Run it on the other computer	Auf dem anderen Computer ausführen
+With no browser	Ohne Browser
+Needs Docker or Podman	Benötigt Docker oder Podman
+Connects workers and apps with no browser	Verbindet Worker und Apps ohne Browser
+Moves by itself after 15 minutes	Wechselt nach 15 Minuten von selbst

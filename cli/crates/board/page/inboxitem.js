@@ -17,6 +17,7 @@ import { failActs, failedLead, repeats } from "./failacts.js";
 import { found, needed, troubles, unsettled } from "./reason.js";
 import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
+import { movesTo, placeOf } from "./workers.js";
 import { t } from "./words.js";
 
 export function clock() {
@@ -35,6 +36,7 @@ export const reviewOf = (item) => ({ name: "card", look: "review", id: item.card
 const firstLine = (text) => String(text || "").split("\n")[0];
 
 export function metaOf(item) {
+  if (item.kind === "worker") return t("{} lost its connection", placeOf(item.card, state.lanes));
   if (item.kind === "question") return questionOf(item.card, item.ask);
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
@@ -167,6 +169,7 @@ function actions(item, held, more) {
 }
 
 function body(item, held) {
+  if (item.kind === "worker") return [h("p.in-line", {}, t("Moves by itself after 15 minutes"))];
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review" || item.kind === "pull") return [factsOf(item.card), progressView(item.card)];
@@ -176,6 +179,7 @@ function body(item, held) {
 }
 
 function primary(item, held) {
+  if (item.kind === "worker") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => movesTo(item.card.id, "auto")) }, t("Move to another worker now"));
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
   if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Try again"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());

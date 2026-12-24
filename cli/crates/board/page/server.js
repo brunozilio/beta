@@ -1,5 +1,6 @@
 import { state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
+import { crewPart } from "./crew.js";
 import { stepped } from "./lanes.js";
 import { toggle } from "./permissions.js";
 import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
@@ -9,7 +10,6 @@ import { t } from "./words.js";
 
 const LANES = [
   { id: "planning", name: () => t("Plan|stage") },
-  { id: "working", name: () => t("Build") },
 ];
 
 export function limits({ ask, saved }) {
@@ -74,12 +74,16 @@ export function mountServer(box, ctx) {
   const saved = savedMark();
   const lanes = limits({ ask: ctx.ask, saved });
   const version = versionPart({ ...ctx, saved });
+  const crew = crewPart({ ...ctx, saved });
   const usage = usagePart({ api: ctx.api });
   const drawn = () => JSON.stringify(state.lanes);
   let shown = drawn();
-  replace(box, pageHead(t("Server"), ctx.back, saved.element), version.element, h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), recovery({ ...ctx, saved }), usage.element);
+  replace(box, pageHead(t("Server"), ctx.back, saved.element), version.element, crew.element, state.lanes?.planning?.limit ? h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element) : null, recovery({ ...ctx, saved }), usage.element);
   return {
-    destroy: usage.destroy,
+    destroy: () => {
+      crew.destroy();
+      usage.destroy();
+    },
     update: () => {
       version.update();
       if (shown === drawn()) return;

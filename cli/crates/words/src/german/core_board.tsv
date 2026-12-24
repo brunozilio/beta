@@ -298,3 +298,13 @@ the audit filter `by` is people or agents	der Filter `by` des Audits ist people 
 search for {} to {} characters	suche mit {} bis {} Zeichen
 write the month's limit in whole dollars, up to 1,000,000	geben Sie das Monatslimit in ganzen Dollar an, höchstens 1.000.000
 that squad no longer exists; reload the page	dieses Squad gibt es nicht mehr; laden Sie die Seite neu
+Running on the central server	Läuft auf dem zentralen Server
+Running on {}	Läuft auf {}
+{} did not come back; running on the central server	{} kam nicht zurück; läuft auf dem zentralen Server
+{} did not come back; running on {}	{} kam nicht zurück; läuft auf {}
+Lost the connection to {}; waiting for it	Verbindung zu {} verloren; warte auf Rückkehr
+{} is back	{} ist zurück
+cannot move the task: {}	die Aufgabe kann nicht verschoben werden: {}
+choose a limit from 1 to {}	wähle ein Limit von 1 bis {}
+that worker is no longer connected	dieser Worker ist nicht mehr verbunden
+that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
