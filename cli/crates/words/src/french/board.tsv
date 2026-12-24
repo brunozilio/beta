@@ -1090,6 +1090,9 @@ answered a finding	a répondu à un constat
 I found {} point in the changes	J’ai trouvé {} point dans les changements
 I found {} points in the changes	J’ai trouvé {} points dans les changements
 I found nothing to fix	Je n’ai rien trouvé à corriger
+Serious	Grave
+Minor	Mineur
+Stopped after {} rounds	Arrêté après {} tours
 I read only part of the changes	Je n’ai lu qu’une partie des changements
 Ask for another idea	Demander une autre idée
 Screen	Écran

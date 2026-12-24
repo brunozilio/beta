@@ -36,11 +36,12 @@ pub fn cleared(card: &Card) -> bool {
 }
 
 pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
-    if !ready(card) || mending::spent(card) {
+    if !ready(card) || mending::stops(card) {
         return Vec::new();
     }
+    let wanted = mending::wanted(card);
     let server = Person::server();
-    let raised = raise_open(card, &reading.diff, lines, &server).unwrap_or_default();
+    let raised = raise_open(card, &reading.diff, (lines, wanted), &server).unwrap_or_default();
     if !raised.is_empty() {
         mending::sent(card, &server);
     }
