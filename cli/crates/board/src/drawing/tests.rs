@@ -5,7 +5,7 @@ use crate::value::list;
 use json::Value;
 
 const INPUT: &str = r#"{"drawing":"a.json","decisions":[{"name":"List","options":["Table","By day"]},{"name":"Filter","options":["Tabs","Search"]},{"name":"Late","options":["Tag","Bar"]}],"asks":["List","Late"],"picks":[null,0,null]}"#;
-const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending","drawing":"d","questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Late","text":"Late","choices":[{"label":"Tag"},{"label":"Bar"}],"multi":false}]}"#;
+const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending","drawing":"d","questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false},{"header":"Late","text":"Late","choices":[{"label":"Tag","description":""},{"label":"Bar","description":""}],"multi":false}]}"#;
 
 fn tool() -> String {
     format!(r#"{{"id":"d","kind":"tool","name":"DrawScreen","status":"running","input":{INPUT}}}"#)
@@ -49,6 +49,10 @@ fn only_the_question_of_its_own_decisions_belongs_to_a_drawing_and_only_once() {
         (r#""header":"Late""#, r#""header":"Call""#),
         (r#""text":"Late""#, r#""text":"Which?""#),
         (r#""label":"Bar""#, r#""label":"Dot""#),
+        (
+            r#""label":"Bar","description":"""#,
+            r#""label":"Bar","description":"A thin line""#,
+        ),
         (r#""multi":false"#, r#""multi":true"#),
     ] {
         let other = parsed(&whole.replace(from, to));

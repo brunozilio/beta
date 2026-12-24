@@ -108,11 +108,14 @@ fn line(decision: &Value, pick: usize) -> String {
 fn decides(decision: &Value, question: &Value) -> bool {
     let name = text(decision, "name");
     let options = list(decision, "options").iter().filter_map(Value::as_str);
-    let choices = list(question, "choices").iter();
+    let choices = list(question, "choices");
     text(question, "header") == name
         && text(question, "text") == name
         && question.get("multi") == Some(&Value::Bool(false))
-        && options.eq(choices.map(|choice| text(choice, "label")))
+        && options.eq(choices.iter().map(|choice| text(choice, "label")))
+        && choices
+            .iter()
+            .all(|choice| text(choice, "description").is_empty())
 }
 
 fn covers(item: &Value, questions: &[Value]) -> bool {
