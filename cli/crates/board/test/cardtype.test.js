@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
 import { element, fakeDom } from "./fakedom.js";
@@ -75,6 +76,13 @@ test("the type stands just before the priority, and who may not drive gets it wi
   const [still] = cardProps(card({ taskType: "bug" }), () => {});
   assert.equal(still.tagName, "SPAN");
   assert.equal(still.getAttribute("aria-label"), "Type: Bug");
+});
+
+test("on a phone each control has a column as wide as itself, so no tap falls on its neighbour", () => {
+  const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
+  const [, type, priority] = phone.match(/^ {2}\.card \{ grid-template-columns: [^;]* (\d+)px (\d+)px;/m);
+  const [, width, height, aside] = phone.match(/^ {2}\.card-prop \{ width: (\d+)px; height: (\d+)px; margin: -?\d+px (-?\d+)(?:px)?; \}/m);
+  assert.deepEqual([type, priority, width, height, aside].map(Number), [44, 44, 44, 44, 0]);
 });
 
 test("a card whose agent works shows the time and the dots, and says the state only to a screen reader", () => {
