@@ -244,8 +244,6 @@ impl Board {
             return Err(refuse(409, BUSY));
         }
         let _asking = self.flow.readers.asks(call.id);
-        let postpones = |card: &mut Card| again::postponed(card, now());
-        self.flow.store.changed((call.id, false), postpones);
         let diff = match card.text("worktree") {
             "" => String::new(),
             _ => tasks::changes(&self.flow.programs, card),

@@ -980,6 +980,29 @@ impl Bench {
         code
     }
 
+    fn gives_way(&self, tries: usize) -> super::readers::Asking<'_> {
+        self.holds_back();
+        self.reviewer("b:one");
+        if tries == 0 {
+            self.delivered();
+        } else {
+            self.refuses();
+            self.turned();
+            answer(&self.folder, SAID);
+            self.comes_due(&self.board);
+        }
+        self.holds_the_diff();
+        match tries {
+            0 => self.board.flow.read_due(&self.id),
+            _ => self.board.flow.reads_again(),
+        }
+        waited(|| self.folder.0.join("held").exists());
+        let asking = self.board.flow.readers.asks(&self.id);
+        fs::remove_file(self.folder.0.join("hold")).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        asking
+    }
+
     fn during_the_diff(&self, begins: impl Fn(), acts: impl Fn()) {
         self.holds_the_diff();
         begins();
@@ -1125,6 +1148,72 @@ fn the_model_that_wrote_the_task_reads_only_while_it_is_still_the_review_model()
 }
 
 #[test]
+fn a_model_that_became_the_task_s_own_during_the_diff_reads_only_as_the_review_model() {
+    let bench = bench("asked-became-own");
+    bench.holds_back();
+    bench.delivered();
+    for (review, code) in [("off", 400), ("a:two", 200)] {
+        bench.reviewer("off");
+        let tiers = format!(r#"{{"execute":{{"model":"a:two"}},"review":{{"model":"{review}"}}}}"#);
+        let becomes = || {
+            let change = |card: &mut crate::card::Card| card.set("tiers", parsed(&tiers));
+            bench.board.flow.store.change(&bench.id, change);
+        };
+        assert_eq!(bench.asked_during_the_diff("a:two", becomes), code);
+        fs::remove_file(bench.folder.0.join("held")).unwrap();
+    }
+    assert_eq!(bench.readings(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_person_refused_leaves_the_scheduled_try_when_it_was() {
+    let bench = bench("again-refused");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    let at = || whole(bench.opinion().get("again").unwrap(), "at");
+    let says = |state: &str| {
+        let change = |card: &mut crate::card::Card| card.say("state", state);
+        bench.board.flow.store.change(&bench.id, change);
+    };
+    let before = at();
+    let code = bench.told_during_the_diff("a:two", || says("running"));
+    says("idle");
+    assert_eq!((code, at()), (409, before));
+    bench.comes_due(&bench.board);
+    let asking = bench.board.flow.readers.asks(&bench.id);
+    bench.board.flow.reads_again();
+    assert_eq!((bench.board.working(), at()), (0, Some(1)));
+    drop(asking);
+    answer(&bench.folder, SAID);
+    bench.board.flow.reads_again();
+    waited(|| bench.board.working() == 0);
+    assert_eq!((bench.state(), bench.readings()), ("done".into(), 2));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_alone_that_gave_way_goes_on_when_the_person_is_refused() {
+    for tries in [0, 1] {
+        let bench = bench(&format!("alone-goes-on-{tries}"));
+        let asking = bench.gives_way(tries);
+        assert_eq!((bench.board.working(), bench.readings()), (1, tries));
+        drop(asking);
+        waited(|| bench.board.working() == 0);
+        let opinion = bench.opinion();
+        assert_eq!(
+            (text(&opinion, "state"), text(&opinion, "model")),
+            ("done", "b:one")
+        );
+        assert_eq!(bench.readings(), tries + 1);
+        assert!(crate::owing::step(&bench.card(), crate::owing::READING).is_none());
+        bench.board.stop();
+    }
+}
+
+#[test]
 fn an_agent_back_at_work_during_the_diff_refuses_the_person_who_asks() {
     let bench = bench("asked-working");
     bench.holds_back();
@@ -1171,25 +1260,7 @@ fn a_reading_of_other_changes_done_while_a_person_asks_is_not_what_they_get() {
 fn a_reading_alone_already_making_its_diff_gives_way_to_the_person_who_asks() {
     for tries in [0, 1] {
         let bench = bench(&format!("alone-gives-way-{tries}"));
-        bench.holds_back();
-        bench.reviewer("b:one");
-        if tries == 0 {
-            bench.delivered();
-        } else {
-            bench.refuses();
-            bench.turned();
-            answer(&bench.folder, SAID);
-            bench.comes_due(&bench.board);
-        }
-        bench.holds_the_diff();
-        match tries {
-            0 => bench.board.flow.read_due(&bench.id),
-            _ => bench.board.flow.reads_again(),
-        }
-        waited(|| bench.folder.0.join("held").exists());
-        let asking = bench.board.flow.readers.asks(&bench.id);
-        fs::remove_file(bench.folder.0.join("hold")).unwrap();
-        waited(|| bench.board.working() == 0);
+        let asking = bench.gives_way(tries);
         assert_eq!(bench.readings(), tries);
         let olga = person("olga", Role::Operator);
         let asked = bench.says(&olga, ("POST", "opinion"), r#"{"model":"a:two"}"#);

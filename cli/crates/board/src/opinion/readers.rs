@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const LONGEST: Duration = Duration::from_secs(20 * 60);
@@ -15,6 +15,7 @@ struct Live {
 pub struct Readers {
     live: Mutex<HashMap<String, Live>>,
     asking: Mutex<Vec<String>>,
+    answered: Condvar,
     closing: AtomicBool,
 }
 
@@ -31,6 +32,7 @@ impl Drop for Asking<'_> {
         if let Some(at) = asking.iter().position(|each| *each == self.id) {
             asking.swap_remove(at);
         }
+        self.readers.answered.notify_all();
     }
 }
 
@@ -47,6 +49,14 @@ impl Readers {
 
     pub fn asked(&self, id: &str) -> bool {
         self.asking().iter().any(|each| each == id)
+    }
+
+    pub fn waits(&self, id: &str) {
+        let mut asking = self.asking();
+        while asking.iter().any(|each| each == id) {
+            let woken = self.answered.wait(asking);
+            asking = woken.unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
     fn live(&self) -> MutexGuard<'_, HashMap<String, Live>> {

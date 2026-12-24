@@ -109,6 +109,25 @@ impl Flow {
         }
     }
 
+    fn begins_alone(&self, id: &str, reading: &mut Reading, owed: &Value) -> Result<Value, bool> {
+        loop {
+            self.readers.waits(id);
+            let begun = self.store.change(id, |card| {
+                if self.readers.asked(id) {
+                    return None;
+                }
+                let Some(model) = self.reviewer(card) else {
+                    return Some(Err(true));
+                };
+                reading.model = model;
+                Some(starts(card, reading, owed))
+            });
+            if let Some(begun) = begun.unwrap_or(Some(Err(false))) {
+                return begun;
+            }
+        }
+    }
+
     fn read_alone(&self, id: &str, owed: &Value) -> Result<bool, String> {
         let card = self.card(id)?;
         let older = named(&card).to_string();
@@ -144,14 +163,7 @@ impl Flow {
             diff,
             parts,
         };
-        let begun = self.store.change(id, |card| {
-            if self.readers.asked(id) {
-                return Err(false);
-            }
-            reading.model = self.reviewer(card).ok_or(true)?;
-            starts(card, &reading, owed)
-        });
-        let before = match begun.unwrap_or(Err(false)) {
+        let before = match self.begins_alone(id, &mut reading, owed) {
             Ok(before) => before,
             Err(over) => return Ok(over),
         };

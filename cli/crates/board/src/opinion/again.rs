@@ -1,6 +1,7 @@
 use crate::card::Card;
 use crate::concluding::read;
 use crate::flow::Flow;
+use crate::leading::{Led, built};
 use crate::machine::now;
 use crate::opinion::alone::ready;
 use crate::opinion::entire::Unread;
@@ -87,12 +88,6 @@ fn owed(card: &Card, now: u64) -> Option<Value> {
     (at <= now && ready(card) && !read(card)).then(owed)
 }
 
-pub fn postponed(card: &mut Card, now: u64) {
-    if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
-        set(again, AT, figure(now + UNSTARTED));
-    }
-}
-
 pub fn rests(card: &Card) -> Result<(), Refused> {
     match card.text("state") {
         "running" | "waiting" => Err(refuse(409, WORKING)),
@@ -111,7 +106,9 @@ pub fn asks(
     if same && named(card) != named(before) {
         return Ok(false);
     }
-    if !offered.contains(&reading.model) && review_choice(card) != reading.model {
+    let own = Led::of(card, built(card)).model == reading.model;
+    let fits = offered.contains(&reading.model) && !own;
+    if !fits && review_choice(card) != reading.model {
         return Err(refuse(400, UNKNOWN));
     }
     rests(card)?;
@@ -124,7 +121,9 @@ fn takes(card: &mut Card, now: u64) -> bool {
     let Some(owed) = owed(card, now) else {
         return false;
     };
-    postponed(card, now);
+    if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
+        set(again, AT, figure(now + UNSTARTED));
+    }
     tell(card, SEEN, "");
     owe(card, READING, owed);
     true
@@ -133,7 +132,8 @@ fn takes(card: &mut Card, now: u64) -> bool {
 impl Flow {
     pub(crate) fn reads_again(&self) {
         let now = now();
-        let due = |card: &&Card| owed(card, now).is_some() && self.reviewer(card).is_some();
+        let free = |card: &Card| self.reviewer(card).is_some() && !self.readers.asked(card.id());
+        let due = |card: &&Card| owed(card, now).is_some() && free(card);
         let found: Vec<String> = self.store.look(|cards| {
             let due = cards.iter().filter(due);
             due.map(|card| card.id().to_string()).collect()
