@@ -62,8 +62,10 @@ fn marks(card: &mut Card, owed: &Value, now: &str) -> Option<Option<String>> {
 }
 
 fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, bool> {
+    let again = reading.tries > 0;
     let moved = told(card, PRINT) != text(owed, PRINT);
-    if reading.tries > 0 && (moved || !answers(card, owed) || read(card)) {
+    let over = again && (moved || !answers(card, owed) || read(card));
+    if over || known(card, &print(&reading.diff), again) {
         return Err(true);
     }
     if !ready(card) || begun(card, reading).is_err() {
@@ -103,11 +105,12 @@ impl Flow {
             self.opening(id, claim);
             return Ok(true);
         }
+        let card = self.card(id)?;
         let parts = shown::parts(&diff);
         if parts.is_empty() || known(&card, &now, tries > 0) {
             return Ok(true);
         }
-        let Some(model) = self.reviewer(&self.card(id)?) else {
+        let Some(model) = self.reviewer(&card) else {
             return Ok(true);
         };
         if state(&card) == "running" {

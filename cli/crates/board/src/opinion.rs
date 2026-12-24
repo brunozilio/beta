@@ -241,9 +241,7 @@ impl Board {
             given => offered.iter().chain(&own).find(|each| *each == given),
         };
         let model = model.ok_or_else(|| refuse(400, UNKNOWN))?.clone();
-        if matches!(card.text("state"), "running" | "waiting") {
-            return Err(refuse(409, WORKING));
-        }
+        again::rests(card)?;
         if reads(card) {
             return Err(refuse(409, BUSY));
         }

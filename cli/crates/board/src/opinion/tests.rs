@@ -963,15 +963,19 @@ impl Bench {
         fs::remove_file(self.folder.0.join("hold")).unwrap();
     }
 
-    fn asked_during_the_diff(&self, model: &str, acts: impl Fn()) -> u16 {
+    fn told_during_the_diff(&self, model: &str, acts: impl Fn()) -> u16 {
         let olga = person("olga", Role::Operator);
         let body = format!(r#"{{"model":"{model}"}}"#);
         self.holds_the_diff();
-        let code = std::thread::scope(|scope| {
+        std::thread::scope(|scope| {
             let asked = scope.spawn(|| self.says(&olga, ("POST", "opinion"), &body).0);
             self.then(acts);
             asked.join().unwrap()
-        });
+        })
+    }
+
+    fn asked_during_the_diff(&self, model: &str, acts: impl Fn()) -> u16 {
+        let code = self.told_during_the_diff(model, acts);
         waited(|| self.board.working() == 0);
         code
     }
@@ -1037,6 +1041,46 @@ fn a_try_that_comes_due_while_a_person_asks_leaves_the_reading_to_the_person() {
     let opinion = bench.opinion();
     assert_eq!((code, text(&opinion, "model")), (200, "a:two"));
     assert_eq!((bench.state(), bench.readings()), ("done".into(), 2));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_a_person_got_during_the_diff_of_one_alone_is_not_paid_for_again() {
+    let bench = bench("alone-got");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.delivered();
+    let print = crate::opinion::print(&crate::tasks::changes(
+        &bench.board.flow.programs,
+        &bench.card(),
+    ));
+    let held = format!(r#"{{"id":"person","state":"done","print":"{print}","findings":[]}}"#);
+    let acts = || {
+        let change = |card: &mut crate::card::Card| card.set("opinion", parsed(&held));
+        bench.board.flow.store.change(&bench.id, change);
+    };
+    bench.during_the_diff(|| bench.board.flow.read_due(&bench.id), acts);
+    assert_eq!(text(&bench.opinion(), "id"), "person");
+    assert_eq!(bench.readings(), 0);
+    bench.board.stop();
+}
+
+#[test]
+fn an_agent_back_at_work_during_the_diff_refuses_the_person_who_asks() {
+    let bench = bench("asked-working");
+    bench.holds_back();
+    bench.delivered();
+    let says = |state: &str| {
+        let change = |card: &mut crate::card::Card| card.say("state", state);
+        bench.board.flow.store.change(&bench.id, change);
+    };
+    for state in ["running", "waiting"] {
+        let code = bench.told_during_the_diff("b:one", || says(state));
+        says("idle");
+        assert_eq!((code, bench.state().as_str()), (409, ""));
+        fs::remove_file(bench.folder.0.join("held")).unwrap();
+    }
+    assert_eq!(bench.readings(), 0);
     bench.board.stop();
 }
 

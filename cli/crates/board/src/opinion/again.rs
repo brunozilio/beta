@@ -4,10 +4,10 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::alone::ready;
 use crate::opinion::entire::Unread;
-use crate::opinion::{KEY, Reading, begun, print, state};
+use crate::opinion::{KEY, Reading, WORKING, begun, print, state};
 use crate::owing::{READING, owe, step};
 use crate::reviewing::{FAILED, PRINT, SEEN, tell};
-use crate::routes::Refused;
+use crate::routes::{Refused, refuse};
 use crate::value::{cut, figure, object, set, string, text, whole, within};
 use json::Value;
 
@@ -93,6 +93,13 @@ pub fn postponed(card: &mut Card, now: u64) {
     }
 }
 
+pub fn rests(card: &Card) -> Result<(), Refused> {
+    match card.text("state") {
+        "running" | "waiting" => Err(refuse(409, WORKING)),
+        _ => Ok(()),
+    }
+}
+
 pub fn asks(card: &mut Card, before: &Card, reading: &Reading) -> Result<bool, Refused> {
     let now = print(&reading.diff);
     let held = card.0.get(KEY).filter(|_| state(card) == "done");
@@ -100,6 +107,7 @@ pub fn asks(card: &mut Card, before: &Card, reading: &Reading) -> Result<bool, R
     if same && named(card) != named(before) {
         return Ok(false);
     }
+    rests(card)?;
     begun(card, reading)?;
     tell(card, SEEN, &now);
     Ok(true)
