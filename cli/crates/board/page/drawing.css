@@ -48,7 +48,7 @@
   .draw-opt { flex: 0 0 min(248px, 72vw); scroll-snap-align: start; }
   .draw-done, .draw-pick { min-height: 44px; }
   .rv-box-panel.draw-side { grid-template-columns: minmax(0, 1fr); width: 100%; }
-  .rv-box-panel.draw-side.one { grid-template-columns: max(100%, min(760px, var(--most))); width: 100%; }
+  .rv-box-panel.draw-side.one { grid-template-columns: max(160%, min(760px, var(--most))); width: 100%; }
   .draw-side .draw-pick { position: static; }
   .draw-side.one .draw-pick { position: sticky; left: 0; width: calc(100vw - 56px); }
   .draw-large { padding: 12px; }
