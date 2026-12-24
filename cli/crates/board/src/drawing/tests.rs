@@ -185,6 +185,19 @@ fn typed_words_take_the_first_decision_left_open_and_the_drawing_waits_no_more()
 }
 
 #[test]
+fn of_two_options_given_for_a_decision_the_first_one_said_is_the_pick() {
+    for (body, kept) in [
+        (r#"{"answers":[["By day","Table"],["Bar"]]}"#, "[1,0,1]"),
+        (r#"{"answers":[["Table","By day"],["Bar"]]}"#, "[0,0,1]"),
+    ] {
+        let (mut now, ask) = (card(""), parsed(ASK));
+        let mut reply = crate::asks::answered(&ask, &parsed(body)).unwrap();
+        sealed(&mut now, &ask, &mut reply);
+        assert_eq!(picks(&now), kept, "{body}");
+    }
+}
+
+#[test]
 fn a_drawing_whose_question_is_over_holds_no_plan() {
     let mut now = card("");
     assert!(open(&now));

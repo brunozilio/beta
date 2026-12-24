@@ -216,6 +216,7 @@ fn aside(item: &mut Value) {
 #[derive(Debug, PartialEq, Eq)]
 struct Picked {
     said: String,
+    before: Option<usize>,
     changed: bool,
     complete: bool,
     runs: bool,
@@ -237,10 +238,19 @@ fn pick(item: &mut Value, (at, option): (usize, usize)) -> Result<Picked, String
     };
     Ok(Picked {
         said,
+        before,
         changed: before != Some(option),
         complete: complete(item),
         runs: runs(item),
     })
+}
+
+fn unpick(item: &mut Value, (at, option): (usize, usize), before: Option<usize>) {
+    let mut picks = picks(item);
+    if picks.get(at) == Some(&Some(option)) {
+        picks[at] = before;
+        keep(item, &picks);
+    }
 }
 
 fn numbered(body: &Value, name: &str) -> Option<usize> {

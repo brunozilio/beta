@@ -1,6 +1,6 @@
 use super::keeping::{belongs, kept};
 use super::sealing::{carried, given, leaving, noted};
-use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
+use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked, unpick};
 use crate::asks::{pending, reserve};
 use crate::board::Board;
 use crate::card::Card;
@@ -136,7 +136,13 @@ impl Board {
                 return Err(barred());
             }
         }
-        self.repicked(call, &now, &picked.said)
+        let told = self.repicked(call, &now, &picked.said);
+        if told.is_err() {
+            let back = |item: &mut Value| unpick(item, chosen, picked.before);
+            let undone = |card: &mut Card| on(card, text(item, "id"), back);
+            self.flow.store.change(call.id, undone);
+        }
+        told
     }
 
     pub(crate) fn sends(&self, call: &Call, ask: &Value, chosen: (usize, usize)) -> Told {

@@ -119,7 +119,8 @@ pub(super) fn answered(card: &mut Card, ask: &Value, reply: &[(&'static str, Val
             };
             let options = list(&decisions[at], "options");
             let said = given.as_array().unwrap_or_default();
-            picks[at] = options.iter().position(|option| said.contains(option));
+            let offered = |each: &Value| options.iter().position(|option| option == each);
+            picks[at] = said.iter().find_map(offered);
         }
         keep(item, &picks);
         aside(item);

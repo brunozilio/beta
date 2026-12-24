@@ -564,6 +564,29 @@ fn an_option_changed_after_the_question_expired_wakes_the_agent_with_it() {
 }
 
 #[test]
+fn an_option_whose_message_is_refused_after_the_question_expired_can_be_picked_again() {
+    let Bench { folder, board } = bench("refused-late");
+    let id = asking(&board, "sketch");
+    repick(&board, &id, "[1,0]");
+    board.flow.store.put(&id);
+    let board = restarted(&folder, board);
+    let model = |name: &str| board.flow.store.edit(&id, |card| card.say("model", name));
+    let picked = || {
+        let now = board.flow.card(&id).unwrap();
+        picking_from((&board, &now), &operator(), (0, 0)).map_or_else(|why| why.0, |_| 200)
+    };
+    let held = board.flow.card(&id).unwrap().text("model").to_string();
+    model("");
+    assert_eq!([picked(), picked()], [400; 2]);
+    assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,0]");
+    model(&held);
+    assert_eq!(picked(), 200);
+    waited(|| folder.read("log").contains("List: Table"));
+    assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[0,0]");
+    board.stop();
+}
+
+#[test]
 fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
     let Bench { folder, board } = bench("expired");
     let id = asking(&board, "sketch");
