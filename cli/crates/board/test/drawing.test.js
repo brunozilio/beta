@@ -170,6 +170,31 @@ test("the open pictures stand at the one that was clicked, when it opens, grows 
   press(window, "Escape");
 });
 
+test("the open pictures close when their screen is left, and their letters pick nothing after it", async () => {
+  for (const name of ["popstate", "board-mount"]) {
+    await opened([null, null]);
+    window.dispatchEvent(new Event(name));
+    assert.equal(boxed(), null, name);
+    assert.equal(press(window, "a").defaultPrevented, false, name);
+    await settle();
+    assert.deepEqual(state.sent, [], name);
+  }
+});
+
+test("pictures opened while a pick is on its way are only for looking", async () => {
+  state.sent = [];
+  const { card, item } = carded([null, null]);
+  const view = await drawn(card, item);
+  view.querySelectorAll(".draw-pick")[0].click();
+  view.querySelector(".draw-see").click();
+  assert.ok(boxed().querySelectorAll(".draw-pick").every((each) => each.hasAttribute("disabled")));
+  press(window, "b");
+  assert.ok(boxed());
+  await settle();
+  assert.deepEqual(state.sent, [{ item: item.id, decision: 0, option: 0 }]);
+  press(window, "Escape");
+});
+
 test("who may not pick still sees the pictures larger, and one still loading does not open", async () => {
   state.may = { approve: false, drive: false };
   const { view, box } = await opened([null, null]);

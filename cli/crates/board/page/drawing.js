@@ -106,7 +106,7 @@ function line(card, item, at, { again }) {
   return h("button.draw-done", { type: "button", onclick: change }, words);
 }
 
-function choice(card, item, [at, index], { choose, ...look }) {
+function choice(card, item, [at, index], { choose, waits = false, ...look }) {
   const { decisions, picks } = item.input;
   const option = decisions[at].options[index];
   const on = picks[at] === index;
@@ -114,7 +114,7 @@ function choice(card, item, [at, index], { choose, ...look }) {
     `div.draw-opt${on ? ".on" : ""}`,
     {},
     h("button.draw-see", { type: "button", "aria-label": t("Open {} larger", option), ...look }, shown(card, item, picks.with(at, index), option), h("i", {}, glyph("expand"))),
-    h("button.btn.draw-pick", { type: "button", disabled: !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
+    h("button.btn.draw-pick", { type: "button", disabled: waits || !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
   );
 }
 
@@ -127,13 +127,12 @@ function compare(card, item, [at, asked], held) {
   };
   const lettered = (key) => {
     const index = LETTERS.toLowerCase().indexOf(key);
-    if (index < 0 || !options[index] || !mayPick(card, item)) return false;
+    if (sending || index < 0 || !options[index] || !mayPick(card, item)) return false;
     choose(index);
     return true;
   };
   const box = openBox({ label: name, lettered });
-  const each = options.map((_option, index) => choice(card, item, [at, index], { "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
-
+  const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
   const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
 
   function grow(index) {

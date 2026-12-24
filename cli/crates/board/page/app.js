@@ -300,6 +300,7 @@ function paint(force) {
   shell.top.update(trail(state.view, { workspace: home, pick: onPhone() && state.squads.length > 1 ? pickSquad : null, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length, squad }));
   const key = keyOf(state.view);
   if (force || key !== mountedKey || !mounted) {
+    window.dispatchEvent(new Event("board-mount"));
     mounted?.destroy?.();
     replace(shell.main);
     replace(shell.top.tools);

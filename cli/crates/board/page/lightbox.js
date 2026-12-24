@@ -1,6 +1,8 @@
 import { h, icon } from "./dom.js";
 import { t } from "./words.js";
 
+const LEAVING = ["popstate", "board-mount"];
+
 export function openBox({ label, move = null, gone = () => null, lettered = null }) {
   const before = document.activeElement;
   const panel = h("div.rv-box-panel");
@@ -28,6 +30,7 @@ export function openBox({ label, move = null, gone = () => null, lettered = null
 
   function shut() {
     window.removeEventListener("keydown", key, { capture: true });
+    for (const name of LEAVING) window.removeEventListener(name, shut);
     box.remove();
     gone();
     if (before?.isConnected) before.focus({ preventScroll: true });
@@ -35,6 +38,7 @@ export function openBox({ label, move = null, gone = () => null, lettered = null
 
   function show() {
     window.addEventListener("keydown", key, { capture: true });
+    for (const name of LEAVING) window.addEventListener(name, shut);
     document.body.append(box);
     close.focus();
   }

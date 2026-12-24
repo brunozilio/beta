@@ -56,6 +56,7 @@ registerHooks({
 });
 
 const { open, render, state } = await import("../page/app.js");
+const { openBox } = await import("../page/lightbox.js");
 const { fetchMarks } = await import("../page/marks.js");
 
 const settled = async () => {
@@ -156,6 +157,15 @@ test("New task, c and n open the Board with the focus in its field when nothing 
   press(window, "c");
   assert.equal(state.view.name, "inbox");
   assert.equal(globalThis.document.activeElement, field());
+});
+
+test("a box open over the page closes when another screen takes its place", async () => {
+  await inbox([task("a", 1)]);
+  openBox({ label: "Pictures" }).show();
+  await repaint();
+  assert.ok(body.querySelector(".rv-box"));
+  open({ name: "board" });
+  assert.equal(body.querySelector(".rv-box"), null);
 });
 
 test("the snoozed line opens and closes, keeps the focus over a repaint and is gone with none", async () => {
