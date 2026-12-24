@@ -19,6 +19,7 @@ use crate::showing::Showing;
 use crate::spaces::Spaces;
 use crate::spending::Shelf;
 use crate::store::{Listeners, Writer};
+use crate::supervising::Supervising;
 use crate::taskcalls::failed;
 use crate::updating::{Updating, held_back};
 use crate::usage::Usage;
@@ -73,6 +74,7 @@ pub struct Board {
     pub(crate) shelf: Shelf,
     pub(crate) usage: Arc<Usage>,
     pub(crate) updating: Updating,
+    pub(crate) supervising: Supervising,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {
