@@ -328,7 +328,10 @@ fn a_pick_is_confirmed_only_once_the_answer_that_carries_it_has_left() {
         let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
         let item = text(&ask, "id");
         let store = &board.flow.store;
-        store.edit(&id, |card| card.mark(item, "answered", None));
+        store.edit(&id, |card| {
+            assert!(card.mark(item, "answered", None));
+            card.sign(item, vec![("picks", json::parse("[1,0]").unwrap())]);
+        });
         let told = std::thread::scope(|scope| {
             let told = scope.spawn(|| board.flow.confirmed(&id, &ask, (0, 1)));
             std::thread::sleep(std::time::Duration::from_millis(60));
@@ -370,7 +373,10 @@ fn the_same_pick_again_waits_for_the_answer_being_sent() {
         let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
         let item = text(&ask, "id");
         let store = &board.flow.store;
-        store.edit(&id, |card| card.mark(item, "answered", None));
+        store.edit(&id, |card| {
+            assert!(card.mark(item, "answered", None));
+            card.sign(item, vec![("picks", json::parse("[1,0]").unwrap())]);
+        });
         let now = board.flow.card(&id).unwrap();
         let told = std::thread::scope(|scope| {
             let told = scope.spawn(|| picking_from((&board, &now), &operator(), (0, 1)));
@@ -393,6 +399,53 @@ fn the_same_pick_again_answers_a_question_nobody_has_answered() {
     repick(&board, &id, "[1,0]");
     assert_eq!(picking(&board, &id, (0, 1)).0, 200);
     replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+    board.stop();
+}
+
+#[test]
+fn a_pick_another_one_replaced_before_the_answer_left_is_not_confirmed() {
+    for (chosen, told) in [((0, 0), 409), ((0, 1), 200)] {
+        let Bench { folder, board } = bench(&format!("replaced-{told}"));
+        let id = asking(&board, "sketch");
+        repick(&board, &id, "[1,0]");
+        let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+        let call = crate::routes::Call {
+            route: "POST /api/cards/:id/drawing",
+            id: &id,
+            query: "",
+            body: Value::Null,
+            person: &operator(),
+        };
+        let done = board.sends(&call, &ask, chosen);
+        assert_eq!(done.map_or_else(|why| why.0, |_| 200), told);
+        replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+        board.stop();
+    }
+}
+
+#[test]
+fn a_last_pick_whose_message_is_refused_leaves_the_question_open_to_try_again() {
+    let Bench { folder, board } = bench("refused");
+    let id = asking(&board, "sketch");
+    assert_eq!(picking(&board, &id, (0, 1)).0, 200);
+    let board = restarted(&folder, board);
+    let model = |name: &str| board.flow.store.edit(&id, |card| card.say("model", name));
+    let picked = || {
+        let now = board.flow.card(&id).unwrap();
+        picking_from((&board, &now), &operator(), (1, 0)).map_or_else(|why| why.0, |_| 200)
+    };
+    let held = board.flow.card(&id).unwrap().text("model").to_string();
+    model("");
+    assert_eq!(picked(), 400);
+    assert_eq!(status(&board, &id, 5), "pending");
+    let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+    assert!(ask.get("settled").is_none());
+    model(&held);
+    assert_eq!(picked(), 200);
+    waited(|| folder.read("log").contains("List: By day\nFilter: Tabs"));
+    let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+    assert_eq!(text(&ask, "status"), "answered");
+    assert!(ask.get("settled").is_some());
     board.stop();
 }
 

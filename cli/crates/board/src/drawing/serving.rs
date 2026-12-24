@@ -1,5 +1,5 @@
 use super::keeping::{belongs, kept};
-use super::sealing::{carried, given, leaving};
+use super::sealing::{carried, given, leaving, noted};
 use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
 use crate::asks::{pending, reserve};
 use crate::board::Board;
@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 const PATIENCE: Duration = Duration::from_secs(2);
 const PAUSE: Duration = Duration::from_millis(5);
 const GONE: &str = "that drawing was already replaced or its plan is being built";
+const REPLACED: &str = "the agent was answered with another option for that decision";
 
 fn in_front(card: &Card, item: &Value) -> bool {
     let waits = |ask: &&Value| {
@@ -113,26 +114,43 @@ impl Board {
         };
         let now = self.flow.card(call.id)?;
         if let Some(ask) = &ask {
-            if !picked.changed || self.flow.runner.alive(call.id) {
-                let done = self.replies(call, ask, "").or_else(|why| {
-                    let told = self.flow.confirmed(call.id, ask, chosen);
-                    told.then_some(()).ok_or(why)
-                });
-                return self.after(call, done);
+            if self.flow.runner.alive(call.id) {
+                return self.sends(call, ask, chosen);
             }
-            let held = self.flow.store.edit(call.id, |card| {
-                let own = text(ask, "id");
-                let held = reserve(card, own);
-                if held {
-                    card.sign(own, settled(call.person));
-                }
-                held
-            });
-            if held != Some(true) && !tells {
+            let reserved = |card: &mut Card| reserve(card, text(ask, "id"));
+            if self.flow.store.edit(call.id, reserved) == Some(true) {
+                return self.wakes(call, (&now, ask), &picked);
+            }
+            if !picked.changed {
+                return self.sends(call, ask, chosen);
+            }
+            if !tells {
                 return Err(barred());
             }
         }
         self.repicked(call, &now, &picked)
+    }
+
+    pub(crate) fn sends(&self, call: &Call, ask: &Value, chosen: (usize, usize)) -> Told {
+        let done = self.replies(call, ask, "");
+        if self.flow.confirmed(call.id, ask, chosen) {
+            return self.after(call, Ok(()));
+        }
+        done?;
+        Err(refuse(409, REPLACED))
+    }
+
+    fn wakes(&self, call: &Call, (now, ask): (&Card, &Value), picked: &Picked) -> Told {
+        let own = text(ask, "id");
+        self.flow.store.edit(call.id, |card| noted(card, ask));
+        let told = self.repicked(call, now, picked);
+        self.flow.store.change(call.id, |card| match told.is_ok() {
+            true => card.sign(own, settled(call.person)),
+            false => {
+                card.mark(own, "pending", None);
+            }
+        });
+        told
     }
 
     fn replies(&self, call: &Call, ask: &Value, words: &str) -> Result<(), String> {

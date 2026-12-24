@@ -86,6 +86,7 @@ fn a_pick_counts_as_told_only_when_the_answer_sent_carries_it() {
         sealed(&mut now, &ask, &mut reply);
         assert_eq!(carried(&now, &ask, (0, 1)), None, "{body}");
         now.sign("q", vec![("settled", Value::Number(1.0))]);
+        on(&mut now, "d", |item| pick(item, (2, 0)).unwrap()).unwrap();
         [(0, 1), (1, 0), (2, 1)].map(|chosen| carried(&now, &ask, chosen).unwrap())
     };
     let same = r#"{"answers":[["By day"],["Bar"]]}"#;

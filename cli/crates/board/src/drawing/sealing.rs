@@ -1,4 +1,4 @@
-use super::{FILE, LEFT, answers, aside, complete, input, keep, left, named, on, picks, tied};
+use super::{FILE, LEFT, PICKS, answers, aside, input, keep, left, named, on, picks, tied};
 use crate::asks::{self, Answered};
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, within};
@@ -27,6 +27,7 @@ pub fn sealed(card: &mut Card, ask: &Value, reply: &mut Answered) -> Option<Seal
     }
     trades(card, ask, &mut reply.reply);
     answered(card, ask, &reply.reply);
+    noted(card, ask);
     let after = picks(tied(card.items(), ask)?);
     Some(Seal {
         before,
@@ -50,6 +51,12 @@ pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
     });
 }
 
+pub(super) fn noted(card: &mut Card, ask: &Value) {
+    let sent = tied(card.items(), ask).map(|item| input(item, PICKS).to_vec());
+    let sent = Value::Array(sent.unwrap_or_default());
+    card.sign(text(ask, "id"), vec![(PICKS, sent)]);
+}
+
 pub(super) fn leaving<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
     let own = |ask: &&Value| text(ask, "kind") == "ask" && text(ask, FILE) == text(item, "id");
     let ask = card.items().iter().rev().find(own)?;
@@ -65,8 +72,9 @@ pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) ->
         return Some(false);
     };
     told.get("settled")?;
-    let holds = |item: &Value| complete(item) && picks(item).get(at) == Some(&Some(option));
-    Some(tied(card.items(), ask).is_some_and(holds))
+    let sent = list(told, PICKS);
+    let own = Value::Number(option as f64);
+    Some(sent.get(at) == Some(&own) && !sent.contains(&Value::Null))
 }
 
 pub(super) fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
