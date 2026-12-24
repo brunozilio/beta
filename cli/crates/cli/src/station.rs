@@ -2,8 +2,8 @@ mod serving;
 
 pub use serving::serve;
 
-use crate::app::machine::{browser_home, personal};
 use crate::app::desktop;
+use crate::app::machine::{browser_home, personal};
 use crate::app::phone::{self, Started};
 use browser::relayed::Elsewhere;
 use builtin::store::Personal;
@@ -19,11 +19,13 @@ use std::time::{Duration, Instant};
 
 const LOOK: Duration = Duration::from_millis(100);
 const WAIT: Duration = Duration::from_secs(200);
+const CANCELLED: &str = "cancelled";
 const STOPPED: &str = "the browser on the server stopped answering; call again to start a new one";
 
 struct Line {
     input: ChildStdin,
     answers: Receiver<String>,
+    late: usize,
 }
 
 struct Running {
@@ -32,7 +34,7 @@ struct Running {
 }
 
 fn explained(problem: String, cause: &str) -> String {
-    match cause.is_empty() || problem == "cancelled" {
+    match cause.is_empty() {
         true => problem,
         false => format!("{problem} (it said: {cause})"),
     }
@@ -58,7 +60,11 @@ fn started(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Running, S
         }
     });
     Ok(Running {
-        line: Line { input, answers },
+        line: Line {
+            input,
+            answers,
+            late: 0,
+        },
         station,
     })
 }
@@ -78,8 +84,12 @@ fn exchanged(line: &mut Line, sent: &str, cancelled: &dyn Fn() -> bool) -> Resul
     let asked = Instant::now();
     loop {
         match line.answers.recv_timeout(LOOK) {
+            Ok(_) if line.late > 0 => line.late -= 1,
             Ok(answer) => return json::parse(&answer).map_err(|_| STOPPED.to_string()),
-            Err(RecvTimeoutError::Timeout) if cancelled() => return Err("cancelled".to_string()),
+            Err(RecvTimeoutError::Timeout) if cancelled() => {
+                line.late += 1;
+                return Err(CANCELLED.to_string());
+            }
             Err(RecvTimeoutError::Timeout) if asked.elapsed() < WAIT => {}
             Err(_) => return Err(STOPPED.to_string()),
         }
@@ -108,6 +118,7 @@ impl Elsewhere for Served {
         let line = &mut running.as_mut()?.line;
         match exchanged(line, &request(name, input), cancelled) {
             Ok(answer) => Some(Ok(answer)),
+            Err(problem) if problem == CANCELLED => Some(Err(problem)),
             Err(problem) => {
                 let cause = running.take().map(|mut ended| ended.station.cause());
                 Some(Err(explained(problem, &cause.unwrap_or_default())))

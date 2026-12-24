@@ -197,7 +197,8 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 let since = answered.get_or_insert_with(Instant::now).elapsed();
                 let back = live.iter().any(|each| each.id == self.session);
                 if !back && self.place.gone(since) {
-                    self.session = resumed(&viewer, &self.root, &self.session)?;
+                    let session = resumed(&viewer, &self.root, &self.session)?;
+                    self.turned(session);
                 }
                 if back || self.place.gone(since) {
                     self.viewer = viewer;

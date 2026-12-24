@@ -15,6 +15,30 @@ fn the_owner_of_the_server_is_offered_the_station_in_served_sessions_only() {
 }
 
 #[test]
+fn the_late_answer_of_a_cancelled_call_is_not_taken_for_the_next() {
+    use std::process::{Command, Stdio};
+    let mut sink = Command::new("cat")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let (told, answers) = std::sync::mpsc::channel();
+    let mut line = super::Line {
+        input: sink.stdin.take().unwrap(),
+        answers,
+        late: 0,
+    };
+    let cancelled = super::exchanged(&mut line, "one", &|| true);
+    assert_eq!(cancelled.unwrap_err(), "cancelled");
+    told.send("1".to_string()).unwrap();
+    told.send("2".to_string()).unwrap();
+    let next = super::exchanged(&mut line, "two", &|| false).unwrap();
+    assert_eq!(next.to_json(), "2");
+    drop(line);
+    sink.wait().unwrap();
+}
+
+#[test]
 fn a_station_that_never_comes_up_ends_instead_of_serving() {
     use super::serving::waited;
     use std::time::Duration;

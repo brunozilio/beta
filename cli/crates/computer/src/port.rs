@@ -1,6 +1,13 @@
 use crate::keys::{Chord, Modifier};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+pub(crate) fn let_through(act: Pointer, problem: String) -> Result<(), String> {
+    match act {
+        Pointer::Release(_) => Ok(()),
+        _ => Err(problem),
+    }
+}
+
 pub(crate) fn halted(cancel: &AtomicBool) -> Result<(), String> {
     match cancel.load(Ordering::SeqCst) {
         true => Err("cancelled".to_string()),

@@ -1,5 +1,5 @@
 use crate::keys::{Chord, Modifier, modifier};
-use crate::port::{Pointer, Target, halted};
+use crate::port::{Pointer, Target, halted, let_through};
 use apple::quartz::{self, Point, Rect, Sent};
 use std::sync::atomic::AtomicBool;
 use std::thread;
@@ -116,10 +116,7 @@ pub fn pointed(
     at: (i32, i32),
     (act, held): (Pointer, &[Modifier]),
 ) -> Result<(), String> {
-    let fronted = front(target);
-    if !matches!(act, Pointer::Release(_)) {
-        fronted?;
-    }
+    front(target).or_else(|problem| let_through(act, problem))?;
     let point = Point {
         x: f64::from(at.0),
         y: f64::from(at.1),

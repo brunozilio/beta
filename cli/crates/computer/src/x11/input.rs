@@ -3,7 +3,7 @@ use super::keysyms::{self, Code};
 use super::windows::translated;
 use super::wire::Request;
 use crate::keys::{Chord, Modifier};
-use crate::port::{Pointer, Target, halted};
+use crate::port::{Pointer, Target, halted, let_through};
 use std::sync::atomic::AtomicBool;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -157,10 +157,7 @@ pub fn pointed(
 ) -> Result<(), String> {
     let window = target.window.id as u32;
     if target.foreground {
-        let fronted = activate(conn, leading(target));
-        if !matches!(act, Pointer::Release(_)) {
-            fronted?;
-        }
+        activate(conn, leading(target)).or_else(|problem| let_through(act, problem))?;
         let aimed = matches!(act, Pointer::Press(_) | Pointer::Scroll(..));
         if aimed && !under(conn, window, at)? {
             return Err("another window covers that point, so nothing was sent".to_string());
