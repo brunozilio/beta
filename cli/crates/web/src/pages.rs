@@ -4,6 +4,7 @@ pub struct Page {
 }
 
 const LOGO: &str = "/own/logo.png";
+const FONT: &str = "/own/figtree.woff2";
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 
 pub fn page(path: &str) -> Option<Page> {
@@ -13,8 +14,14 @@ pub fn page(path: &str) -> Option<Page> {
             bytes: include_bytes!("../page/logo.png"),
         });
     }
+    if path == FONT {
+        return Some(Page {
+            kind: "font/woff2",
+            bytes: include_bytes!("../page/figtree.woff2"),
+        });
+    }
     let (kind, text) = match path {
-        "/" | "/own/connect" | "/own/authorize" => (
+        "/" | "/own/authorize" => (
             "text/html; charset=utf-8",
             include_str!("../page/index.html"),
         ),
@@ -30,7 +37,6 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/language.js" => (SCRIPT, include_str!("../page/language.js")),
         "/own/back.js" => (SCRIPT, include_str!("../page/back.js")),
         "/own/authorize.js" => (SCRIPT, include_str!("../page/authorize.js")),
-        "/own/connect.js" => (SCRIPT, include_str!("../page/connect.js")),
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
         "/own/kept.js" => (SCRIPT, include_str!("../page/kept.js")),
         "/own/place.js" => (SCRIPT, include_str!("../page/place.js")),

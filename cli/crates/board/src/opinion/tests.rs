@@ -209,6 +209,7 @@ fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task
         "--permission-mode plan",
         "--model b:one",
         "--setting review_model=b:one",
+        "--setting answer_after=600",
         r#""id":"olga""#,
     ] {
         assert!(line.contains(part), "{line}");
@@ -228,6 +229,20 @@ fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task
         "{acts}"
     );
     assert!(!acts.contains("Two at once"));
+    bench.board.stop();
+}
+
+#[test]
+fn the_reader_thinks_as_hard_as_the_task_s_review_was_set_to() {
+    let bench = bench("opinion-effort");
+    bench.asked();
+    assert!(!bench.folder.read("reader").contains("review_effort"));
+    let own = json::parse(r#"{"review":{"model":"b:one","effort":"medium"}}"#).unwrap();
+    let store = &bench.board.flow.store;
+    store.change(&bench.id, |card| card.set("tiers", own.clone()));
+    bench.asked();
+    let line = bench.folder.read("reader");
+    assert!(line.contains("--setting review_effort=medium"), "{line}");
     bench.board.stop();
 }
 

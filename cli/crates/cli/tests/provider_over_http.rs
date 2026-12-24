@@ -104,7 +104,7 @@ mod tests {
         let mut hooks = guards.hooks;
         hooks.push(builtin::modes::judge(&builtin::modes::Current::default()));
         hooks.extend(heard);
-        hooks.extend(builtin::hooks::prompted());
+        hooks.push(builtin::hooks::prompted());
         hooks.extend(builtin::store::saving(&host.home));
         Parts {
             providers: {

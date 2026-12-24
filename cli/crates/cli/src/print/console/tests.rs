@@ -1,5 +1,5 @@
 use crate::print::testing::{kind, talking};
-use commands::{Console, Entry, Meter, Tone};
+use commands::{Console, Entry, Meter};
 use json::Value;
 
 fn field<'a>(event: &'a Value, key: &str) -> &'a str {
@@ -123,9 +123,8 @@ fn loading_is_busy_with_its_title_around_the_work() {
 }
 
 #[test]
-fn tones_and_the_gauge_are_plain_text() {
+fn the_gauge_is_plain_text() {
     let (printer, _, _) = talking(&[]);
-    assert_eq!(printer.tone(Tone::Accent, "hi"), "hi");
     let meter = Meter {
         title: "model".to_string(),
         window: 1000,

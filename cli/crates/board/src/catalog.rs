@@ -1,3 +1,4 @@
+mod crew;
 mod fields;
 mod manage;
 mod review;
@@ -44,7 +45,7 @@ pub struct Action {
     pub offer: Offer,
 }
 
-const ALL: [&[Action]; 4] = [tasks::ALL, review::ALL, yours::ALL, manage::ALL];
+const ALL: [&[Action]; 5] = [tasks::ALL, review::ALL, yours::ALL, manage::ALL, crew::ALL];
 
 const fn apart(route: &'static str, why: &'static str) -> Action {
     Action {

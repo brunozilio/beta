@@ -1,6 +1,6 @@
 # Agência de marketing
 
-O time de marketing do agente de terminal (`cli/`): agentes e skills de conteúdo, criação e mídia paga. Ele é nativo, como o [fluxo de desenvolvimento](../development-workflow/README.md): vem compilado dentro do `<name>`, sem nada a instalar. Peça o trabalho em linguagem natural; a conversa principal faz o papel do atendimento e carrega a skill `agency`, que diz quem faz o quê.
+O time de marketing do agente do servidor (`cli/`): agentes e skills de conteúdo, criação e mídia paga. Ele é nativo, como o [fluxo de desenvolvimento](../development-workflow/README.md): vem compilado dentro do `<name>`, sem nada a instalar. Peça o trabalho em linguagem natural; a conversa principal faz o papel do atendimento e carrega a skill `agency`, que diz quem faz o quê.
 
 ## O que ele oferece
 

@@ -73,7 +73,8 @@ export function createUpdating({ state, ask, again, lifted }) {
   }
 
   function unstrip() {
-    line?.remove();
+    if (!line) return;
+    line.remove();
     line = null;
     root.classList.remove("has-line");
   }

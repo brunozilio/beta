@@ -1,12 +1,11 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
-use crate::github;
 use crate::hub;
 use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::routes::{Call, Told, refuse};
-use crate::tasks::{path_of, trees_of};
+use crate::signing::Account;
 use crate::value::{object, set, string, text};
 use json::Value;
 
@@ -28,46 +27,25 @@ impl Flow {
     }
 }
 
-impl Flow {
-    pub(crate) fn signed(&self, card: &Card) {
-        let home = &self.delivery.home;
-        let who = Owner::of(card).and_then(|owner| hub::who(home, &owner));
-        let Some((name, email)) = who.as_ref().map(hub::author) else {
-            return;
-        };
-        for tree in trees_of(card) {
-            if !hub::managed(home, text(&tree, "repo")) {
-                continue;
-            }
-            let path = path_of(&tree);
-            for line in [
-                &["git", "config", "extensions.worktreeConfig", "true"][..],
-                &["git", "config", "--worktree", "user.name", &name],
-                &["git", "config", "--worktree", "user.email", &email],
-            ] {
-                self.programs.run(line, &path);
-            }
-        }
-    }
-}
-
 impl Board {
-    fn github_state(&self, owner: &Owner) -> Result<Value, String> {
-        let home = &self.flow.delivery.home;
-        let own = hub::who(home, owner).filter(|_| !owner.runs_it);
-        let from = if own.is_some() { "own" } else { "server" };
-        let login = match &own {
-            Some(who) => text(who, "login").to_string(),
-            None if owner.manages => github::account(&self.flow.programs),
-            None => String::new(),
+    fn github_state(&self, owner: &Owner, account: &Account) -> Value {
+        let own = self.flow.own_account(owner).is_some();
+        let from = if own { "own" } else { "server" };
+        let login = match account {
+            Account::In(who) => text(who, "login"),
+            Account::Out | Account::Unsure => "",
         };
-        let connected = Value::Bool(!login.is_empty());
-        Ok(object(vec![
-            ("connected", connected),
+        let author = match login.is_empty() {
+            true => Value::Null,
+            false => self.flow.author(Some(owner)).value(),
+        };
+        object(vec![
+            ("connected", Value::Bool(!login.is_empty())),
             ("login", string(login)),
             ("from", string(from)),
+            ("author", author),
             ("pending", self.hub.pending(owner)),
-        ]))
+        ])
     }
 
     fn cloned(&self, call: &Call, owner: &Owner) -> Told {
@@ -87,6 +65,7 @@ impl Board {
         let may = |name: &str| allowed.get(name) == Some(&Value::Bool(true));
         let home = &self.flow.delivery.home;
         let programs = &self.flow.programs;
+        let mut asked = None;
         match call.route {
             "POST /api/github" if owner.runs_it => {
                 let why = "sign in on the server with gh auth login";
@@ -99,6 +78,7 @@ impl Board {
             "POST /api/github" => self.hub.sign_in(programs, home, &owner)?,
             "POST /api/github/cancel" => self.hub.cancel(programs, &owner),
             "DELETE /api/github" => self.hub.forget(programs, home, &owner)?,
+            "PUT /api/github/author" => asked = Some(self.authored(call, &owner)?),
             "GET /api/github/repos" | "POST /api/github/clone" if !owner.manages => {
                 let why = "only an administrator adds repositories to a squad; ask one";
                 return Err(refuse(403, why));
@@ -110,7 +90,8 @@ impl Board {
             "POST /api/github/clone" => return self.cloned(call, &owner),
             _ => {}
         }
-        let mut told = self.github_state(&owner)?;
+        let account = asked.unwrap_or_else(|| self.flow.account_now(&owner));
+        let mut told = self.github_state(&owner, &account);
         set(&mut told, "own", Value::Bool(!owner.runs_it));
         Ok(told)
     }

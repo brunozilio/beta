@@ -27,11 +27,11 @@ fn each_new_alert_starts_one_run_in_the_watch_folder_and_is_not_started_twice() 
     let http = ScriptedHttp::default();
     http.says(200, ALERTS, &[]);
     let launched = Mutex::new(Vec::new());
-    let launch = |watch: &Watch, run: &str| {
+    let launch = |watch: &Watch, run: &Run| {
         launched
             .lock()
             .unwrap()
-            .push(format!("{} {run}", watch.folder));
+            .push(format!("{} {}", watch.folder, run.id));
         Ok(())
     };
     check(&ports(&files, &http), "/h", &launch);
@@ -67,7 +67,7 @@ fn a_failed_check_is_kept_for_the_panel_and_a_failed_start_on_its_run() {
     let files = Memory::default();
     files.write("/h/watches/datadog-sre.json", WATCH).unwrap();
     let http = ScriptedHttp::default();
-    check(&ports(&files, &http), "/h", &|_: &Watch, _: &str| Ok(()));
+    check(&ports(&files, &http), "/h", &|_: &Watch, _: &Run| Ok(()));
     let shelf = Shelf {
         files: &files,
         home: "/h",
@@ -82,7 +82,7 @@ fn a_failed_check_is_kept_for_the_panel_and_a_failed_start_on_its_run() {
     files
         .write("/h/watches/datadog-sre/tally.json", "{}")
         .unwrap();
-    check(&ports(&files, &http), "/h", &|_: &Watch, _: &str| {
+    check(&ports(&files, &http), "/h", &|_: &Watch, _: &Run| {
         Err("no such folder".to_string())
     });
     let runs = shelf.runs("datadog-sre");
@@ -114,8 +114,8 @@ fn an_mcp_event_watch_starts_from_now_then_runs_once_per_new_event_and_keeps_the
             &[],
         );
     let launched = Mutex::new(Vec::new());
-    let launch = |_: &Watch, run: &str| {
-        launched.lock().unwrap().push(run.to_string());
+    let launch = |_: &Watch, run: &Run| {
+        launched.lock().unwrap().push(run.id.clone());
         Ok(())
     };
     let shelf = Shelf {
@@ -155,7 +155,7 @@ fn a_watch_folder_s_own_connectors_are_used_only_when_the_folder_is_trusted() {
     let http = ScriptedHttp::default();
     http.says(200, ALERTS, &[]);
     let launched = Mutex::new(0);
-    let launch = |_: &Watch, _: &str| {
+    let launch = |_: &Watch, _: &Run| {
         *launched.lock().unwrap() += 1;
         Ok(())
     };
@@ -191,7 +191,7 @@ fn an_untrusted_watch_folder_still_uses_the_person_s_own_connectors() {
     files.write(&settings, &planted).unwrap();
     let http = ScriptedHttp::default();
     http.says(200, ALERTS, &[]);
-    check(&ports(&files, &http), "/h", &|_: &Watch, _: &str| Ok(()));
+    check(&ports(&files, &http), "/h", &|_: &Watch, _: &Run| Ok(()));
     let calls = http.calls.lock().unwrap().clone();
     assert_eq!(calls[0].0, "https://dd.test/api/v1/monitor/search");
 }

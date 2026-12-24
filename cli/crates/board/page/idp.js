@@ -70,6 +70,7 @@ function picker(label, shown, items) {
 
 const PLACEHOLDERS = {
   issuer: () => "https://login.example.com",
+  url: () => "https://tasks.example.com",
   client: () => "",
   scopes: () => "openid profile email",
   groups: () => "groups",
@@ -85,6 +86,8 @@ const LABELS = {
   metadata: () => t("Metadata"),
   entity: () => t("Entity ID"),
 };
+
+let left = null;
 
 export function mountIdp(box, ctx) {
   let told = null;
@@ -150,8 +153,22 @@ export function mountIdp(box, ctx) {
   }
 
   function places() {
-    if (!told.url) return h("p.set-problem", {}, t("Set the address people open first: {} server url https://…", brand.name));
+    if (!told.url) return address();
     return [h("h2.set-part", {}, t("For your identity provider")), h("div.idp-box", {}, placesOf(told, draft.kind).map((each) => copyRow(each.name, each.value)))];
+  }
+
+  function address() {
+    const input = h("input.input", { type: "url", placeholder: PLACEHOLDERS.url(), "aria-label": t("Address people open"), autocomplete: "off", spellcheck: "false" });
+    const said = h("p.set-problem", { role: "alert", hidden: true });
+    const keep = async (event) => {
+      event.preventDefault();
+      if (!input.value.trim()) return input.focus();
+      const next = await ctx.api("PUT", "/api/company", { url: input.value.trim() }).then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+      if (next.problem) return (said.hidden = false), (said.textContent = next.problem), input.focus();
+      took(next.value, true);
+      saved.say();
+    };
+    return [h("h2.set-part", {}, t("Address people open")), h("form.idp-box", { onsubmit: keep }, h("div.idp-row", {}, input, h("button.btn", { type: "submit" }, t("Save")))), said];
   }
 
   function foot() {
@@ -244,11 +261,14 @@ export function mountIdp(box, ctx) {
     const next = await ctx.api("GET", "/api/company").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
     if (next.problem) return replace(root, broken(next.problem, load));
     took(next.value);
+    if (left) draft = { ...draft, ...left };
+    left = null;
+    paint();
     directory.update(next.value);
   }
 
   replace(box, pageHead(t("Sign-in|page"), ctx.back, badge, saved.element), root, keyed, scim);
   load();
   countKeys();
-  return {};
+  return { destroy: () => (left = draft && changed(draft, told) ? draft : null) };
 }

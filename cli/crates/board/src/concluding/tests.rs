@@ -93,4 +93,14 @@ fn the_pull_request_tells_what_was_built_and_not_the_last_fix() {
         card.push(item("result", vec![("text", string(said))]));
     }
     assert_eq!(built(&card), "By region");
+    let starts = item(
+        "note",
+        vec![("text", string("Branch b-2 from main in api"))],
+    );
+    card.say("lap", crate::value::text(&starts, "id"));
+    card.push(starts);
+    for said in ["", "Rounds the total", "Fixed the test again"] {
+        card.push(item("result", vec![("text", string(said))]));
+    }
+    assert_eq!(built(&card), "Rounds the total");
 }

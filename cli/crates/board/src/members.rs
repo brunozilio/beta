@@ -25,9 +25,10 @@ struct Row<'a> {
 }
 
 impl Row<'_> {
-    fn value(&self, me: &Person, profiles: &[Profile]) -> Value {
+    fn value(&self, me: &Person, profiles: &[Profile], seen: &[(String, u64)]) -> Value {
         let role = self.role.map_or(Value::Null, |role| string(role.name()));
         let active = self.active.map_or(Value::Null, Value::Bool);
+        let seen = seen.iter().find(|(id, _)| id == self.id);
         let signs = self.signs.iter().map(|each| string(*each)).collect();
         object(vec![
             ("id", string(self.id)),
@@ -37,6 +38,7 @@ impl Row<'_> {
             ("from", string(self.from)),
             ("role", role),
             ("active", active),
+            ("seen", figure(seen.map_or(0, |(_, at)| at * 1000))),
             ("signs", Value::Array(signs)),
             ("passkeys", figure(self.passkeys as u64)),
             ("you", Value::Bool(self.id == me.id)),
@@ -91,7 +93,9 @@ pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
         });
     }
     let profiles = people.profiles();
-    let drawn = rows.iter().map(|row| row.value(me, &profiles)).collect();
+    let seen = people.seen();
+    let drawn = rows.iter().map(|row| row.value(me, &profiles, &seen));
+    let drawn = drawn.collect();
     object(vec![("people", Value::Array(drawn))])
 }
 

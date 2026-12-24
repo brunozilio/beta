@@ -7,7 +7,7 @@ fn metrics_add_up_the_saved_sessions_tools_guardrails_and_tasks() {
     world.disk.output(3, "");
     all_ok(&played(&world, BYPASS, &["demo guardrails"]));
     all_ok(&played(&world, BYPASS, &["demo edit", "/metrics all"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     let page = &shown[shown.find("all sessions · 1 sessions · 2 tasks").unwrap()..];
     for expected in [
         "Cache hit rate            —",
@@ -35,7 +35,7 @@ fn what_was_used_before_a_compaction_stays_in_the_resources() {
         BYPASS,
         &["demo edit", "hello", "/compact", "/metrics all"],
     ));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     let resources = &shown[shown.rfind("Resources").unwrap()..];
     let write = resources.lines().find(|line| line.contains("Write"));
     let write = write.unwrap();

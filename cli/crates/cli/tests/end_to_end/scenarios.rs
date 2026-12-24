@@ -14,7 +14,7 @@ fn a_first_run_has_no_model_and_a_prompt_says_to_connect_one() {
             .unwrap_err()
             .contains("connect a provider")
     );
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("model      no model chosen"), "{shown}");
     assert!(!shown.contains("mock:"), "{shown}");
 }
@@ -26,13 +26,13 @@ fn a_bang_runs_the_command_without_asking_the_model_and_shows_its_output() {
     all_ok(&played(&world, 0, &["!git status", "!true"]));
     assert_eq!(world.disk.commands(), vec!["git status", "true"]);
     assert!(world.bench.requests().is_empty());
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("! git status\nnothing to commit\n(exit 1)"));
     assert!(shown.contains("! true\n(no output)"));
 }
 
 #[test]
-fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed() {
+fn a_bang_shows_only_the_output_since_the_page_already_shows_the_line() {
     let world = World::default();
     world.disk.output(0, "README.md\n");
     let result = with_app(&world, 0, true, |app| {
@@ -40,8 +40,8 @@ fn on_the_screen_a_bang_shows_only_the_output_since_the_line_is_already_echoed()
         handle(app, "!ls")
     });
     assert_eq!(result, Ok(()));
-    let shown = world.sink.text();
-    assert!(shown.contains("    README.md"), "{shown}");
+    let shown = world.sink.shown();
+    assert!(shown.contains("README.md"), "{shown}");
     assert!(!shown.contains("! ls"), "{shown}");
 }
 
@@ -75,38 +75,6 @@ fn with_suggestions_on_a_bang_asks_the_small_model_for_the_next_command() {
 }
 
 #[test]
-fn a_request_in_words_asks_the_small_model_with_the_last_command_ran() {
-    let world = World::default();
-    let results = with_app(&world, 0, true, |app| {
-        app.interactive = true;
-        let first = app.command_for("pegar o meu ip externo");
-        handle(app, "!curl ifconfig.me")?;
-        let second = app.command_for("sem formatação");
-        let quiet = app.draft_command("ping meu ip");
-        Ok::<_, String>((first, second, quiet))
-    });
-    let (first, second, quiet) = results.unwrap();
-    assert!(first.unwrap().is_some());
-    assert!(second.unwrap().is_some());
-    assert_eq!(quiet, Ok(None));
-    let commander = builtin::prompts::COMMANDER;
-    let tape = world.tape.lock().unwrap();
-    let asked: Vec<String> = tape
-        .iter()
-        .filter(|turn| turn.system == commander)
-        .map(|turn| format!("{:?}", turn.messages))
-        .collect();
-    assert_eq!(asked.len(), 2, "{asked:?}");
-    assert!(asked[0].contains("<request>pegar o meu ip externo</request>"));
-    assert!(!asked[0].contains("<previous>"));
-    assert!(
-        asked[1].contains("<previous>curl ifconfig.me</previous>"),
-        "{asked:?}"
-    );
-    assert!(asked[1].contains("<platform>macos aarch64</platform>"));
-}
-
-#[test]
 fn a_long_bang_output_shows_every_line() {
     let world = World::default();
     let lines: String = (1..=40).map(|n| format!("line {n}\n")).collect();
@@ -116,7 +84,7 @@ fn a_long_bang_output_shows_every_line() {
         handle(app, "!seq 40")
     });
     assert_eq!(result, Ok(()));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("line 1\n"), "{shown}");
     assert!(shown.contains("line 40"), "{shown}");
     assert!(!shown.contains("ctrl+o"), "{shown}");
@@ -133,7 +101,7 @@ fn the_edit_scenario_really_creates_and_edits_the_file_when_allowed() {
             .unwrap()
             .contains("first line, edited by the agent")
     );
-    assert!(world.sink.text().contains("Done: the file was created"));
+    assert!(world.sink.shown().contains("Done: the file was created"));
 }
 
 #[test]
@@ -145,7 +113,7 @@ fn in_a_git_checkout_an_edit_outside_a_worktree_is_stopped_even_in_bypass_mode()
         .unwrap();
     all_ok(&played(&world, BYPASS, &["demo edit"]));
     assert!(!world.disk.exists(NOTES));
-    assert!(world.sink.text().contains("the worktree guardrail"));
+    assert!(world.sink.shown().contains("the worktree guardrail"));
 }
 
 #[test]
@@ -204,7 +172,7 @@ fn with_nobody_to_approve_the_edit_scenario_changes_nothing() {
     let world = World::default();
     all_ok(&played(&world, 0, &["demo edit"]));
     assert!(!world.disk.exists(NOTES));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("no one can give it in this run"), "{shown}");
     assert!(!shown.contains("declined this call"), "{shown}");
 }
@@ -214,7 +182,7 @@ fn plan_mode_refuses_the_edit_and_says_to_plan_first() {
     let world = World::default();
     all_ok(&played(&world, 2, &["demo edit"]));
     assert!(!world.disk.exists(NOTES));
-    assert!(world.sink.text().to_lowercase().contains("plan"));
+    assert!(world.sink.shown().to_lowercase().contains("plan"));
 }
 
 #[test]
@@ -223,7 +191,7 @@ fn the_guardrails_scenario_is_stopped_four_times_even_in_bypass_mode() {
     world.disk.output(0, "");
     world.disk.output(3, "");
     all_ok(&played(&world, BYPASS, &["demo guardrails"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     for guardrail in ["workspace", "secrets", "retry"] {
         assert!(
             shown.contains(&format!("the {guardrail} guardrail")),
@@ -242,7 +210,7 @@ fn the_background_scenario_starts_reads_and_stops_a_server_that_bash_refused() {
     world.disk.output(0, "");
     world.disk.output(0, "listening on 3000");
     all_ok(&played(&world, BYPASS, &["demo background"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("the foreground guardrail"), "{shown}");
     assert!(shown.contains("Started bg_1"), "{shown}");
     assert!(shown.contains("listening on 3000"), "{shown}");
@@ -255,8 +223,8 @@ fn the_agents_scenario_runs_the_explore_agent_and_shows_its_report() {
     let world = World::default();
     world.disk.write("/work/README.md", "hi").unwrap();
     all_ok(&played(&world, 0, &["demo agents"]));
-    let shown = world.sink.text();
-    assert!(shown.contains("Done (1 tool use"), "{shown}");
+    let shown = world.sink.shown();
+    assert!(shown.contains("agent_done"), "{shown}");
     assert!(shown.contains("The explore agent reported back"));
 }
 
@@ -264,7 +232,7 @@ fn the_agents_scenario_runs_the_explore_agent_and_shows_its_report() {
 fn the_tasks_and_question_scenarios_run_to_the_end() {
     let world = World::default();
     all_ok(&played(&world, 0, &["demo tasks", "demo question"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("All three tasks are done"));
     assert!(shown.contains("Thanks."));
 }

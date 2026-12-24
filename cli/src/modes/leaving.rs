@@ -1,7 +1,7 @@
 use crate::hooks::guardrails::commands::{all, base, runs, verb};
 use crate::hooks::guardrails::protected;
 
-const OUTSIDE: [&str; 41] = [
+const OUTSIDE: [&str; 40] = [
     "gh",
     "glab",
     "hub",
@@ -42,7 +42,6 @@ const OUTSIDE: [&str; 41] = [
     "twine",
     "semantic-release",
     "git-lfs",
-    "agent-run",
 ];
 const FETCHERS: [&str; 5] = ["curl", "wget", "http", "https", "xh"];
 const HERE: [&str; 4] = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"];
@@ -161,7 +160,7 @@ pub(super) fn leaves(command: &str) -> bool {
     let raw = raw(command);
     let hidden = raw.iter().enumerate().any(|(at, word)| {
         let rest = &raw[at + 1..];
-        (base(word) == "git" && pushes(rest)) || base(word) == "agent-run"
+        base(word) == "git" && pushes(rest)
     });
     hidden
         || raw.iter().any(|word| credential(word))

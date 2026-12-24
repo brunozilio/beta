@@ -6,6 +6,7 @@ use crate::opinion::print;
 use crate::resuming::building;
 use crate::reviving::outgrown;
 use crate::starting::starts;
+use crate::stays;
 use crate::store::Store;
 use crate::tasks::{self, trees_of};
 use crate::value::{holds, object, set, string, text, within};
@@ -64,6 +65,12 @@ fn unprinted(card: &Card) -> bool {
 fn returning(card: &Card) -> bool {
     let busy = matches!(card.text("state"), "running" | "waiting");
     record(card).is_some() && card.is("column", BUILD) && !busy && !queued(card) && !starts(card)
+}
+
+pub fn rested(card: &Card) -> bool {
+    let busy = matches!(card.text("state"), "running" | "waiting");
+    let well = record(card).is_none() || has_worked(card);
+    well && !busy && !queued(card) && !starts(card)
 }
 
 fn merged(card: &Card) -> bool {
@@ -157,7 +164,12 @@ pub fn returns(store: &Store, programs: &Programs, id: &str) -> bool {
             return false;
         }
         match back {
-            Some(column) => card.say("column", column),
+            Some(column) => {
+                if column == DONE {
+                    stays::visited(&mut card.0);
+                }
+                card.say("column", column);
+            }
             None => {
                 forgotten(card);
                 outgrown(card);

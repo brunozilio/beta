@@ -63,3 +63,16 @@ fn a_weak_password_a_reserved_name_and_a_missing_role_are_refused_and_nothing_re
     let kept = std::fs::read_to_string(crate::files::folder(&home).join("people.json")).unwrap();
     assert!(!kept.contains(RIGHT));
 }
+
+#[test]
+fn a_person_who_changes_their_password_ends_the_key_they_were_given() {
+    let (home, keyed) = scratch("renewed");
+    let key = add(&home, "ana", Role::Viewer).unwrap();
+    assert!(keyed.signed("ana", &key).is_some());
+    keyed.renew("ana", "a password of hers").unwrap();
+    assert!(keyed.signed("ana", &key).is_none());
+    assert!(keyed.signed("ana", "a password of hers").is_some());
+    assert!(keyed.renew("ana", "short").is_err());
+    assert!(keyed.renew("nobody", "a password of hers").is_err());
+    let _ = std::fs::remove_dir_all(&home);
+}

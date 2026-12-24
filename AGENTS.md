@@ -1,4 +1,4 @@
-# Núcleo, workflows e terminal
+# Núcleo, workflows e servidor
 
 Um sistema agêntico em Rust, num repositório e num workspace só. O núcleo é só mecanismo, nenhuma política: contratos em `core/crates/sdk`, o loop em `core/crates/runtime`, a sessão e os eventos de hook em `core/crates/harness`, telemetria em `core/crates/telemetry`, o envelope em linhas JSON em `core/crates/wire` (`core/crates/wire/PROTOCOL.md`), o protocolo de sessão em `core/crates/serve` (`core/crates/serve/PROTOCOL.md`), as crates pequenas em `core/crates/json`, `core/crates/sys` e `core/crates/testkit` e as regras em `core/crates/rules`. O motor de workflows duráveis é parte do núcleo: cada crate guarda a sua parte no módulo `workflow` (definição, decisor, execução, telemetria e o protocolo de execução, `core/crates/serve/WORKFLOWS.md`; arquitetura em `CLAUDE.md`, Workflows). O programa `<nome>-engine` em `engine/stdio` (`<nome>` é o nome em `brand.toml`) fala os dois protocolos, `--stdio` o de sessão e `--runs` o de execução, com os adaptadores de máquina em `engine/machine`; o SDK em TypeScript, um pacote para os dois, em `sdk/typescript/`. O canal de terminal, o programa `<nome>`, fica em `cli/` (adaptadores, comandos, domínio e plugins; regras e arquitetura em `cli/CLAUDE.md`, resumo em `cli/AGENTS.md`). Os plugins de provedores ficam em repositórios próprios e usam as crates daqui por tag do git. Não chama outra aplicação; o engine só faz o HTTP que os provedores de um canal pedem. `ServiceMap` com o `repository` deste repositório dá as conexões atuais, que mudam com o código.
 
@@ -9,7 +9,7 @@ As regras completas de código, marca e git estão em `CLAUDE.md`.
 - Compilar: `cargo build`
 - Formatar: `cargo fmt --check`
 - Lint: `cargo clippy --all-targets -- -D warnings`
-- Testes: `cargo test` (alguns do terminal usam `node` e `curl` locais; nenhum precisa de rede, banco ou contêiner)
+- Testes: `cargo test` (alguns do servidor usam `node` e `curl` locais; nenhum precisa de rede, banco ou contêiner)
 - Linter, formatação e testes de tudo (núcleo, engine, cli e SDK): `make check` (precisa do Node 22 para o SDK)
 - Compilar e instalar o `<nome>`, o `<nome>-engine`, os plugins, o board e o SDK (com `npm link`): `make compile`
 - Ligar os hooks: `git config core.hooksPath .githooks`: `pre-commit` roda `make check`, `commit-msg` exige Conventional Commits, `pre-push` recusa push para `main`, que só muda por pull request.

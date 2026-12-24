@@ -9,6 +9,7 @@ use crate::people::Person;
 use crate::prompts::{LOOK, again, following, implementing, planning};
 use crate::queue::HELD;
 use crate::resuming::{building, standing};
+use crate::reviving::informed;
 use crate::rework;
 use crate::runner::commanded;
 use crate::starting;
@@ -205,9 +206,12 @@ impl Flow {
             ..
         } = work;
         self.readied(id)?;
+        let commands = commanded(&words);
+        if !commands && building(&self.card(id)?) {
+            self.renews(id)?;
+        }
         let card = self.card(id)?;
         let taken = tasks::snapshot(&self.programs, &card, &self.random.uuid());
-        let commands = commanded(&words);
         self.store.edit(id, |card| {
             if let Ok(taken) = taken {
                 checkpointed(card, &item, &taken);
@@ -236,7 +240,9 @@ impl Flow {
             String::new()
         };
         let told = following(&card, (&words, &standing), project.as_ref());
-        self.turn(id, told + &drawn, &images)
+        self.turn(id, informed(&card, told) + &drawn, &images)?;
+        self.heeded(id);
+        Ok(())
     }
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {

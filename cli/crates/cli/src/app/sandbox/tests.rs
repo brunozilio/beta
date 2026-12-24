@@ -36,7 +36,7 @@ fn only_the_variables_asked_for_the_lighter_build_and_git_s_own_hooks_go_in() {
     let variables = [
         ("CI", "1"),
         ("AWS_PROFILE", "prod"),
-        ("CARGO_INCREMENTAL", "0"),
+        ("CARGO_PROFILE_DEV_DEBUG", "1"),
         ("GIT_CONFIG_VALUE_0", "/home/me/hooks"),
         ("GIT_CONFIG_COUNT", "1"),
     ]
@@ -51,7 +51,7 @@ fn only_the_variables_asked_for_the_lighter_build_and_git_s_own_hooks_go_in() {
         names,
         [
             "CI",
-            "CARGO_INCREMENTAL",
+            "CARGO_PROFILE_DEV_DEBUG",
             "GIT_CONFIG_VALUE_0",
             "GIT_CONFIG_COUNT"
         ]

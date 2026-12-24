@@ -52,7 +52,7 @@ function outside(sum, name, about) {
 export function tasks(told, whole, more) {
   const most = Math.max(...told.tasks.map((each) => each.cost || 0), 0);
   const shown = whole ? told.tasks : told.tasks.slice(0, SHOWN);
-  const list = h("ul.set-list", {}, shown.map((each) => task(each, most)), outside(told.deleted, t("Deleted tasks"), t("Their sessions are kept, their names are not")), outside(told.apart, t("Outside a task"), t("The settings, the terminal and other sessions")));
+  const list = h("ul.set-list", {}, shown.map((each) => task(each, most)), outside(told.deleted, t("Deleted tasks"), t("Their sessions are kept, their names are not")), outside(told.apart, t("Outside a task"), t("The settings and other sessions")));
   const rest = shown.length < told.tasks.length ? h("button.btn.ghost.ug-more", { type: "button", onclick: more }, t("Show more")) : null;
   return [list, rest];
 }

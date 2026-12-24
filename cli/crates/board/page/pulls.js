@@ -9,6 +9,12 @@ export function pullsOf(card) {
   return card?.pull ? [{ ...card.pull, repo: "", base: shorter(card.base) }] : [];
 }
 
+export function lapOf(card) {
+  const items = card.items || [];
+  const at = card.lap ? items.findIndex((item) => item.id === card.lap) : -1;
+  return items.slice(at + 1);
+}
+
 export const isOpen = (pull) => pull?.state === "OPEN";
 export const conflicted = (pull) => isOpen(pull) && pull.mergeable === "CONFLICTING";
 export const failing = (pull) => isOpen(pull) && pull.checks === "failing";
@@ -80,7 +86,15 @@ function beforeOpening(card) {
   return readingNow(card) ? "reading" : "review";
 }
 
+const going = new Set();
+
+export function goes(id, on) {
+  if (on) going.add(id);
+  else going.delete(id);
+}
+
 export function pullNext(card, read = null) {
+  if (going.has(card?.id)) return "opening";
   const pulls = pullsOf(card);
   const open = pulls.filter(isOpen);
   const missing = card.column === "review" && Boolean(card.gate?.failed);

@@ -1,4 +1,4 @@
-use super::{brings, trusted, trusting};
+use super::{brings, trusted};
 use json::Value;
 use sdk::ports::Files;
 use testkit::Memory;
@@ -18,18 +18,9 @@ fn a_folder_brings_something_only_with_skills_agents_hooks_or_settings() {
 }
 
 #[test]
-fn a_trusted_folder_covers_the_folders_inside_it_and_trusting_keeps_the_rest() {
-    let config =
-        json::parse(r#"{"model":"m","trusted_folders":["/home/ana/work"]}"#).unwrap_or(Value::Null);
-    assert!(trusted(&config, "/home/ana/work"));
-    assert!(trusted(&config, "/home/ana/work/api/"));
-    assert!(!trusted(&config, "/home/ana/workshop"));
-    assert!(!trusted(&Value::Null, "/w"));
-    let more = trusting(&config, "/srv/app/");
-    assert!(trusted(&more, "/srv/app"));
-    assert!(trusted(&more, "/home/ana/work"));
-    assert_eq!(more.get("model").and_then(Value::as_str), Some("m"));
-    let again = trusting(&more, "/srv/app");
-    assert_eq!(again, more);
-    assert!(trusted(&trusting(&Value::Null, "/w"), "/w"));
+fn a_trusted_folder_covers_what_is_under_it_and_nothing_beside_it() {
+    let config = json::parse(r#"{"trusted_folders":["/srv/app/"]}"#).unwrap();
+    assert!(trusted(&config, "/srv/app") && trusted(&config, "/srv/app/api"));
+    assert!(!trusted(&config, "/srv/application") && !trusted(&config, "/srv"));
+    assert!(!trusted(&Value::Null, "/srv/app"));
 }

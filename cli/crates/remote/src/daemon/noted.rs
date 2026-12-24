@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use access::Principal;
 use json::Value;
 
 use crate::audit::{self, By};
@@ -24,21 +23,16 @@ pub(super) fn asked(home: &Path, hello: &Value) {
         Some(Value::Bool(false)) => " off",
         _ => "",
     };
-    let (plugin, person) = (cut(text(hello, "plugin")), cut(text(hello, "person")));
+    let plugin = cut(text(hello, "plugin"));
     let fields = [
         ("plugin", plugin.as_str()),
-        ("person", person.as_str()),
         ("workspace", text(hello, "workspace")),
     ];
     By::owner("terminal").note(home, &format!("daemon {}{on}", cut(kind)), &fields);
 }
 
 pub(super) fn refused(home: &Path, hello: &Value) {
-    let way = match kind(hello) {
-        "phone" => "phone",
-        _ => "terminal",
-    };
-    let fields = [("via", way), ("asked", &cut(kind(hello)))];
+    let fields = [("via", "terminal"), ("asked", &cut(kind(hello)))];
     audit::note(home, ("", ""), "enter refused", &fields);
 }
 
@@ -49,14 +43,6 @@ pub(super) fn delivered(home: &Path, hello: &Value, told: &Value) {
     };
     let watch = cut(text(hello, "watch"));
     By::itself("webhook", "daemon").note(home, did, &[("watch", &watch)]);
-}
-
-pub(super) fn came(home: &Path, person: &Principal, did: &str) {
-    let by = By {
-        who: person.clone(),
-        via: "phone",
-    };
-    by.note(home, did, &[]);
 }
 
 #[cfg(test)]
