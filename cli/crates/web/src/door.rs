@@ -139,6 +139,10 @@ impl Door {
         self.in_turn(|| self.identity.signed(name, password).is_some())
     }
 
+    pub(crate) fn renews(&self, name: &str, password: &str) -> Result<(), String> {
+        self.in_turn(|| self.identity.renew(name, password))?
+    }
+
     pub fn known(&self, name: &str) -> Option<Principal> {
         self.identity.known(name)
     }
@@ -197,14 +201,22 @@ impl Door {
         inside
     }
 
+    fn ended(&self, id: &str, but: &str) -> usize {
+        let mut held = self.held();
+        held.codes.retain(|_, each| each.principal.id != id);
+        held.promises
+            .retain(|_, each| each.entry.principal.id != id);
+        held.entries.alone(but, id)
+    }
+
     pub fn alone(&self, entry: &str) -> Option<(Principal, usize)> {
         let person = self.inside(entry)?;
-        let mut held = self.held();
-        held.codes.retain(|_, each| each.principal.id != person.id);
-        held.promises
-            .retain(|_, each| each.entry.principal.id != person.id);
-        let ended = held.entries.alone(entry, &person.id);
+        let ended = self.ended(&person.id, entry);
         Some((person, ended))
+    }
+
+    pub fn close(&self, id: &str) {
+        self.ended(id, "");
     }
 }
 

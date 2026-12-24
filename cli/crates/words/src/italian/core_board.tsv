@@ -7,6 +7,7 @@ Branch {} from {} in {}	Branch {} da {} in {}
 Branch {} from {}, in a new folder	Branch {} da {}, in una nuova cartella
 is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	non è una che un agente può usare qui; ometti tool per elencare quelle che può, e chiedi alla persona di fare il resto sulla bacheca
 nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	nessuno che abbia ancora accesso ha chiesto questo turno, quindi la bacheca non gli dice nulla; la persona può inviare un messaggio all'attività e chiedere di nuovo
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	il branch {} ha su GitHub modifiche in conflitto con quelle di questo task; chiedi all'agente di unirle
 this is the task you are working on; the person changes it on the board	questa è l'attività su cui stai lavorando; la persona la modifica sulla bacheca
 choose a limit from 1 to {}, or 0 for none	scegli un limite da 1 a {}, o 0 per nessuno
 choose which limit to change: planning or working	scegli quale limite cambiare: planning o working
@@ -130,7 +131,7 @@ a squad holds at most {} members	una squad ha al massimo {} membri
 change either the role or whether the access is active	cambia il ruolo oppure se l'accesso è attivo
 choose viewer, approver, operator or admin	scegli viewer, approver, operator o admin
 nobody by that name has access here	nessuno con quel nome ha accesso qui
-people who sign in with the company account get their role and access from its groups; change them there	chi entra con l'account aziendale riceve ruolo e accesso dai suoi gruppi; cambiali lì
+people who sign in with the company account get their role from its groups; change it there	chi entra con l'account aziendale riceve il ruolo dai suoi gruppi; cambialo lì
 the owner enters with this computer's key and cannot be changed here	il proprietario entra con la chiave di questo computer e non può essere cambiato qui
 write the person's name, up to 64 characters	scrivi il nome della persona, al massimo 64 caratteri
 you cannot change your own access; ask another administrator	non puoi cambiare il tuo accesso; chiedi a un altro amministratore
@@ -276,6 +277,7 @@ the changes moved since; reload the review	le modifiche sono cambiate nel fratte
 No commits on the branch, so there is nothing to review	Nessun commit sul branch, quindi niente da revisionare
 there is nothing on the branch to open a pull request with	il branch non contiene nulla con cui aprire una pull request
 another repository of this task has no pull request yet; open it too	un altro repository di questa attività non ha ancora una pull request; apri anche quella
+a merge is still under way in {}; finish it there before going on	un merge è ancora in corso in {}; finiscilo lì prima di continuare
 The server restarted	Il server è stato riavviato
 The result was not kept: {}	Il risultato non è stato conservato: {}
 it named more than {} files	ha indicato più di {} file
@@ -298,3 +300,18 @@ the audit filter `by` is people or agents	il filtro `by` dell'audit è people o 
 search for {} to {} characters	cerca da {} a {} caratteri
 write the month's limit in whole dollars, up to 1,000,000	scrivi il limite del mese in dollari interi, fino a 1.000.000
 that squad no longer exists; reload the page	questa squad non esiste più; ricarica la pagina
+say whether the queue is paused: true or false	indica se la coda è in pausa: true o false
+this task is not in the queue	questa attività non è in coda
+Running on the central server	In esecuzione sul server centrale
+Running on {}	In esecuzione su {}
+{} did not come back; running on the central server	{} non è tornato; in esecuzione sul server centrale
+{} did not come back; running on {}	{} non è tornato; in esecuzione su {}
+Lost the connection to {}; waiting for it	Connessione persa con {}; in attesa che torni
+{} is back	{} è tornato
+{} does not have the image the commands run in	{} non ha l'immagine in cui girano i comandi
+cannot move the task: {}	impossibile spostare l'attività: {}
+choose a limit from 1 to {}	scegli un limite da 1 a {}
+that worker is no longer connected	quel worker non è più connesso
+that worker is no longer connected; choose another	quel worker non è più connesso; scegline un altro
+choose which queue to pause: planning or working	scegli quale coda mettere in pausa: planning o working
+name the message with letters, digits and hyphens	dai al messaggio un nome con lettere, cifre e trattini

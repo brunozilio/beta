@@ -32,7 +32,7 @@ needs Java {}+, found none	nécessite Java {}+, aucun trouvé
 needs Java {}+, found {}	nécessite Java {}+, trouvé {}
 provider returned HTTP {}	le fournisseur a renvoyé HTTP {}
 provider returned HTTP {}: {}	le fournisseur a renvoyé HTTP {} : {}
-Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	À lire avant la première étape qui utilise les outils du navigateur (tabs_context_mcp, navigate, read_page, computer, browser_batch et les autres), qui agissent dans le Chrome de la personne via l'extension, avec ses connexions, dans leur propre groupe d'onglets. Utilisez-les pour vérifier à la main une modification web. Ils ne sont proposés qu'après que la personne a lancé /browser.
+Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own, or, with none connected, in a browser on the server that is signed in to nothing. Use them to check a web change by hand.	À lire avant la première étape qui utilise les outils du navigateur (tabs_context_mcp, navigate, read_page, computer, browser_batch et les autres), qui agissent dans le Chrome de la personne via l'extension, avec ses connexions, dans leur propre groupe d'onglets, ou, si aucun n'est connecté, dans un navigateur du serveur sans aucune connexion. Utilisez-les pour vérifier à la main une modification web.
 runs {}	exécute {}
 skipped {}: {}	{} ignoré : {}
 Telemetry was not sent: {}	La télémétrie n'a pas été envoyée : {}
@@ -419,3 +419,4 @@ nobody was there to allow it	personne n'était là pour l'autoriser
 this publishes work whose review has not ended. Accept only if you asked for this	ceci publie un travail dont la revue n'est pas terminée. Acceptez seulement si vous l'avez demandé
 it publishes the work before the review ends	cela publie le travail avant la fin de la revue
 protection of the review	protection de la revue
+the command was stopped while the task waited for its worker	la commande a été arrêtée pendant que la tâche attendait son worker

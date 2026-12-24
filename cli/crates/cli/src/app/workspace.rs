@@ -150,6 +150,7 @@ pub fn prepare(
     let built = super::lighter::built(Path::new(home), Path::new(&root), &variables());
     passed.variables.extend(built);
     let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
+    let sandbox = super::sandbox::away(sandbox, home);
     let sandbox = sandbox.map(|sandbox| {
         let (sandbox, told) = sandbox.settled();
         problems.extend(told);
@@ -225,10 +226,13 @@ pub(crate) fn session<'a>(
         mode.contained().enter();
     }
     prepared.trail.contained_by(mode.contained());
+    let visiting = super::guest::visiting(&prepared.trail);
+    let screen = crate::station::offer(prepared.sandbox.as_ref(), visiting);
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
+    parts.tools.extend(screen);
     parts.tools.extend(builtin::tools::workflow::tools(desk));
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());

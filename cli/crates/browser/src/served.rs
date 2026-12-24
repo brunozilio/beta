@@ -132,6 +132,7 @@ pub fn call(home: &Home, key: &str, (name, input): (&str, &Value)) -> Result<Val
         ask: None,
         cancel: &AtomicBool::new(false),
         connect_wait: CONNECT_WAIT,
+        relayed: false,
     };
     Ok(session.call(name, input))
 }

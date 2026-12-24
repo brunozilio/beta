@@ -161,3 +161,21 @@ fn nobody_approves_from_another_page_or_without_choosing_anything() {
     assert!(approved(&server, "", (&client, "see")).starts_with("HTTP/1.1 401"));
     server.stop();
 }
+
+#[test]
+fn a_worker_s_sign_in_calls_no_tool_and_ends_when_it_is_disconnected() {
+    let server = site_with(Some(board()), None);
+    let (client, cookie) = (registered(&server), entered(&server, "ana"));
+    let head =
+        format!("POST /api/oauth/approve HTTP/1.1\r\nOrigin: http://localhost\r\nCookie: {cookie}");
+    let given = |scopes: &str| {
+        let query = format!("{}&scope=worker", query(&client));
+        format!(r#"{{"query":"{query}","scopes":"{scopes}"}}"#)
+    };
+    assert!(asked(&server, &head, &given("see")).starts_with("HTTP/1.1 400"));
+    let code = code(&asked(&server, &head, &given("worker")));
+    let tokens = body(&exchange(&server, &client, (&code, VERIFIER)));
+    assert_eq!(text(&tokens, "scope"), "worker offline_access");
+    assert!(mcp(&server, &text(&tokens, "access_token"), CALL).starts_with("HTTP/1.1 401"));
+    server.stop();
+}

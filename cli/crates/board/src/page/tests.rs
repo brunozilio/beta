@@ -31,6 +31,23 @@ fn every_file_of_the_page_is_embedded_and_served_under_its_own_name() {
     assert!(index.contains("<div id=\"app\">"));
 }
 
+#[test]
+fn the_files_are_listed_one_a_line_and_in_order_so_two_changes_seldom_meet() {
+    for (file, list) in [
+        ("scripts.rs", include_str!("scripts.rs")),
+        ("sheets.rs", include_str!("sheets.rs")),
+    ] {
+        let named = list.lines().filter(|line| line.starts_with("    "));
+        let named: Vec<&str> = named.collect();
+        assert!(named.len() > 20, "{file}");
+        assert!(
+            named.iter().all(|line| line.matches('"').count() == 2),
+            "{file}"
+        );
+        assert!(named.is_sorted(), "{file}: keep the names in order");
+    }
+}
+
 const REFUSED: [&str; 26] = [
     "ad",
     "ads",

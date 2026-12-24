@@ -43,8 +43,9 @@ impl Flow {
         if let Some(member) = members.iter().find(|member| member.name == id) {
             return member.active.then_some(member.role.min(role));
         }
-        let elsewhere = role == Role::Owner || id.starts_with(COMPANY);
-        elsewhere.then_some(role)
+        let company =
+            || id.starts_with(COMPANY) && !self.people.barred().iter().any(|each| each == id);
+        (role == Role::Owner || company()).then_some(role)
     }
 
     fn reaches(&self, by: &Maker, card: &Card) -> bool {

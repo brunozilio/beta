@@ -4,7 +4,7 @@ import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./p
 import { pendingDialog } from "./dialogs.js";
 import { owns } from "./rights.js";
 
-const DRIVEN = new Set(["result", "pull", "review", "failed", "merge", "conflict", "checks"]);
+const DRIVEN = new Set(["worker", "result", "pull", "review", "failed", "merge", "conflict", "checks"]);
 const EARLY = 5;
 
 function lastOf(items, kind) {
@@ -12,15 +12,22 @@ function lastOf(items, kind) {
   return null;
 }
 
+export function handStopped(card) {
+  if (card.state !== "failed") return false;
+  const last = (card.items || []).findLast((item) => ["error", "user", "verdict", "result"].includes(item.kind));
+  return last?.kind !== "error";
+}
+
 export function waitsOf(card) {
   const waits = [];
+  if (card.away) waits.push({ kind: "worker", key: `${card.id}:worker:${card.away.at}`, at: card.away.at });
   const ask = pendingAsk(card);
   if (ask && (ask.ask === "question" || ask.ask === "permission")) waits.push({ kind: ask.ask, key: `${card.id}:${ask.ask}:${ask.id}`, at: ask.at || card.updatedAt, ask });
   else if (card.planState === "pending" && card.state !== "running" && !pendingDialog(card)) {
     const plan = lastOf(card.items, "plan");
     waits.push({ kind: "plan", key: `${card.id}:plan:${plan?.id || "plan"}`, at: plan?.at || card.updatedAt, plan });
   }
-  if (card.state === "failed") {
+  if (card.state === "failed" && !handStopped(card)) {
     const error = lastOf(card.items, "error");
     const last = error || card.items[card.items.length - 1];
     waits.push({ kind: "failed", key: `${card.id}:failed:${last?.id || "stopped"}`, at: last?.at || card.updatedAt, error });
@@ -56,6 +63,21 @@ export function inboxOf(cards, { me, may, marks, now }) {
     .map((item) => ({ ...item, until: until[item.key] }))
     .sort((one, two) => one.until - two.until || two.at - one.at);
   return { open, snoozed };
+}
+
+const HOUR = 3_600_000;
+const NOON = 12;
+const AFTERNOON = 14;
+
+export function snoozeTimes(now) {
+  const day = new Date(now);
+  const later = new Date(day.getFullYear(), day.getMonth(), day.getDate(), AFTERNOON).getTime();
+  const all = [
+    { id: "hour", until: now + HOUR },
+    { id: "afternoon", until: day.getHours() >= EARLY && day.getHours() < NOON ? later : 0 },
+    { id: "tomorrow", until: snoozeUntil(now) },
+  ];
+  return all.filter((each) => each.until);
 }
 
 export function snoozeUntil(now) {

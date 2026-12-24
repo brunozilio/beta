@@ -45,6 +45,15 @@ fn typed_words_take_the_first_decision_left_open_and_the_drawing_waits_no_more()
 }
 
 #[test]
+fn a_drawing_whose_question_is_over_holds_no_plan() {
+    let mut now = card("");
+    assert!(open(&now));
+    now.mark("q", "expired", None);
+    assert_eq!(picks(&now), "[null,0,null]");
+    assert!(!open(&now));
+}
+
+#[test]
 fn a_drawing_the_tool_refused_is_no_drawing_and_one_cut_by_a_restart_still_is() {
     let drawn = |status: &str| {
         let more =

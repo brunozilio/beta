@@ -41,7 +41,7 @@ export function shortcut(event, since = Infinity) {
   if (event.shiftKey && HOPS[event.key]) return hop(event);
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return null;
   if (since < CHORD && PLACES[event.key]) return `go:${PLACES[event.key]}`;
-  return { "[": "rail", c: "compose", n: "write", g: "chord" }[event.key] ?? null;
+  return { "[": "rail", "?": "help", c: "compose", n: "write", g: "chord" }[event.key] ?? null;
 }
 
 export function initials(name) {

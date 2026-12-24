@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { toggleMenu } from "./menu.js";
-import { OFF, STAGES, chosenFor, openGrid, saidOf, tierName } from "./modelgrid.js";
+import { OFF, STAGES, chosenFor, openModels, saidOf, tierName } from "./modelgrid.js";
 import { modelLabel } from "./models.js";
 
 export function roleOf(stage, now) {
@@ -17,7 +17,7 @@ export function createStageModels({ now, may, choose }) {
 
   function open(anchor, stage) {
     if (anchor.getAttribute("aria-expanded") === "true") return toggleMenu({ anchor });
-    openGrid({ anchor, side: "auto", now, choose, stages: [stage] });
+    openModels({ anchor, side: "auto", now, choose, stage });
   }
 
   function make(stage, drives) {

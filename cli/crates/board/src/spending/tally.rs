@@ -1,5 +1,5 @@
 use super::filter::{Filter, NONE};
-use super::line::{From, Key, Session, Sum};
+use super::line::{Key, Session, Sum};
 use super::models;
 use super::shelf::Held;
 use super::ties::{Tie, Ties};
@@ -10,26 +10,14 @@ pub struct Row {
     pub tie: Tie,
     pub model: String,
     pub parts: [String; 4],
-    pub marked: bool,
     pub sum: Sum,
 }
 
-pub fn account(from: From, provider: &str, person: &str) -> String {
-    match from {
-        From::Own => format!("own:{provider}:{person}"),
-        From::Server => format!("server:{provider}"),
-        From::Unknown => format!("unknown:{provider}"),
-    }
-}
-
 fn row(ties: &Ties, (tie, session): (Tie, &Session), (key, sum): (&Key, &Sum)) -> Row {
-    let person = ties.person(tie, session, key);
-    let from = ties.from(tie, key);
-    let whose = if key.by.is_empty() { person } else { &key.by };
     let parts = [
-        person.to_string(),
+        ties.person(tie, session, key).to_string(),
         ties.squad(tie).to_string(),
-        account(from, models::provider(&key.model), whose),
+        models::provider(&key.model).to_string(),
         models::plain(&key.model),
     ];
     Row {
@@ -37,7 +25,6 @@ fn row(ties: &Ties, (tie, session): (Tie, &Session), (key, sum): (&Key, &Sum)) -
         tie,
         model: models::bare(&key.model).to_string(),
         parts,
-        marked: key.from != From::Unknown,
         sum: *sum,
     }
 }
@@ -68,11 +55,6 @@ pub struct Tally {
     pub bars: Vec<HashMap<String, Sum>>,
     pub series: HashMap<String, Sum>,
     pub oldest: Option<i64>,
-    pub marked: Option<i64>,
-}
-
-fn earliest(kept: &mut Option<i64>, at: i64) {
-    *kept = Some(kept.map_or(at, |before| before.min(at)));
 }
 
 impl Tally {
@@ -97,10 +79,7 @@ impl Tally {
     }
 
     fn take(&mut self, row: &Row, filter: &Filter) {
-        earliest(&mut self.oldest, row.at);
-        if row.marked {
-            earliest(&mut self.marked, row.at);
-        }
+        self.oldest = Some(self.oldest.map_or(row.at, |before| before.min(row.at)));
         let series = self.series.entry(row.parts[2].clone());
         series.or_default().add(&row.sum);
         if row.parts[3] != NONE {

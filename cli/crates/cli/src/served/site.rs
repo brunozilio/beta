@@ -1,5 +1,6 @@
 use super::board::{Boarding, opened};
 use super::browsers::Browsers;
+use super::crew::Crew;
 use super::directory::{Kept, provisioning, standing, token};
 use super::documents::Documents;
 use super::ledger::Signed;
@@ -134,9 +135,26 @@ impl Served {
     }
 
     fn boarded(&self, workspace: &str) -> Option<Arc<Board>> {
-        let board = opened(&self.home, workspace, launcher::inherited());
+        let board = opened(
+            (&self.home, self.door.clone()),
+            workspace,
+            launcher::inherited(),
+        );
         let noted = |problem: String| journal::note(&self.home, &problem);
         board.map_err(noted).ok()
+    }
+
+    fn crewed(&self, board: &Arc<Board>) -> Arc<dyn web::Crew> {
+        let hub = worker::Hub::default();
+        if let Err(problem) = worker::relay::listen(&hub, &self.home) {
+            journal::note(&self.home, &problem);
+        }
+        let crew = Arc::new(Crew {
+            hub,
+            door: self.door.clone(),
+        });
+        board.worked_by(crew.clone());
+        crew
     }
 
     fn browsers(&self, board: &Arc<Board>, published: bool) -> Arc<Browsers> {
@@ -184,6 +202,7 @@ impl Served {
         let workspace = self.workspace(&user)?;
         let provisioned = self.provisioned(&user)?;
         let board = self.boarded(&workspace);
+        let crew = board.as_ref().map(|board| self.crewed(board));
         let reached = board
             .as_ref()
             .map(|board| (Arc::clone(board), self.browsers(board, url.is_some())));
@@ -199,10 +218,11 @@ impl Served {
             provisioned,
             noted: self.noted(),
             board: shown,
-            people: Some(Arc::new(Roll::at(&self.home))),
+            people: Some(Arc::new(Roll::at(&self.home, self.door.clone()))),
             browsers,
             documents: Some(Arc::new(Documents)),
             calls: web::Calls::default(),
+            crew,
             private,
         });
         let server = match server {

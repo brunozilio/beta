@@ -11,6 +11,7 @@ pub use standing::{admit, assign};
 use crate::files::{self, same};
 use crate::value::{object, string, text};
 
+pub mod barred;
 mod marks;
 mod passkeys;
 mod password;
@@ -186,6 +187,10 @@ impl Identity for Keyed {
             name: found.name,
             role: found.role,
         })
+    }
+
+    fn renew(&self, name: &str, password: &str) -> Result<(), String> {
+        password::renew(&self.home, name, password)
     }
 
     fn signed(&self, name: &str, password: &str) -> Option<String> {

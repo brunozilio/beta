@@ -1,5 +1,5 @@
 import { h, icon } from "./dom.js";
-import { whenOf } from "./figures.js";
+import { inOf, whenOf } from "./figures.js";
 import { logo, markOf, plug } from "./logos.js";
 import { fullest, spentOf } from "./providers.js";
 import { meter, nearLimit, shareOf } from "./setkit.js";
@@ -22,7 +22,7 @@ function noteOf(row) {
   return { text: row.account.plan || "" };
 }
 
-export function accountRow(row, on, open, owns) {
+export function accountRow(row, on, open, owns, whose = [row.who]) {
   const note = noteOf(row);
   const most = row.kind === "ai" ? fullest(row.account.windows) : null;
   return h(
@@ -31,13 +31,13 @@ export function accountRow(row, on, open, owns) {
     h("span.set-tile", {}, markFor(row)),
     h("span.set-two", {}, h("strong", {}, row.name), note.text ? h(`small${note.look || ""}`, {}, note.text) : null),
     most && !on ? meter(most.used, "i.set-meter.small") : null,
-    owns ? h("span.set-who", {}, row.who === "own" ? t("Only me") : t("Everyone")) : null,
+    owns ? h("span.set-who", {}, whose.map((who) => (who === "own" ? t("Only me") : t("Everyone"))).join(" · ")) : null,
     icon("down"),
   );
 }
 
 function windowRow(each) {
-  return h("div.set-use.whole", {}, h("span", {}, each.label, each.resets ? h("small", {}, t("Resets {}", whenOf(each.resets))) : null), meter(each.used), h("em", {}, `${shareOf(each.used)}%`));
+  return h("div.set-use.whole", {}, h("span", {}, each.label, each.resets ? h("small", { "data-tip": whenOf(each.resets), "data-side": "top" }, t("Resets {}|soon", inOf(each.resets))) : null), meter(each.used), h("em", {}, `${shareOf(each.used)}%`));
 }
 
 function doing(row, can, does) {

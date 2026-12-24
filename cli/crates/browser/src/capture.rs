@@ -41,6 +41,7 @@ pub fn capture(asked: &Capture, cancel: &AtomicBool) -> Result<String, String> {
         ask: None,
         cancel,
         connect_wait: CONNECT_WAIT,
+        relayed: false,
     };
     let device = session.device()?;
     let wait = Duration::from_secs(asked.seconds + SPARE);

@@ -9,8 +9,10 @@ use json::Value;
 
 const SIGNED: &str = "sso:";
 const LONGEST: usize = 64;
+const LONGEST_ID: usize = 200;
 const ROLES: [Role; 4] = [Role::Viewer, Role::Approver, Role::Operator, Role::Admin];
-const COMPANY: &str = "people who sign in with the company account get their role and access from its groups; change them there";
+const COMPANY: &str =
+    "people who sign in with the company account get their role from its groups; change it there";
 const YOURSELF: &str = "you cannot change your own access; ask another administrator";
 const OWNER: &str = "the owner enters with this computer's key and cannot be changed here";
 
@@ -25,9 +27,10 @@ struct Row<'a> {
 }
 
 impl Row<'_> {
-    fn value(&self, me: &Person, profiles: &[Profile]) -> Value {
+    fn value(&self, me: &Person, profiles: &[Profile], seen: &[(String, u64)]) -> Value {
         let role = self.role.map_or(Value::Null, |role| string(role.name()));
         let active = self.active.map_or(Value::Null, Value::Bool);
+        let seen = seen.iter().find(|(id, _)| id == self.id);
         let signs = self.signs.iter().map(|each| string(*each)).collect();
         object(vec![
             ("id", string(self.id)),
@@ -37,6 +40,7 @@ impl Row<'_> {
             ("from", string(self.from)),
             ("role", role),
             ("active", active),
+            ("seen", figure(seen.map_or(0, |(_, at)| at * 1000))),
             ("signs", Value::Array(signs)),
             ("passkeys", figure(self.passkeys as u64)),
             ("you", Value::Bool(self.id == me.id)),
@@ -58,13 +62,13 @@ fn kept(member: &Member) -> Row<'_> {
     }
 }
 
-fn company<'a>(known: &'a Known, me: &Person) -> Row<'a> {
+fn company<'a>(known: &'a Known, me: &Person, barred: &[String]) -> Row<'a> {
     Row {
         id: &known.id,
         name: &known.name,
         from: "sso",
         role: (known.id == me.id).then_some(me.role),
-        active: None,
+        active: Some(!barred.contains(&known.id)),
         signs: vec!["sso"],
         passkeys: 0,
     }
@@ -74,7 +78,8 @@ pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
     let members = people.all();
     let mut rows: Vec<Row> = members.iter().map(kept).collect();
     let signed = met.iter().filter(|each| each.id.starts_with(SIGNED));
-    rows.extend(signed.map(|each| company(each, me)));
+    let barred = people.barred();
+    rows.extend(signed.map(|each| company(each, me, &barred)));
     if !rows.iter().any(|row| row.id == me.id) {
         rows.push(Row {
             id: &me.id,
@@ -91,7 +96,9 @@ pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
         });
     }
     let profiles = people.profiles();
-    let drawn = rows.iter().map(|row| row.value(me, &profiles)).collect();
+    let seen = people.seen();
+    let drawn = rows.iter().map(|row| row.value(me, &profiles, &seen));
+    let drawn = drawn.collect();
     object(vec![("people", Value::Array(drawn))])
 }
 
@@ -103,7 +110,11 @@ fn role(body: &Value) -> Result<Role, Refused> {
 
 fn named(body: &Value) -> Result<&str, Refused> {
     let name = text(body, "name").trim();
-    match !name.is_empty() && name.chars().count() <= LONGEST {
+    let most = match name.starts_with(SIGNED) {
+        true => LONGEST_ID,
+        false => LONGEST,
+    };
+    match !name.is_empty() && name.chars().count() <= most {
         true => Ok(name),
         false => Err(refuse(400, "write the person's name, up to 64 characters")),
     }
@@ -113,18 +124,27 @@ fn conflict(why: String) -> Refused {
     Refused(409, why)
 }
 
-pub(crate) fn changed(people: &dyn People, me: &Person, body: &Value) -> Result<(), Refused> {
+pub(crate) fn changed(
+    (people, met): (&dyn People, &[Known]),
+    me: &Person,
+    body: &Value,
+) -> Result<(), Refused> {
     let name = named(body)?;
-    if name.starts_with(SIGNED) {
-        return Err(conflict(COMPANY.to_string()));
-    }
     if name == me.id {
         return Err(refuse(403, YOURSELF));
+    }
+    let signed = name.starts_with(SIGNED);
+    if signed && body.get("role").is_some() {
+        return Err(conflict(COMPANY.to_string()));
     }
     if name == Role::Owner.name() {
         return Err(conflict(OWNER.to_string()));
     }
-    if !people.all().iter().any(|each| each.name == name) {
+    let known = match signed {
+        true => met.iter().any(|each| each.id == name),
+        false => people.all().iter().any(|each| each.name == name),
+    };
+    if !known {
         return Err(refuse(404, "nobody by that name has access here"));
     }
     match (body.get("role"), body.get("active")) {
@@ -139,6 +159,9 @@ pub(crate) fn changed(people: &dyn People, me: &Person, body: &Value) -> Result<
 
 pub(crate) fn invited(people: &dyn People, body: &Value) -> Told {
     let (name, role) = (named(body)?, role(body)?);
+    if name.starts_with(SIGNED) {
+        return Err(conflict(COMPANY.to_string()));
+    }
     if name == Role::Owner.name() || people.all().iter().any(|each| each.name == name) {
         return Err(conflict(format!("{name} already has access")));
     }
@@ -149,12 +172,13 @@ pub(crate) fn invited(people: &dyn People, body: &Value) -> Told {
 impl Board {
     pub(crate) fn people_call(&self, call: &Call) -> Told {
         let people = self.people.as_ref();
+        let met = self.flow.roster.all();
         match call.route {
             "POST /api/people" => return invited(people, &call.body),
-            "PUT /api/people" => changed(people, call.person, &call.body)?,
+            "PUT /api/people" => changed((people, &met), call.person, &call.body)?,
             _ => {}
         }
-        Ok(listed(people, &self.flow.roster.all(), call.person))
+        Ok(listed(people, &met, call.person))
     }
 }
 

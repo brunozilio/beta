@@ -6,6 +6,13 @@ import { planKey } from "../page/dock.js";
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
 const todo = (id, todos) => ({ id, kind: "tool", name: "TodoWrite", status: "done", input: { todos } });
 
+test("a stage that passed is ticked, the one under way keeps its own mark and those ahead are empty", () => {
+  const marks = (more) => stagesOf({ id: "c", state: "idle", items: [], pull: null, ...more }).map((stage) => stage.mark);
+  assert.deepEqual(marks({ column: "backlog" }), ["brief", "plan", "plan", "plan", "plan"]);
+  assert.deepEqual(marks({ column: "working" }), ["shipped", "shipped", "build", "plan", "plan"]);
+  assert.deepEqual(marks({ column: "done" }), ["shipped", "shipped", "shipped", "shipped", "shipped"]);
+});
+
 test("the stage in reach follows the column, and a merged pull request reaches the last one", () => {
   assert.equal(reachOf(card({ column: "backlog" })), 0);
   assert.equal(reachOf(card({ column: "planning" })), 1);

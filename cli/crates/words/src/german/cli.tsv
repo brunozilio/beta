@@ -113,7 +113,6 @@ Log in to your {} account	Melde dich bei deinem {}-Konto an
 Enter your username…	Gib deinen Benutzernamen ein…
 Enter your password…	Gib dein Passwort ein…
 or continue with	oder weiter mit
-SSO is not set up on this server yet.	SSO ist auf diesem Server noch nicht eingerichtet.
 Could not open a browser here. Open this link on any device:	Hier ließ sich kein Browser öffnen. Öffne diesen Link auf einem beliebigen Gerät:
 Paste the address	Adresse einfügen
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update bringt dieses Programm auf die neueste Version; für den Server nutze {0} cloud update.
@@ -162,7 +161,7 @@ Manage the server	Den Server verwalten
 Change squads, people, permissions and the console	Squads, Personen, Berechtigungen und die Konsole ändern
 {0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list zeigt, wer diesen Server betreten darf; {0} access add <name> viewer|approver|operator|admin gibt jemandem ein eigenes Passwort, zum Zusehen, auch zum Genehmigen oder für alles; {0} access remove <name> nimmt es zurück und meldet die Person ab; {0} access password <name> [role] liest ein Passwort für sie von der Standardeingabe; {0} access passkeys <name> listet die Passkeys dieser Person auf, und remove <passkey> oder remove all danach entfernt sie.
 {0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.	{0} daemon status zeigt das Programm, das die Webseite und die Watches im Hintergrund ausführt; {0} daemon stop beendet es; {0} daemon restart startet es neu; {0} daemon logs zeigt seine letzten Zeilen.
-{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	{0} läuft auf einem Server und wird im Browser benutzt.\n\n{0} server startet es hier, und {0} web öffnet seine Seite.\n{0} cloud install richtet Schritt für Schritt einen Server ein; {0} cloud --help sagt, was ihn pflegt.\n{0} access list zeigt, wer eintreten darf; {0} access password <name> ändert ein Passwort.\n{0} daemon status zeigt, was im Hintergrund läuft.\n{0} plugins, {0} workflow, {0} mail und {0} sign-in sind für Skripte.\n{0} -p <prompt> antwortet einmal und endet.\n{0} update bringt dieses Programm auf die neueste Version, und {0} --version nennt sie.
+{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	{0} läuft auf einem Server und wird im Browser benutzt.\n\n{0} server startet es hier, und {0} web öffnet seine Seite.\n{0} cloud install richtet Schritt für Schritt einen Server ein; {0} cloud --help sagt, was ihn pflegt.\n{0} worker connect <Adresse> macht diesen Rechner zu einem Worker eines Servers.\n{0} access list zeigt, wer eintreten darf; {0} access password <name> ändert ein Passwort.\n{0} daemon status zeigt, was im Hintergrund läuft.\n{0} plugins, {0} workflow, {0} mail und {0} sign-in sind für Skripte.\n{0} -p <prompt> antwortet einmal und endet.\n{0} update bringt dieses Programm auf die neueste Version, und {0} --version nennt sie.
 Pages of plugins: {}	Seiten von Plugins: {}
 Work under way: {}	Laufende Arbeit: {}
 {} is not a command.\n\n{}	{} ist kein Befehl.\n\n{}
@@ -176,3 +175,16 @@ Failed	Fehlgeschlagen
 Free space	Freier Platz
 No matches	Keine Treffer
 {}/{} tokens ({})	{}/{} Tokens ({})
+Run the tasks' commands	Die Befehle der Aufgaben ausführen
+Receive the code of the tasks and run their commands in containers	Den Code der Aufgaben erhalten und ihre Befehle in Containern ausführen
+{} is not the address of a server; give it as https://beta.example.com	{} ist keine Serveradresse; gib sie als https://beta.example.com an
+Working for {}. Press ctrl+c to stop.	Arbeitet für {}. Drücke ctrl+c zum Beenden.
+This machine is no longer a worker.	Dieser Rechner ist kein Worker mehr.
+Worker {}	Worker {}
+Sign in on the page that opened in your browser, or open this address:\n{}	Melde dich auf der Seite an, die sich im Browser geöffnet hat, oder öffne diese Adresse:\n{}
+the answer came from another server; try again	die Antwort kam von einem anderen Server; versuche es noch einmal
+{} did not answer as a server of {} ({})	{} hat nicht wie ein Server von {} geantwortet ({})
+{} no longer takes this worker's sign-in; run `{} worker connect {}` again	{} akzeptiert die Anmeldung dieses Workers nicht mehr; führe `{} worker connect {}` erneut aus
+Connected to {}	Verbunden mit {}
+Cannot reach {}, trying again: {}	{} ist nicht erreichbar, neuer Versuch: {}
+{0} worker connect <address> makes this machine a worker of that server: it signs in through the browser and runs the commands of its tasks in containers until you stop it; with --key <API key>, or the key in {1}, it opens no browser, as on a server; {0} worker goes on with the server it already knows; {0} worker disconnect forgets it.	{0} worker connect <Adresse> macht diesen Rechner zu einem Worker jenes Servers: Er meldet sich über den Browser an und führt die Befehle der Aufgaben in Containern aus, bis du ihn beendest; mit --key <API-Schlüssel> oder dem Schlüssel in {1} öffnet er keinen Browser, wie auf einem Server; {0} worker macht mit dem bekannten Server weiter; {0} worker disconnect vergisst ihn.

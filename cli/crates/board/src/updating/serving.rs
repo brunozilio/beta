@@ -110,6 +110,7 @@ impl Board {
         object(vec![
             ("version", string(&current)),
             ("next", next),
+            ("news", Value::Array(held.news.iter().map(string).collect())),
             ("known", Value::Bool(!held.newest.is_empty())),
             ("unread", string(&held.unread)),
             ("problem", string(&held.problem)),

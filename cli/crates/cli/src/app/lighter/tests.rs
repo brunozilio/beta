@@ -54,56 +54,57 @@ impl Home {
     }
 }
 
-const BOTH: &str = "CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=1";
-const INCREMENTAL: &str = "CARGO_INCREMENTAL=0";
 const DEBUG: &str = "CARGO_PROFILE_DEV_DEBUG=1";
 
 #[test]
 fn only_a_task_of_the_board_builds_lighter() {
     let home = Home::new();
-    assert_eq!(home.given(&home.task(), &[]), BOTH);
+    assert_eq!(home.given(&home.task(), &[]), DEBUG);
     assert_eq!(home.given(&home.0.join("shop"), &[]), "");
     assert_eq!(home.given(&home.tree(), &[]), "");
+}
+
+#[test]
+fn a_build_stays_incremental_so_an_edit_compiles_only_what_it_changed() {
+    let home = Home::new();
+    let given = home.given(&home.task(), &[]);
+    assert!(!given.contains("INCREMENTAL"), "{given}");
 }
 
 #[test]
 fn what_the_person_set_stays_theirs() {
     let home = Home::new();
     let task = home.task();
-    assert_eq!(home.given(&task, &[("CARGO_INCREMENTAL", "1")]), DEBUG);
-    assert_eq!(
-        home.given(&task, &[("CARGO_PROFILE_DEV_DEBUG", "2")]),
-        INCREMENTAL
-    );
+    assert_eq!(home.given(&task, &[("CARGO_PROFILE_DEV_DEBUG", "2")]), "");
     put(
         home.0.join("me/.cargo/config.toml"),
-        "[build]\nincremental = true\n",
+        "[profile.dev]\ndebug = 2\n",
     );
     let mine = home.0.join("me").to_string_lossy().into_owned();
-    assert_eq!(home.given(&task, &[("HOME", &mine)]), DEBUG);
+    assert_eq!(home.given(&task, &[("HOME", &mine)]), "");
 }
 
 #[test]
 fn what_the_repository_set_anywhere_in_it_stays_its_own() {
     for (file, text, left) in [
-        ("Cargo.toml", "[profile.dev]\ndebug = 2\n", INCREMENTAL),
+        ("Cargo.toml", "[profile.dev]\ndebug = 2\n", ""),
         ("Cargo.toml", "[profile.test]\nincremental = true\n", DEBUG),
         (
             "Cargo.toml",
             "[profile.dev.package.png]\nopt-level = 3\n",
-            BOTH,
+            DEBUG,
         ),
         (
             ".cargo/config.toml",
             "[env]\nCARGO_PROFILE_DEV_DEBUG = \"2\"\n",
-            INCREMENTAL,
+            "",
         ),
         (
             "server/rust/Cargo.toml",
             "[profile.dev]\ndebug = true\n",
-            INCREMENTAL,
+            "",
         ),
-        ("Cargo.toml", "[profile.dev\ndebug = true\n", INCREMENTAL),
+        ("Cargo.toml", "[profile.dev\ndebug = true\n", ""),
     ] {
         let home = Home::new();
         put(home.tree().join(file), text);

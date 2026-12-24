@@ -80,3 +80,27 @@ test("another person's task says whose it is where its button was, and an admini
   state.me = undefined;
   state.people = [];
 });
+
+const steps = (view) => (view.one(".pl-steps")?.querySelectorAll(".pl-line") || []).map((each) => [each.textContent, each.className.replace(/^pl-line ?/, "")]);
+
+test("opening a pull request lists its three steps, the one under way as the server says", () => {
+  const gate = { print: "p", done: "p" };
+  const first = shown(null, { pull: null, items: [], gate });
+  assert.deepEqual(steps(first), [["Commit", "now"], ["Push", ""], ["Create PR", ""]]);
+  const next = shown(null, { pull: null, items: [], gate: { ...gate, step: "push" } });
+  assert.deepEqual(steps(next), [["Commit", "ok"], ["Push", "now"], ["Create PR", ""]]);
+  assert.equal(next.one("[aria-current]").textContent, "Push");
+  assert.equal(next.buttons.length, 0);
+});
+
+test("a step that failed says why under the list and offers to go on from it", () => {
+  const gate = { print: "p", done: "p", failed: "git push failed", broke: "push" };
+  const broken = shown(null, { pull: null, items: [], gate });
+  assert.deepEqual(steps(broken), [["Commit", "ok"], ["Push", "stop"], ["Create PR", ""]]);
+  assert.equal(broken.one(".pl-why").textContent, "git push failed");
+  assert.deepEqual(broken.buttons.map((each) => each.textContent), ["Try again"]);
+  const again = shown(null, { pull: null, items: [], gate: { ...gate, step: "push" } });
+  assert.deepEqual([steps(again)[1], again.one(".pl-why"), again.buttons.length], [["Push", "now"], null, 0]);
+  const other = shown(null, { pull: null, items: [], gate: { ...gate, broke: "" } });
+  assert.deepEqual([steps(other), other.lines], [[], ["git push failed"]]);
+});
