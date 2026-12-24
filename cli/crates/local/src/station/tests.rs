@@ -19,6 +19,14 @@ fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
 }
 
 #[test]
+fn an_image_a_week_old_or_of_unknown_age_is_built_again() {
+    let week = 7 * 24 * 60 * 60;
+    assert!(!super::stale("100\n", 100 + week - 1));
+    assert!(super::stale("100", 100 + week));
+    assert!(super::stale("<no value>", 100));
+}
+
+#[test]
 fn a_station_that_dies_leaves_its_last_words() {
     let said = b"one\ntwo\n\nthree\nthe station's browser did not come up\n";
     assert_eq!(

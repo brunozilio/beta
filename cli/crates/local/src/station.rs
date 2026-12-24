@@ -5,7 +5,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::gauges::{Gauges, label};
 use crate::sandbox::{Housed, Sandbox};
@@ -20,6 +20,8 @@ const WITH_SWAP: &str = "1800m";
 const SHARED_MEMORY: &str = "256m";
 const PROCESSES: &str = "1024";
 const NEEDED: u64 = 500 * 1024 * 1024;
+const BUILT: &str = "station.built";
+const FRESH: u64 = 7 * 24 * 60 * 60;
 const TOLD: usize = 3;
 const LAST_WORDS: Duration = Duration::from_secs(1);
 pub const WORD: &str = "station";
@@ -119,13 +121,48 @@ fn waited(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, Strin
     }
 }
 
+fn now() -> u64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |each| each.as_secs())
+}
+
+fn stale(built: &str, now: u64) -> bool {
+    let built = built.trim().parse::<u64>();
+    built.map_or(true, |built| now.saturating_sub(built) >= FRESH)
+}
+
 fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
-    if quiet(runtime, &["image", "inspect", &image])? {
+    let label = format!("{{{{index .Config.Labels \"{BUILT}\"}}}}");
+    let found = Command::new(runtime)
+        .args(["image", "inspect", "--format", &label, &image])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .map_err(|error| format!("{runtime} could not start ({error})"))?;
+    let kept = found.status.success();
+    if kept && !stale(&String::from_utf8_lossy(&found.stdout), now()) {
         return Ok(());
     }
+    match building(runtime, &image, cancelled) {
+        Err(_) if kept && !cancelled() => Ok(()),
+        ended => ended,
+    }
+}
+
+fn building(runtime: &str, image: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let label = format!("{BUILT}={}", now());
     let mut child = Command::new(runtime)
-        .args(["build", "-t", &image, "-"])
+        .args([
+            "build",
+            "--pull",
+            "--no-cache",
+            "--label",
+            &label,
+            "-t",
+            image,
+            "-",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
