@@ -415,6 +415,23 @@ fn a_task_whose_turn_failed_stays_in_build_when_its_next_message_leaves_the_queu
 }
 
 #[test]
+fn a_message_in_the_queue_is_heard_even_when_the_pull_request_is_merged_meanwhile() {
+    let task = Task::delivered("reworked-line-merged");
+    task.paused(true);
+    task.told("go on");
+    task.folder.write("log.state", "MERGED");
+    task.board.flow.delivery.refresh(&task.board.flow);
+    task.waits_in("working");
+    let pull = task.card().0.get("pull").cloned().unwrap();
+    assert_eq!(text(&pull, "state"), "MERGED");
+    task.paused(false);
+    waited(|| task.folder.read("log").contains("go on") && task.board.working() == 0);
+    assert!(!crate::lanes::queued(&task.card()));
+    task.board.flow.delivery.refresh(&task.board.flow);
+    waited(|| task.card().is("column", "done"));
+}
+
+#[test]
 fn a_command_that_waits_in_the_queue_moves_nothing() {
     let task = Task::delivered("reworked-line-command");
     task.paused(true);

@@ -6,13 +6,11 @@ use crate::opinion;
 use crate::store::Store;
 
 fn working(store: &Store, errand: impl Fn(&str) -> bool, but: fn(&Card) -> bool) -> usize {
-    let cards = store.all().into_iter();
-    cards
-        .filter(|card| {
-            let agent = card.works() || running(card) > 0 || opinion::reads(card);
-            (agent || owed(card) || errand(card.id())) && !but(card)
-        })
-        .count()
+    let counts = |card: &&Card| {
+        let agent = card.works() || running(card) > 0 || opinion::reads(card);
+        (agent || owed(card) || errand(card.id())) && !but(card)
+    };
+    store.look(|cards| cards.iter().filter(counts).count())
 }
 
 impl Board {
