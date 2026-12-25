@@ -102,6 +102,19 @@ test("the buttons to move to the front and to resume stand before the type and t
   }
 });
 
+test("a card with no priority always shows its mark, so nothing looks missing beside the type", () => {
+  drawn({}, (tile) => {
+    const [type, priority] = tile.children.filter((each) => each.matches(".card-prop"));
+    assert.ok(type.matches(".card-type") && priority.matches(".card-prio"));
+    assert.ok(priority.querySelector(".none"));
+  });
+  for (const name of ["board", "phone"]) {
+    const sheet = readFileSync(new URL(`../page/${name}.css`, import.meta.url), "utf8");
+    const hiding = sheet.match(/[^{}]*\.(?:card-)?prio\b[^{}]*\{[^{}]*(?:opacity|visibility|display: none)[^{}]*\}/g);
+    assert.equal(hiding, null, `${name}.css`);
+  }
+});
+
 test("a type that comes from the server redraws the card", () => {
   state.cards = [card()];
   const board = mountBoard(body);

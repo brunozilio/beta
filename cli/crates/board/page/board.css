@@ -127,7 +127,6 @@
 .prio { display: inline-grid; place-items: center; color: var(--text-2); }
 .prio svg { display: block; }
 .prio.none { color: var(--mark); }
-@media (hover: hover) { .card:not(:hover, :focus-within) .card-prio:not([aria-expanded="true"]) .prio.none { opacity: 0; } }
 .prio.urgent { color: var(--text); }
 .type-mark { display: inline-grid; place-items: center; }
 .type-mark svg { display: block; }
