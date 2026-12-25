@@ -9,6 +9,7 @@ pub const FIELD: &str = "engineer";
 pub const WINDOW: u64 = 12 * 60 * 60 * 1000;
 const GUARDED: &str = "blocked by the ";
 const LOOPS: [&str; 4] = ["loop", "cycle", "retry", "failures"];
+const STOPPED: &str = "\nBatch stopped at action ";
 const WHY: usize = 400;
 const CAUSE: usize = 120;
 const NAME: usize = 60;
@@ -66,11 +67,24 @@ fn first(output: &str) -> &str {
     lines.find(|line| !line.is_empty()).unwrap_or_default()
 }
 
+fn step(output: &str) -> Option<&str> {
+    let (_, stopped) = output.rsplit_once(STOPPED)?;
+    let mut words = stopped.split([' ', '.', ';']);
+    let (at, total) = (words.next()?, words.nth(1)?);
+    let begins = output.rfind(&format!("[{at}/{total}] "))?;
+    output.get(begins..)
+}
+
+pub fn failing(output: &str) -> &str {
+    let output = output.trim();
+    step(output).unwrap_or(output)
+}
+
 fn miss(card: &Card, item: &Value) -> Option<Miss> {
     let failed = text(item, "kind") == "tool"
         && text(item, "status") == "failed"
         && item.get("ok") == Some(&Value::Bool(false));
-    let output = text(item, "output").trim();
+    let output = failing(text(item, "output"));
     let loops = looped(output);
     let kept = output.is_empty()
         || refused(output)
