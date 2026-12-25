@@ -1,6 +1,7 @@
 import { h, replace, toast } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountDashboard } from "./dashboard.js";
+import { mountEngineer } from "./engineer.js";
 import { mountInbox } from "./inbox.js";
 import { readTask, taskHash } from "./address.js";
 import { mountTask, watchNewTab } from "./taskpane.js";
@@ -155,6 +156,7 @@ const ROUTES = [
   { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "dashboard", hash: () => "#/dashboard", read: (hash) => hash.match(/^#\/dashboard()(?:\?|$)/)?.slice(1, 2), mount: (main) => mountDashboard(main) },
+  { name: "engineer", hash: () => "#/engineer", read: (hash) => hash.match(/^#\/engineer()$/)?.slice(1, 2), mount: mountEngineer },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
 
@@ -223,7 +225,7 @@ export function toggleTheme() {
 const allClear = () => state.view.name === "inbox" && (!state.view.task || !inboxNow().open.length);
 
 export function newTask() {
-  if (["card", "settings", "projects", "dashboard"].includes(state.view.name) || allClear()) open({ name: "board" });
+  if (["card", "settings", "projects", "dashboard", "engineer"].includes(state.view.name) || allClear()) open({ name: "board" });
   focusDock(true);
 }
 
@@ -328,7 +330,7 @@ function paint(force) {
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (!kept) return paint(true);
   }
-  if (state.view.name === "dashboard" && !state.may.manage) {
+  if (["dashboard", "engineer"].includes(state.view.name) && !state.may.manage) {
     state.view = { name: "board" };
     history.replaceState(history.state, "", routeOf(state.view).hash(state.view));
     return paint(true);
@@ -483,7 +485,7 @@ let chorded = 0;
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
   if (wanted === "write") return state.may.drive && (state.view.name === "board" || allClear());
-  if (["go:projects", "go:dashboard"].includes(wanted)) return state.may.manage;
+  if (["go:projects", "go:dashboard", "go:engineer"].includes(wanted)) return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";
   return true;
