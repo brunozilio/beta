@@ -51,7 +51,8 @@ fn since(items: &[Value], found: impl Fn(&Value) -> bool) -> &[Value] {
 
 fn asks(item: &Value) -> bool {
     let left = matches!(text(item, "status"), "pending" | "expired" | "closed");
-    left && (is(item, "ask") || is(item, "dialog"))
+    let repeats = text(item, "ask") == "question" && text(item, "drawing").is_empty();
+    left && ((is(item, "ask") && !repeats) || is(item, "dialog"))
 }
 
 fn moved(card: &Card, cut: &Value) -> bool {
