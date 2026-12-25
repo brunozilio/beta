@@ -1,5 +1,6 @@
 use super::OPEN;
 use super::signals::{Last, Seen};
+use crate::assigning::USUAL;
 use crate::board::Board;
 use crate::card::Card;
 use crate::speaking;
@@ -60,6 +61,7 @@ impl Board {
             ("project", string(from.text("project"))),
             ("model", string(from.text("model"))),
             (PROPOSED, string(seen.key())),
+            ("priority", string(USUAL)),
         ];
         if !spoken.is_empty() {
             fields.push((speaking::FIELD, string(&spoken)));

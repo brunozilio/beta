@@ -1,6 +1,7 @@
 use crate::card::Card;
 use crate::machine::now;
 use crate::marking::Marks;
+use crate::owing::ranked;
 use crate::value::{figure, object, string};
 use crate::waking::woken;
 use json::Value;
@@ -164,7 +165,10 @@ impl Store {
     ) -> Result<(Store, Writer), String> {
         private_folder(folder)?;
         let (keeping, cards) = Keeping::open(folder)?;
-        let cards: Vec<Card> = cards.into_iter().map(woken).collect();
+        let mut cards: Vec<Card> = cards.into_iter().map(woken).collect();
+        if wrapped.is_none() {
+            cards.iter_mut().for_each(ranked);
+        }
         let mut marks = Marks::new(folder);
         cards.iter().for_each(|card| marks.keep(card));
         let held = Held {

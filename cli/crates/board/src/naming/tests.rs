@@ -163,7 +163,7 @@ fn a_title_and_a_priority_are_two_calls_and_either_may_fail_alone() {
     bench.folder.write("broken.priority", "");
     let id = made(&bench.board, ASKED, "");
     rested(&bench.board);
-    assert_eq!(both(&id), (true, "none".to_string()));
+    assert_eq!(both(&id), (true, "medium".to_string()));
     assert_eq!(cost(&bench.board, &id), Some(0.25));
 }
 
@@ -174,8 +174,8 @@ fn the_priority_s_call_brings_the_type_too_and_each_counts_without_the_other() {
     for (priority, sort, kept) in [
         ("high", "bug", ["high", "agent", "bug", "agent"]),
         ("low", "", ["low", "agent", "", ""]),
-        ("", "Feature", ["none", "", "feature", "agent"]),
-        ("none", "epic; rm -rf", ["none", "", "", ""]),
+        ("", "Feature", ["medium", "", "feature", "agent"]),
+        ("none", "epic; rm -rf", ["medium", "", "", ""]),
     ] {
         bench.folder.write("priority", priority);
         bench.folder.write("type", sort);
@@ -187,6 +187,24 @@ fn the_priority_s_call_brings_the_type_too_and_each_counts_without_the_other() {
         assert_eq!(fields.map(|name| card.text(name)), kept);
         assert_eq!(bench.folder.read("calls"), "priority\n");
     }
+}
+
+#[test]
+fn a_task_has_no_priority_only_while_the_model_thinks() {
+    let bench = bench("thinking");
+    let id = made(&bench.board, "Checkout is down", "");
+    waited(|| bench.folder.0.join("calls").exists());
+    let read = || {
+        let card = bench.board.flow.card(&id).unwrap();
+        ["priority", "priorityBy"].map(|name| card.text(name).to_string())
+    };
+    assert_eq!(read(), ["", ""]);
+    let flow = &bench.board.flow;
+    flow.repaid(&id, (crate::owing::TITLE, "another"));
+    assert_eq!(read(), ["", ""]);
+    bench.folder.write("go", "");
+    rested(&bench.board);
+    assert_eq!(read(), ["medium", ""]);
 }
 
 #[test]
@@ -315,7 +333,7 @@ fn a_title_edited_meanwhile_stays_and_a_typed_one_is_only_classified() {
     let line = format!("PATCH /api/cards/{id}");
     call(
         &bench.board,
-        (&line, r#"{"title":"Mine","priority":"none"}"#),
+        (&line, r#"{"title":"Mine","priority":"low"}"#),
     );
     bench.folder.write("go", "");
     rested(&bench.board);
@@ -323,7 +341,7 @@ fn a_title_edited_meanwhile_stays_and_a_typed_one_is_only_classified() {
     assert_eq!(card.text("title"), "Mine");
     assert_eq!(
         (card.text("priority"), card.text("priorityBy")),
-        ("none", "hand")
+        ("low", "hand")
     );
     bench.folder.write("calls", "");
     let typed = made(&bench.board, "Client filter", "It loses the search");
@@ -341,14 +359,15 @@ fn a_title_edited_meanwhile_stays_and_a_typed_one_is_only_classified() {
 }
 
 #[test]
-fn a_short_request_is_classified_and_an_answer_nobody_offers_is_none() {
+fn a_short_request_is_classified_and_an_answer_nobody_offers_is_medium() {
     let bench = bench("short");
     bench.folder.write("go", "");
     for (answer, priority, by) in [
         ("urgent", "urgent", "agent"),
-        ("none", "none", ""),
-        ("Critical; rm -rf", "none", ""),
-        ("", "none", ""),
+        ("medium", "medium", "agent"),
+        ("none", "medium", ""),
+        ("Critical; rm -rf", "medium", ""),
+        ("", "medium", ""),
     ] {
         bench.folder.write("priority", answer);
         let id = made(&bench.board, "Checkout is down", "");

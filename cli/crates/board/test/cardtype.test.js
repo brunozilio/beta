@@ -79,6 +79,34 @@ test("the type stands just before the priority, and who may not drive gets it wi
   assert.equal(still.getAttribute("aria-label"), "Type: Bug");
 });
 
+test("a card not told its priority yet shows no mark, and its menu still offers the four, numbered from one", async () => {
+  state.cards = [card({ priority: "", priorityBy: "" })];
+  const [, empty] = cardProps(state.cards[0], () => {});
+  assert.equal(empty.querySelector(".prio"), null);
+  assert.equal(empty.getAttribute("aria-label"), "Priority");
+  body.append(empty);
+  empty.click();
+  const box = body.querySelector(".sel");
+  assert.deepEqual(box.querySelectorAll(".sel-label").map((each) => each.textContent), ["Urgent", "High", "Medium", "Low"]);
+  assert.deepEqual(box.querySelectorAll(".sel-num").map((each) => each.textContent), ["1", "2", "3", "4"]);
+  assert.equal(box.querySelectorAll(".sel-tick").length, 0);
+  const press = (key) => box.dispatchEvent(Object.assign(new Event("keydown"), { key }));
+  press("0");
+  assert.equal(box.isConnected, true);
+  press("1");
+  assert.equal(box.isConnected, false);
+  empty.remove();
+  await settle();
+  assert.deepEqual(sent, [["PATCH", "/api/cards/c", '{"priority":"urgent"}']]);
+  const [, told] = cardProps(state.cards[0], () => {});
+  assert.ok(told.querySelector(".urgent"));
+  state.may = { drive: false };
+  const [, still] = cardProps(card({ priority: "" }), () => {});
+  assert.equal(still.tagName, "SPAN");
+  assert.equal(still.getAttribute("data-tip"), null);
+  assert.equal(still.children.length, 0);
+});
+
 test("on a phone each control has a column as wide as itself, so no tap falls on its neighbour", () => {
   const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
   const [, type, priority] = phone.match(/^ {2}\.card \{ grid-template-columns: [^;]* (\d+)px (\d+)px;/m);
@@ -114,12 +142,14 @@ test("a rule that hides the priority is told from one that shows it, with or wit
   assert.deepEqual(hidingPriority(".card-type { opacity: 0; }"), []);
 });
 
-test("a card with no priority always shows its mark, so nothing looks missing beside the type", () => {
-  drawn({}, (tile) => {
-    const [type, priority] = tile.children.filter((each) => each.matches(".card-prop"));
-    assert.ok(type.matches(".card-type") && priority.matches(".card-prio"));
-    assert.ok(priority.querySelector(".none"));
-  });
+test("a card always shows the mark of its priority beside the type, and keeps the place empty until it is told one", () => {
+  for (const [priority, marks] of [["urgent", 1], ["high", 1], ["medium", 1], ["low", 1], ["", 0]]) {
+    drawn({ priority }, (tile) => {
+      const [type, prio] = tile.children.filter((each) => each.matches(".card-prop"));
+      assert.ok(type.matches(".card-type") && prio.matches(".card-prio"));
+      assert.equal(prio.querySelectorAll(".prio").length, marks, priority);
+    });
+  }
   for (const name of ["board", "phone"]) {
     const sheet = readFileSync(new URL(`../page/${name}.css`, import.meta.url), "utf8");
     assert.deepEqual(hidingPriority(sheet), [], `${name}.css`);

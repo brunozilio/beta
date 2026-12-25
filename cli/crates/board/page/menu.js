@@ -33,9 +33,14 @@ export function firstAt(rows, searching) {
   return Math.max(0, rows.findIndex((item) => item.on));
 }
 
-export function numbered(key, count, query) {
+export function numbered(key, count, query, first = 0) {
   if (query || !/^[0-9]$/.test(key)) return -1;
-  return Number(key) < count ? Number(key) : -1;
+  const at = Number(key) - first;
+  return at >= 0 && at < count ? at : -1;
+}
+
+export function early(key, query, first = 0) {
+  return !query && /^[0-9]$/.test(key) && Number(key) < first;
 }
 
 export function steered(key, at, count, mode) {
@@ -75,7 +80,7 @@ export function hiding(at, seen, whole) {
 let shown = null;
 let made = 0;
 
-function lister({ label, numbers, empty, owner, pick, many = false }) {
+function lister({ label, numbers, first = 0, empty, owner, pick, many = false }) {
   const id = `menu-${++made}`;
   const list = h("div.sel-list", { role: "listbox", onscroll: cue, id: `${id}-list`, "aria-label": label, "aria-multiselectable": many ? "true" : null });
   const kept = { at: -1, rows: [], all: [] };
@@ -87,7 +92,7 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
   }
 
   function row(item, index) {
-    const number = numbers ? kept.all.indexOf(item) : -1;
+    const number = numbers ? kept.all.indexOf(item) + first : -1;
     const glyph = typeof item.icon === "string" ? icon(item.icon) : item.icon?.cloneNode(true);
     return h(
       `div.sel-row${item.note ? ".two" : ""}${item.armed ? ".sure" : ""}`,
@@ -169,13 +174,13 @@ export function toggleMenu(options) {
   return openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "", title = label, left = null }) {
+export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, first = 0, instant = false, keep = false, width = 0, className = "", title = label, left = null }) {
   while (shown && !shown.box.contains(anchor)) shown.close(false);
   const under = shown;
   let closed = false;
   let query = "";
   const groups = () => (typeof given === "function" ? given() : given);
-  const menu = lister({ label, numbers, empty, owner: () => focused, pick, many: keep });
+  const menu = lister({ label, numbers, first, empty, owner: () => focused, pick, many: keep });
   const sheet = sheeted();
   if (!search || sheet) menu.list.tabIndex = -1;
   const input = search
@@ -223,11 +228,13 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   function key(event) {
     event.stopPropagation();
     const { kept } = menu;
-    const number = numbers ? numbered(event.key, kept.all.length, query) : -1;
-    if (number >= 0 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    const plain = numbers && !event.metaKey && !event.ctrlKey && !event.altKey;
+    const number = plain ? numbered(event.key, kept.all.length, query, first) : -1;
+    if (number >= 0) {
       event.preventDefault();
       return pick(kept.all[number]);
     }
+    if (plain && early(event.key, query, first)) return event.preventDefault();
     const next = steered(event.key, kept.at, kept.rows.length, search ? "search" : "menu");
     if (!next) return;
     event.preventDefault();

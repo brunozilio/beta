@@ -231,7 +231,10 @@ fn a_task_in_the_queue_survives_the_server_and_starts_once_it_opens_again() {
         ids
     };
     let board = opened(&folder);
-    assert_eq!(text(&card(&board, &ids[0]), "state"), "failed");
+    until(&board, &ids[0], |card| {
+        let mut items = list(card, "items").iter();
+        items.any(|item| text(item, "about") == "restart")
+    });
     let second = until(&board, &ids[1], is("running"));
     assert_eq!(text(&second, "column"), "working");
     logged(&folder, "The plan is approved");

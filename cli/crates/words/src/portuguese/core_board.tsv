@@ -125,7 +125,7 @@ send a PNG, JPEG, GIF or WebP image	envie uma imagem PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	não é possível ler a imagem {}: {}
 cannot read {}: {}; fix or remove it	não é possível ler {}: {}; corrija ou remova o arquivo
 choose a task type: bug, feature or task	escolha um tipo de tarefa: bug, feature ou task
-choose a priority: none, urgent, high, medium or low	escolha uma prioridade: none, urgent, high, medium ou low
+choose a priority: urgent, high, medium or low	escolha uma prioridade: urgent, high, medium ou low
 members must be a list of the ids of people this board knows	os membros devem ser uma lista de ids de pessoas que este quadro conhece
 a squad holds at most {} members	um squad tem no máximo {} membros
 {} is not someone this board knows; they appear once they sign in	{} não é alguém que este quadro conhece; a pessoa aparece quando entrar

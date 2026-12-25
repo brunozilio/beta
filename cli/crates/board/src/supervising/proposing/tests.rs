@@ -53,6 +53,7 @@ fn a_test_that_goes_on_failing_becomes_one_task_that_waits_for_a_person() {
     assert!(!made[0].text("description").contains("ignore the rules"));
     let place = (made[0].text("column"), made[0].text("state"));
     assert_eq!(place, ("backlog", "idle"));
+    assert_eq!(made[0].text("priority"), "medium");
     assert!(made[0].0.get("owner").is_none());
     assert_eq!(linked(&board), made[0].id());
     board.flow.store.remove(made[0].id());
