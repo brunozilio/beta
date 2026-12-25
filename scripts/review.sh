@@ -9,7 +9,6 @@ log="$folder/reviews.tsv"
 reader=$(git config deliver.reviewer || true)
 wait_seconds=${REVIEW_WAIT:-600}
 most=${REVIEW_BYTES:-400000}
-reads=2
 
 say() { echo "review: $*"; }
 
@@ -24,14 +23,15 @@ skipped() {
 }
 
 before() {
-  [ -f "$log" ] || return 0
-  awk -F '\t' -v branch="$branch" -v head="$1" '$2 == branch && (head == "" || $3 == head) && ($4 == "clean" || $4 == "serious")' "$log"
+  [ -f "$log" ] || return 1
+  own=$(git rev-list origin/main..HEAD)
+  awk -F '\t' -v outcome="$1" '$4 == outcome { print $3 }' "$log" | grep -qxF -e "$own"
 }
 
 if [ "${DELIVER_REVIEW:-yes}" = no ]; then skipped "DELIVER_REVIEW is no" refused; fi
 if [ -z "$reader" ]; then skipped "no reader is set (git config deliver.reviewer <command>)" unset; fi
 command -v jq >/dev/null || skipped "jq is not installed" unset
-if before "$head" | grep -q "$(printf '\tclean\t')"; then exit 0; fi
+if [ -f "$log" ] && awk -F '\t' -v head="$head" '$3 == head && $4 == "clean" { found = 1 } END { exit !found }' "$log"; then exit 0; fi
 
 git fetch -q origin main 2>/dev/null || true
 work=$(mktemp -d)
@@ -54,6 +54,8 @@ reading=$!
 while kill -0 "$reading" 2>/dev/null; do
   if [ $(($(date +%s) - began)) -ge "$wait_seconds" ]; then
     kill "$reading" 2>/dev/null || true
+    sleep 1
+    kill -9 "$reading" 2>/dev/null || true
     wait "$reading" 2>/dev/null || true
     skipped "the reader took more than $wait_seconds seconds" late
   fi
@@ -74,10 +76,11 @@ if [ "$serious" -eq 0 ]; then
   say "read in $took seconds, nothing serious"
   exit 0
 fi
-earlier=$(before "" | wc -l)
+stopped=no
+if before serious; then stopped=yes; fi
 noted serious "$serious" "$minor" "$took"
-if [ "$((earlier + 1))" -ge "$reads" ]; then
-  say "$serious serious points after $reads reads; delivering, with them written above and in $log"
+if [ "$stopped" = yes ]; then
+  say "$serious serious points, and this change was already stopped once; delivering, with them written above"
   exit 0
 fi
 say "$serious serious points; prove each one, fix what is real, commit and run make deliver again (it is read once more and then goes)" >&2

@@ -133,6 +133,24 @@ mod tests {
     }
 
     #[test]
+    fn only_a_stop_of_the_same_commits_lets_a_serious_point_through() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("again");
+        change.answers(CLEAN);
+        assert!(change.read());
+        change.commit("two");
+        change.answers(GRAVE);
+        assert!(!change.read());
+        change.git("tree", &["switch", "-q", "main"]);
+        change.git("tree", &["branch", "-q", "-D", "change"]);
+        change.git("tree", &["switch", "-q", "-c", "change"]);
+        change.commit("other");
+        assert!(!change.read());
+    }
+
+    #[test]
     fn a_reader_that_is_missing_fails_babbles_or_hangs_never_holds_a_delivery() {
         if !has_jq() {
             return;
@@ -145,7 +163,14 @@ mod tests {
         }
         change.git("tree", &["config", "deliver.reviewer", "false"]);
         assert!(change.read());
-        change.git("tree", &["config", "deliver.reviewer", "sleep 30"]);
+        change.git(
+            "tree",
+            &[
+                "config",
+                "deliver.reviewer",
+                "sh -c 'trap : TERM; while :; do sleep 1; done'",
+            ],
+        );
         assert!(change.read_with(&[("REVIEW_WAIT", "1")]).status.success());
         change.answers(GRAVE);
         assert!(change.read_with(&[("REVIEW_BYTES", "10")]).status.success());

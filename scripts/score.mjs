@@ -41,7 +41,7 @@ const read = new Set(
   lines
     .map((line) => line.split("\t"))
     .filter((parts) => parts[3] === "clean" || parts[3] === "serious")
-    .map((parts) => parts[1]),
+    .map((parts) => parts[2]),
 );
 
 const listed = await git("log", "--first-parent", "--merges", `--since=${since}`, "--format=%H|%ct|%s", "origin/main");
@@ -54,6 +54,7 @@ const merges = listed.map((line) => {
 const from = new Map();
 await each(merges, async (merge) => {
   merge.commits = await git("log", "--no-merges", "--format=%H|%s", `${merge.id}^1..${merge.id}`);
+  merge.read = (await git("rev-list", `${merge.id}^1..${merge.id}`)).some((id) => read.has(id));
   const counted = await git("diff", "--numstat", `${merge.id}^1`, merge.id, "--", ...CODE);
   for (const line of counted) {
     const [added, , file] = line.split("\t");
@@ -69,7 +70,7 @@ await each(fixes, async (fix) => {
   const spans = new Map();
   let file = "";
   for (const line of await git("diff", "-U0", `${fix.id}^`, fix.id, "--", ...CODE)) {
-    if (line.startsWith("--- ")) file = line.startsWith("--- a/") ? line.slice(6) : "";
+    if (line.startsWith("--- ")) file = line.startsWith("--- a/") ? line.slice(6).replace(/\t$/, "") : "";
     const hunk = line.match(/^@@ -(\d+)(?:,(\d+))? /);
     const size = Number(hunk?.[2] ?? 1);
     if (!hunk || !file || !size || TESTS.test(file)) continue;
@@ -87,7 +88,7 @@ await each(fixes, async (fix) => {
 
 const lane = (merge) => {
   if (merge.branch.startsWith("task/")) return "board task";
-  return read.has(merge.branch) ? "direct, read" : "direct, unread";
+  return merge.read ? "direct, read" : "direct, unread";
 };
 const old = merges.filter((merge) => merge.lines >= LEAST && now - merge.at >= WINDOW);
 console.log(`merges of the last ${days} days that are a day old, with ${LEAST} lines of code or more`);
