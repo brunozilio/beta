@@ -1281,12 +1281,6 @@ How	Como
 Workers	Trabalhadores
 Central server	Servidor central
 No connection	Sem conexão
-{} of {} tasks	{} de {} tarefas
-Full, waits in the queue	Cheio, espera na fila
-Free|worker	Livre
-Automatic	Automático
-Where it runs	Onde roda
-Runs on: {}	Roda em: {}
 Processor – {} cores	Processador – {} núcleos
 Memory – {}	Memória – {}
 Processor: {}	Processador: {}

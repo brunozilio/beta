@@ -8,8 +8,7 @@ globalThis.localStorage = { getItem: () => null };
 globalThis.location = { origin: "https://b.test" };
 const app = `data:text/javascript,${encodeURIComponent("export const state = { lanes: {}, may: { drive: true } }; export const api = async () => ({}); export const attempt = (work) => work();")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
-const { state } = await import(app);
-const { choices, chosenOf, placeOf, roomSaid } = await import("../page/workers.js");
+const { placeOf } = await import("../page/workers.js");
 const { commandFor, crewPart, nextLimit, sizeSaid } = await import("../page/crew.js");
 const { mountKeys } = await import("../page/keys.js");
 const { brand } = await import("../page/brand.js");
@@ -20,23 +19,10 @@ brand.name = "beta";
 const lanes = { workers: [{ id: "server", name: "", limit: 4, busy: 1, online: true }, { id: "a", name: "Mac", limit: 2, busy: 2, online: true }, { id: "b", name: "Old", limit: 2, busy: 0, online: false }] };
 const settled = () => new Promise((done) => setImmediate(done));
 
-test("a worker says how much room it has", () => {
-  assert.deepEqual(lanes.workers.map(roomSaid), ["1 of 4 tasks", "Full, waits in the queue", "No connection"]);
-  assert.equal(roomSaid({ limit: null, busy: 9, online: true }), "Free");
-});
-
 test("a task names where it runs, and one with no place is on the central server", () => {
   assert.equal(placeOf({ place: { id: "a", name: "Mac" } }, lanes), "Mac");
   assert.equal(placeOf({ place: { id: "gone", name: "Left" } }, lanes), "Left");
   assert.equal(placeOf({}, lanes), "Central server");
-});
-
-test("the choice is automatic until a connected worker is picked", () => {
-  state.lanes = lanes;
-  assert.equal(chosenOf({ worker: "gone" }, lanes), "auto");
-  assert.equal(chosenOf(null, lanes, "a"), "a");
-  const rows = choices({ worker: "a" }, "", () => {});
-  assert.deepEqual(rows.map((row) => [row.label, row.on]), [["Automatic", false], ["Central server", false], ["Mac", true], ["Old", false]]);
 });
 
 test("a task whose worker is lost waits in the inbox once per loss and on its card", () => {
