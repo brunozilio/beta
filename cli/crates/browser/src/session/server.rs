@@ -23,7 +23,7 @@ pub fn chosen(
         server.store(true, Ordering::SeqCst);
         let now = match far.apart() {
             Some(place) => format!(
-                "{NOW} This task's commands run on {place} for now, whose localhost this browser cannot reach: answer the address of the page with network_intercept instead of serving it."
+                "{NOW} This task's commands run on {place} for now, whose localhost this browser cannot reach: answer the address of the page with network_intercept, added before you navigate to it, instead of serving it."
             ),
             None => NOW.to_string(),
         };
