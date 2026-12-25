@@ -1,9 +1,7 @@
 import { pendingAsk } from "./asking.js";
 import { within } from "./permitted.js";
 
-export const LINGER = 4000;
-const SEEN = "board.apart";
-const MOST = 100;
+const LINGER = 4000;
 
 export const clock = (ms) => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -63,27 +61,9 @@ export const partEntry = (card, part) => (card && part ? allOf(card).findLast((e
 
 const allOf = (card) => [...jobsKept(card).map((job) => entryOf(card, job)), ...agentsOf(card)];
 
-const stands = (each, seen, now) => each.running || (each.failed && !seen(each.key)) || now - each.ended < LINGER;
+const stands = (each, now) => each.running || (each.ended > 0 && Math.abs(now - each.ended) < LINGER);
 
-export function apartOf(card, { seen = () => false, now = Date.now() } = {}) {
+export function apartOf(card, { now = Date.now() } = {}) {
   if (!card || card.column === "done") return [];
-  const all = allOf(card);
-  const first = (each) => (each.waits ? 0 : each.failed ? 1 : 2);
-  return all.filter((each) => stands(each, seen, now)).sort((a, b) => first(a) - first(b) || a.at - b.at);
-}
-
-function read(store) {
-  try {
-    const kept = JSON.parse(store.getItem(SEEN) || "[]");
-    return Array.isArray(kept) ? kept : [];
-  } catch {
-    return [];
-  }
-}
-
-export function seenIn(store) {
-  return {
-    has: (key) => read(store).includes(key),
-    add: (key) => store.setItem(SEEN, JSON.stringify([key, ...read(store).filter((each) => each !== key)].slice(0, MOST))),
-  };
+  return allOf(card).filter((each) => stands(each, now)).sort((a, b) => Number(b.waits) - Number(a.waits) || a.at - b.at);
 }

@@ -11,9 +11,10 @@ const ask = (from, more = {}) => ({ id: `q-${from}`, kind: "ask", ask: "permissi
 const card = (items) => ({ id: "c", column: "working", items });
 const listed = (items, more) => apartOf(card(items), { now: NOW, ...more }).map((each) => [each.part.id, each.waits, each.failed, each.running]);
 
-test("agents run apart by their label, one that waits for an answer comes first, and one that was stopped only leaves", () => {
-  const items = [row("a-1", { at: NOW - 9000 }), row("a-2"), ask("a-2"), row("a-3", { status: "failed", ended: NOW - 9000 }), row("a-4", { status: "failed", stopped: true, ended: NOW - 9000 }), row("a-5", { status: "done", ended: NOW - 9000 })];
-  assert.deepEqual(listed(items), [["a-2", true, false, true], ["a-3", false, true, false], ["a-1", false, false, true]]);
+test("agents waiting for an answer come first and ended agents leave even if they failed", () => {
+  const items = [row("a-1", { at: NOW - 9000 }), row("a-2"), ask("a-2"), row("a-3", { status: "failed", ended: NOW - 9000 }), row("a-4", { status: "failed", stopped: true, ended: NOW - 9000 }), row("a-5", { status: "done", ended: NOW - 9000 }), row("a-6", { status: "failed", ended: NOW - 1000 })];
+  assert.deepEqual(listed(items), [["a-2", true, false, true], ["a-1", false, false, true], ["a-6", false, true, false]]);
+  assert.deepEqual(listed(items, { now: NOW + 3000 }), [["a-2", true, false, true], ["a-1", false, false, true]]);
   assert.equal(partEntry(card(items), { kind: "agent", id: "a-5" }).name, "Look a-5");
   assert.equal(partEntry(card(items), { kind: "job", id: "a-5" }), null);
   assert.deepEqual(listed([row("a-1", { status: "done", at: 1, ended: 2 }), row("a-1", { at: 3 })]), [["a-1", false, false, true]]);

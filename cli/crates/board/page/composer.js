@@ -9,7 +9,7 @@ import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { agentKept, loadAgent } from "./agentstore.js";
-import { apartOf, partEntry, seenIn } from "./apart.js";
+import { apartOf, partEntry } from "./apart.js";
 import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "./draft.js";
@@ -577,7 +577,6 @@ function createDock() {
     return Boolean(sent);
   }
 
-  const seen = seenIn(localStorage);
   const chips = createChips({ onOpen: turnTo, onEnd: (each) => attempt(() => endPart(face().id, each.part)) });
   let lingers = 0;
 
@@ -585,7 +584,6 @@ function createDock() {
 
   function turnTo(each) {
     const same = partNow()?.kind === each.part.kind && partNow().id === each.part.id;
-    if (each.failed) seen.add(each.key);
     open({ name: "card", id: face().id, look: "activity", part: same ? undefined : each.part });
   }
 
@@ -593,10 +591,10 @@ function createDock() {
     const card = face() && cardOf(face().id);
     const part = partNow();
     const key = partEntry(card, part)?.key || "";
-    const entries = mayOn(card).drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
+    const entries = mayOn(card).drive ? apartOf(card) : [];
     chips.update(entries, key);
     clearTimeout(lingers);
-    if (entries.some((each) => !each.running && !each.failed)) lingers = setTimeout(paintChips, 1000);
+    if (entries.some((each) => !each.running)) lingers = setTimeout(paintChips, 1000);
   }
 
   function escape() {
