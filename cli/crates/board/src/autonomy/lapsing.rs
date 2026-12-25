@@ -80,6 +80,7 @@ pub fn cut(card: &mut Card) -> bool {
     };
     given_back(card, &work, (what, RESTARTED));
     begun(card);
+    unwaited(card);
     true
 }
 

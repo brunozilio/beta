@@ -1770,6 +1770,42 @@ fn a_fix_cut_by_a_restart_before_its_turn_is_not_said_when_the_task_goes_on() {
 }
 
 #[test]
+fn a_fix_out_of_the_queue_cut_by_a_restart_takes_the_task_back_to_review() {
+    for (name, before) in [("alone-cut-line", ""), ("alone-cut-both", "Keep the label")] {
+        let bench = bench(name, FIXES, HIGH);
+        let store = &bench.board.flow.store;
+        let holder = crowded(&bench.board);
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        store.change(ID, |card| {
+            card.say("planState", "accepted");
+            if !before.is_empty() {
+                let held = format!(r#"{{"text":"{before}","images":[]}}"#);
+                card.set("unheard", parsed(&held));
+            }
+        });
+        bench.looks();
+        assert!(crate::lanes::queued(&bench.card()), "{name}");
+        let mut cut = None;
+        bench.held(
+            "on.view.2",
+            || emptied(&bench.board, &holder),
+            || cut = Some(bench.card()),
+        );
+        let cut = cut.unwrap();
+        assert!(cut.is("column", "working"), "{name}");
+        assert!(crate::starting::starts(&cut), "{name}");
+        let woken = crate::waking::woken(cut);
+        assert!(woken.is("column", "review"), "{name}");
+        assert_eq!(super::rests(&woken), before.is_empty(), "{name}");
+        assert!(super::mends(&woken, CHECKS), "{name}");
+        bench.rests();
+        bench.board.stop();
+    }
+}
+
+#[test]
 fn a_merge_github_took_right_before_a_restart_is_still_told_as_the_server_s() {
     for (name, hook) in [
         ("alone-cut-in", "on.merged.7"),
