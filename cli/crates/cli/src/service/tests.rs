@@ -86,11 +86,9 @@ fn a_check_is_ok_only_when_this_version_runs_with_its_page() {
     let own = env!("CARGO_PKG_VERSION");
     let page = "http://127.0.0.1:4749";
     assert_eq!(checked(running(own, page)), "ok");
-    for wrong in [
-        running("0.0.1", page),
-        running(own, ""),
-        Err("it is not running".to_string()),
-    ] {
+    for wrong in [running("0.0.1", page), running(own, "")] {
         assert!(checked(wrong).starts_with("wrong: "));
     }
+    let elsewhere = checked(Err("it is not running".to_string()));
+    assert!(elsewhere.starts_with("unknown: "));
 }

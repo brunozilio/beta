@@ -80,7 +80,7 @@ seen() {
   if [ -z "$page" ]; then return 0; fi
   tries=0
   while [ "$tries" -lt 5 ]; do
-    if curl -fsSL -o /dev/null --max-time 10 "$page" && curl -fsSL -o /dev/null --max-time 10 "${page%/}/api/me"; then
+    if curl -fsSL -o /dev/null --max-time 10 "$page" && curl -fsSL --max-time 10 "${page%/}/api/me" | grep -q '"brand"'; then
       say "the page answers from outside"
       return 0
     fi

@@ -93,7 +93,7 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
 fn checked(found: Result<Overview, String>) -> String {
     let own = env!("CARGO_PKG_VERSION");
     match found {
-        Err(why) => format!("wrong: {why}"),
+        Err(why) => format!("unknown: {why}"),
         Ok(found) if found.version != own => {
             format!("wrong: {} runs and {own} is installed", found.version)
         }

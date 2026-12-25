@@ -7,7 +7,7 @@ mod tests {
     const TOOLS: [(&str, &str); 6] = [
         (
             "curl",
-            "for last; do :; done\necho \"seen $last\" >>\"$STUB/seen\"\n[ ! -e \"$STUB/away\" ]\n",
+            "for last; do :; done\necho \"seen $last\" >>\"$STUB/seen\"\n[ -e \"$STUB/elsewhere\" ] || echo '{\"brand\":1}'\n[ ! -e \"$STUB/away\" ]\n",
         ),
         (
             "make",
@@ -203,6 +203,9 @@ mod tests {
             seen,
             "seen https://page.invalid/\nseen https://page.invalid/api/me\n"
         );
+        checkout.mark("elsewhere");
+        checkout.release("0.1.1");
+        assert!(!checkout.deploy().status.success());
         checkout.mark("away");
         checkout.release("0.2.0");
         let done = checkout.deploy();
