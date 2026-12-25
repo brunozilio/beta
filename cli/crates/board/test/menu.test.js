@@ -176,6 +176,32 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.equal(document.activeElement, anchor);
 });
 
+test("a digit before the first row of a menu never falls into its empty filter, and is typed like any other after a word", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  const picked = [];
+  const opened = (more) => {
+    openMenu({ anchor, label: "Priority", search: true, numbers: true, groups: [{ items: ["Urgent", "High"].map((label) => ({ label, run: () => picked.push(label) })) }], ...more });
+    return body.querySelector(".sel");
+  };
+  const box = opened({ first: 1 });
+  assert.equal(press(box, "0").defaultPrevented, true);
+  assert.equal(press(box, "3").defaultPrevented, false);
+  const input = box.querySelector(".sel-input");
+  input.value = "ur";
+  input.dispatchEvent(new Event("input"));
+  assert.equal(press(box, "0").defaultPrevented, false);
+  input.value = "";
+  input.dispatchEvent(new Event("input"));
+  press(box, "1");
+  assert.deepEqual(picked, ["Urgent"]);
+  const squads = opened({});
+  assert.equal(press(squads, "2").defaultPrevented, false);
+  press(squads, "0");
+  assert.deepEqual(picked, ["Urgent", "Urgent"]);
+});
+
 test("a filter never changes the width of its menu, and a row reached by the keys shows its whole text", () => {
   const body = fakeDom();
   const anchor = element();

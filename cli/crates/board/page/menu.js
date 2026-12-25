@@ -39,6 +39,10 @@ export function numbered(key, count, query, first = 0) {
   return at >= 0 && at < count ? at : -1;
 }
 
+export function early(key, query, first = 0) {
+  return !query && /^[0-9]$/.test(key) && Number(key) < first;
+}
+
 export function steered(key, at, count, mode) {
   const ends = mode === "menu" ? ["Home", "End"] : [];
   if (["ArrowDown", "ArrowUp", ...ends].includes(key)) return { at: moved(at, key, count) };
@@ -224,11 +228,13 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   function key(event) {
     event.stopPropagation();
     const { kept } = menu;
-    const number = numbers ? numbered(event.key, kept.all.length, query, first) : -1;
-    if (number >= 0 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    const plain = numbers && !event.metaKey && !event.ctrlKey && !event.altKey;
+    const number = plain ? numbered(event.key, kept.all.length, query, first) : -1;
+    if (number >= 0) {
       event.preventDefault();
       return pick(kept.all[number]);
     }
+    if (plain && early(event.key, query, first)) return event.preventDefault();
     const next = steered(event.key, kept.at, kept.rows.length, search ? "search" : "menu");
     if (!next) return;
     event.preventDefault();
