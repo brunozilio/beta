@@ -199,6 +199,9 @@ fn a_task_has_no_priority_only_while_the_model_thinks() {
         ["priority", "priorityBy"].map(|name| card.text(name).to_string())
     };
     assert_eq!(read(), ["", ""]);
+    let flow = &bench.board.flow;
+    flow.repaid(&id, (crate::owing::TITLE, "another"));
+    assert_eq!(read(), ["", ""]);
     bench.folder.write("go", "");
     rested(&bench.board);
     assert_eq!(read(), ["medium", ""]);

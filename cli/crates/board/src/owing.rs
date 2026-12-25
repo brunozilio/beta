@@ -62,6 +62,9 @@ impl Flow {
             if let Some(owing) = within(&mut card.0, OWING).filter(|_| same) {
                 set(owing, name, Value::Null);
             }
+            if same && name == TITLE {
+                card.usual();
+            }
         });
     }
 

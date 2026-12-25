@@ -190,13 +190,6 @@ impl Flow {
         {
             self.ranked(&card, LONGEST);
         }
-        self.prioritized(id);
-    }
-
-    fn prioritized(&self, id: &str) {
-        if self.card(id).is_ok_and(|card| card.unranked()) {
-            self.store.changed((id, false), Card::usual);
-        }
     }
 
     pub(crate) fn titled(&self, id: &str) {
