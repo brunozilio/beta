@@ -10,6 +10,7 @@ import { FIXES, calls, conflicted, failedNames, isOpen, passed, pullNext, pullsO
 import { keepFocus } from "./reviewstep.js";
 import { heldBy } from "./rights.js";
 import { many, t } from "./words.js";
+import { adopted } from "./tasksync.js";
 
 export const SETTLE = 500;
 const NAMED = 4;
@@ -90,8 +91,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     update();
     const done = await work();
     busy = "";
-    const card = cardOf(id);
-    if (done && card && done.id === id) Object.assign(card, done);
+    adopted(cardOf(id), done);
     drawn = "";
     render();
     update();

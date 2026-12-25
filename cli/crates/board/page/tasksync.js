@@ -26,3 +26,7 @@ export function reloaded(before, cards, followed) {
   const whole = before.find((card) => card.id === followed && !partly(card));
   return whole ? cards.map((card) => (card.id === followed ? whole : card)) : cards;
 }
+
+export function adopted(card, answer) {
+  if (card && answer?.id === card.id && (answer.updatedAt || 0) >= (card.updatedAt || 0)) Object.assign(card, answer);
+}

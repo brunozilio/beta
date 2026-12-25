@@ -1,6 +1,7 @@
 import { api, attempt, mayOn, toast } from "./app.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { offerFor } from "./rules.js";
+import { adopted } from "./tasksync.js";
 
 export function createAnswering({ id, view, current, root, update, paint, from = null }) {
   const asking = (card) => (card ? pendingAsk(card, from) : null);
@@ -10,7 +11,7 @@ export function createAnswering({ id, view, current, root, update, paint, from =
     const ask = asking(current());
     const answered = await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body }));
     const card = current();
-    if (card && answered?.id === card.id) Object.assign(card, answered);
+    adopted(card, answered);
     if (answered && ask?.ask === "permission" && body.choice !== "instead") toast(allowedSaid(ask, body.choice));
   }
 

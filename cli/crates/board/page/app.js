@@ -1,6 +1,7 @@
 import { h, replace, toast } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountDashboard } from "./dashboard.js";
+import { mountEngineer } from "./engineer.js";
 import { mountInbox } from "./inbox.js";
 import { readTask, taskHash } from "./address.js";
 import { mountTask, watchNewTab } from "./taskpane.js";
@@ -27,7 +28,7 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
-import { createNetwork } from "./network.js";
+import { createHearing, createNetwork } from "./network.js";
 import { createUpdating, heldBack } from "./updating.js";
 import { heardTask, reloaded } from "./tasksync.js";
 import { createStay, watchUse } from "./stay.js";
@@ -155,6 +156,7 @@ const ROUTES = [
   { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "dashboard", hash: () => "#/dashboard", read: (hash) => hash.match(/^#\/dashboard()(?:\?|$)/)?.slice(1, 2), mount: (main) => mountDashboard(main) },
+  { name: "engineer", hash: () => "#/engineer", read: (hash) => hash.match(/^#\/engineer()$/)?.slice(1, 2), mount: mountEngineer },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
 
@@ -223,7 +225,7 @@ export function toggleTheme() {
 const allClear = () => state.view.name === "inbox" && (!state.view.task || !inboxNow().open.length);
 
 export function newTask() {
-  if (["card", "settings", "projects", "dashboard"].includes(state.view.name) || allClear()) open({ name: "board" });
+  if (["card", "settings", "projects", "dashboard", "engineer"].includes(state.view.name) || allClear()) open({ name: "board" });
   focusDock(true);
 }
 
@@ -328,7 +330,7 @@ function paint(force) {
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (!kept) return paint(true);
   }
-  if (state.view.name === "dashboard" && !state.may.manage) {
+  if (["dashboard", "engineer"].includes(state.view.name) && !state.may.manage) {
     state.view = { name: "board" };
     history.replaceState(history.state, "", routeOf(state.view).hash(state.view));
     return paint(true);
@@ -369,6 +371,15 @@ let source = null;
 let followed = "";
 const updates = createUpdating({ state, ask: (method, path) => attempt(() => api(method, path)), again: ended, lifted: () => reload() });
 
+const hearing = createHearing({ lost: listenAgain });
+
+async function listenAgain() {
+  const silent = source;
+  if (!silent || updates.covered()) return;
+  await reload();
+  if (silent === source) listen();
+}
+
 function follow() {
   const wanted = state.view.name === "card" ? state.view.id : "";
   if (source && wanted && wanted !== followed) listen();
@@ -379,8 +390,11 @@ function listen() {
   followed = state.view.name === "card" ? state.view.id : "";
   source = new EventSource(spoke(`/api/events?brief=1${followed ? `&task=${followed}` : ""}`));
   const opened = source;
+  hearing.hears();
   source.onopen = () => before?.close();
+  source.addEventListener("beat", hearing.hears);
   source.onmessage = (event) => {
+    hearing.hears();
     const changed = JSON.parse(event.data);
     if ("updating" in changed) {
       state.updating = changed.updating;
@@ -416,6 +430,7 @@ function listen() {
     render();
   };
   source.onerror = () => {
+    hearing.hears();
     before?.close();
     opened.close();
     setTimeout(async () => {
@@ -483,7 +498,7 @@ let chorded = 0;
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
   if (wanted === "write") return state.may.drive && (state.view.name === "board" || allClear());
-  if (["go:projects", "go:dashboard"].includes(wanted)) return state.may.manage;
+  if (["go:projects", "go:dashboard", "go:engineer"].includes(wanted)) return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";
   return true;
@@ -514,6 +529,7 @@ window.matchMedia(PHONE).addEventListener("change", () => {
   render();
 });
 setInterval(() => render(), 30000);
+setInterval(hearing.check, 5000);
 setTimeout(async () => {
   const connections = await api("GET", "/api/connections").catch(() => null);
   if (connections) state.connections = connections;

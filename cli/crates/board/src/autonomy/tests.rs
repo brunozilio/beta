@@ -479,7 +479,14 @@ fn a_pull_request_github_would_hold_or_a_person_is_talking_about_waits() {
     bench.looks();
     bench.rests();
     assert_eq!(bench.merges(), 0);
-    store.change(ID, |card| card.set("threads", Value::Null));
+    store.change(ID, |card| {
+        card.set("threads", Value::Null);
+        card.say("engineer", "fail:Edit:not found");
+    });
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    store.change(ID, |card| card.say("engineer", ""));
     bench.looks();
     waited(|| bench.merges() == 1);
     bench.rests();

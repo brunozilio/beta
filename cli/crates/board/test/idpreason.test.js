@@ -14,6 +14,7 @@ globalThis.requestAnimationFrame = () => 1;
 globalThis.setInterval = () => 1;
 globalThis.setTimeout = () => 1;
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: REASON }) });

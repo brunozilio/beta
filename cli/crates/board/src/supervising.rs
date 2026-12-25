@@ -3,15 +3,19 @@ use crate::machine::now;
 use crate::routes::Told;
 use crate::store::write_whole;
 use crate::value::{figure, list, object, set, string, text, whole};
+use engineer::Engineer;
 use json::Value;
 use signals::Seen;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+mod engineer;
 mod failing;
 mod proposing;
 mod signals;
+
+pub use engineer::owns;
 
 const KEPT: &str = "findings.json";
 const FINDINGS: &str = "findings";
@@ -25,6 +29,7 @@ pub struct Supervising {
     file: PathBuf,
     at: AtomicU64,
     found: Mutex<Vec<Value>>,
+    engineer: Engineer,
 }
 
 fn began(seen: &Seen, now: u64) -> Value {
@@ -90,6 +95,7 @@ impl Supervising {
             file,
             at: AtomicU64::new(0),
             found: Mutex::new(list(&kept, FINDINGS).to_vec()),
+            engineer: Engineer::open(data, now()),
         }
     }
 
@@ -105,6 +111,7 @@ impl Supervising {
 impl Board {
     pub(crate) fn supervises(&self) {
         let (own, now) = (&self.supervising, now());
+        self.engineers(now);
         if now.saturating_sub(own.at.load(Ordering::SeqCst)) < EVERY {
             return;
         }

@@ -29,6 +29,30 @@ pub const ALL: &[Action] = &[
         &[],
     ),
     tool(
+        "GET /api/server/engineer",
+        "get_engineer",
+        READS,
+        "Read the cases of the factory engineer: each tool that failed or looped, how often, in which tasks and whether its fix waits for a person.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server/engineer",
+        "pause_engineer",
+        SETS,
+        "Pause the factory engineer or let it start cases again.",
+        &[must("paused", Kind::Flag, "Whether it starts no new case")],
+    ),
+    tool(
+        "POST /api/server/engineer",
+        "set_engineer_case",
+        SETS,
+        "Put a case of the factory engineer first, or dismiss it and stop its work.",
+        &[
+            must("key", Kind::Text, "The case's key, from get_engineer"),
+            must("act", Kind::Pick(&["start", "dismiss"]), "What to do"),
+        ],
+    ),
+    tool(
         "PUT /api/server",
         "set_task_limit",
         SETS,

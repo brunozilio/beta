@@ -27,6 +27,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 };
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });

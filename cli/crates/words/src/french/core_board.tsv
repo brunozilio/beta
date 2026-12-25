@@ -334,3 +334,6 @@ that worker is no longer connected	ce worker n'est plus connecté
 that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
 choose which queue to pause: planning, working or review	choisissez la file à mettre en pause : planning, working ou review
 name the message with letters, digits and hyphens	nommez le message avec des lettres, des chiffres et des tirets
+Find out why {} fails	Trouver pourquoi {} échoue
+Find out why {} repeats	Trouver pourquoi {} se répète
+Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Prouver la cause, la corriger avec un test qui échouait avant et attendre qu’une personne approuve.

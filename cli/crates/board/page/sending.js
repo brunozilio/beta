@@ -1,4 +1,5 @@
 import { card as cardOf, render } from "./app.js";
+import { adopted } from "./tasksync.js";
 
 const SLOW = 1000;
 const held = new Map();
@@ -30,11 +31,6 @@ function drop(task, entry) {
   else held.delete(task);
 }
 
-function told(task, answer) {
-  const now = cardOf(task);
-  if (now && answer?.id === task && (answer.updatedAt || 0) >= (now.updatedAt || 0)) Object.assign(now, answer);
-}
-
 async function go(task, entry) {
   const card = cardOf(task);
   Object.assign(entry, { failed: false, slow: false, queued: card?.state === "running", before: times(card, entry.text) });
@@ -52,7 +48,7 @@ async function go(task, entry) {
   clearTimeout(timer);
   if (turns.get(task) === over) turns.delete(task);
   if (answer) {
-    told(task, answer);
+    adopted(cardOf(task), answer);
     drop(task, entry);
   } else entry.failed = true;
   render();

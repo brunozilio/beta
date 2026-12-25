@@ -334,3 +334,6 @@ that worker is no longer connected	dieser Worker ist nicht mehr verbunden
 that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
 choose which queue to pause: planning, working or review	wähle, welche Warteschlange angehalten wird: planning, working oder review
 name the message with letters, digits and hyphens	benennen Sie die Nachricht mit Buchstaben, Ziffern und Bindestrichen
+Find out why {} fails	Herausfinden, warum {} fehlschlägt
+Find out why {} repeats	Herausfinden, warum sich {} wiederholt
+Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Die Ursache nachweisen, sie mit einem Test beheben, der vorher fehlschlug, und auf die Freigabe einer Person warten.

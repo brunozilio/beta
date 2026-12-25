@@ -121,7 +121,7 @@ impl Work {
     }
 }
 
-fn refused(output: &str) -> bool {
+pub fn refused(output: &str) -> bool {
     let mut words = output.split(' ');
     let start = [words.next(), words.next()].map(Option::unwrap_or_default);
     matches!(start, ["the", "person"] | ["this", "call"])

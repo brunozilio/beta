@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { heardTask, partly, reloaded } from "../page/tasksync.js";
+import { adopted, heardTask, partly, reloaded } from "../page/tasksync.js";
 
 const whole = { id: "a", title: "Refund", due: 1, updatedAt: 1, items: [{ id: "1" }, { id: "2", text: "x" }] };
 const glimpse = { id: "b", title: "Cart", updatedAt: 2, glimpse: true, items: [] };
@@ -34,4 +34,16 @@ test("reading the board again keeps the open task whole", () => {
   const next = [{ ...whole, glimpse: true, items: [] }, glimpse];
   assert.deepEqual(reloaded([whole], next, "a"), [whole, glimpse]);
   assert.equal(reloaded([whole], next, ""), next);
+});
+
+test("an answer older than what the stream already told never takes a task back", () => {
+  const merged = { id: "a", column: "done", updatedAt: 5, pull: { state: "MERGED" } };
+  adopted(merged, { id: "a", column: "review", updatedAt: 4, pull: { state: "OPEN" } });
+  assert.deepEqual([merged.column, merged.pull.state], ["done", "MERGED"]);
+  adopted(merged, { id: "a", title: "Refund", updatedAt: 5 });
+  assert.equal(merged.title, "Refund");
+  adopted(merged, { id: "b", title: "Cart", updatedAt: 9 });
+  adopted(merged, null);
+  adopted(undefined, { id: "a" });
+  assert.equal(merged.title, "Refund");
 });

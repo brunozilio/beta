@@ -133,6 +133,8 @@ impl Board {
             }
             "GET /api/server/usage" => self.measured(call.person),
             "GET /api/server/findings" => self.findings(),
+            "GET /api/server/engineer" => self.engineer(),
+            "PUT /api/server/engineer" | "POST /api/server/engineer" => self.engineer_call(call),
             route if route.contains("/api/server") => self.server_call(call),
             route if route.ends_with(" /api/people") => self.people_call(call),
             route if route.contains("/api/profile") => self.profile_call(call),
