@@ -77,8 +77,9 @@ fn side(value: &Value, name: &str, (least, most): (usize, usize)) -> Result<usiz
 
 fn idea(value: &Value) -> Result<Idea, String> {
     let name = named(value)?;
-    let html = without_meta(text(value, "html"));
-    checked(&html).map_err(|why| format!("{name}: {why}"))?;
+    let html = text(value, "html");
+    checked(&without_meta(html)).map_err(|why| format!("{name}: {why}"))?;
+    let html = html.to_string();
     Ok(Idea { name, html })
 }
 
@@ -100,15 +101,19 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     }
     let decisions: Vec<Decision> = given.iter().map(decision).collect::<Result<_, _>>()?;
     apart(decisions.iter().map(|decision| decision.name.as_str()))?;
-    let screen = without_meta(text(value, "screen"));
-    checked(&screen).map_err(|why| format!("screen: {why}"))?;
-    let drawing = Drawing {
-        screen,
+    let screen = text(value, "screen");
+    checked(&without_meta(screen)).map_err(|why| format!("screen: {why}"))?;
+    let written = Drawing {
+        screen: screen.to_string(),
         width: side(value, "width", WIDE)?,
         height: side(value, "height", TALL)?,
         decisions,
     };
+    let drawing = written.clone().without_meta();
     drawing.whole()?;
+    for page in written.pages() {
+        checked(&without_meta(&page))?;
+    }
     Ok(drawing)
 }
 
@@ -146,10 +151,23 @@ impl Drawing {
                 ));
             }
         }
-        for option in 0..OPTIONS {
-            checked(&self.composed(&vec![option; self.decisions.len()]))?;
+        for page in self.pages() {
+            checked(&page)?;
         }
         Ok(())
+    }
+
+    fn pages(&self) -> impl Iterator<Item = String> {
+        (0..OPTIONS).map(|option| self.composed(&vec![option; self.decisions.len()]))
+    }
+
+    fn without_meta(mut self) -> Drawing {
+        self.screen = without_meta(&self.screen);
+        let options = self.decisions.iter_mut().flat_map(|each| &mut each.options);
+        for idea in options {
+            idea.html = without_meta(&idea.html);
+        }
+        self
     }
 
     pub fn composed(&self, picks: &[usize]) -> String {

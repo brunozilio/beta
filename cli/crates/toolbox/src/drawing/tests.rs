@@ -59,6 +59,20 @@ fn what_is_left_without_the_meta_tags_is_still_checked() {
 }
 
 #[test]
+fn a_meta_tag_an_option_shows_as_text_is_refused_and_never_cut() {
+    let list = LIST.replace("<ol></ol>", "Use <meta> here");
+    for screen in [
+        "<textarea>{{List}}</textarea>",
+        "<head><meta charset=utf-8></head><p title=\"{{List}}\">a</p>",
+    ] {
+        let why = drawn(screen, &format!("[{list}]")).unwrap_err();
+        assert!(why.contains("<meta>"), "{screen}: {why}");
+    }
+    let drawing = drawn("<p>{{List}}</p>", &format!("[{list}]")).unwrap();
+    assert_eq!(drawing.composed(&[1]), "<p>Use  here</p>");
+}
+
+#[test]
 fn a_drawing_that_is_wrong_says_what_to_change() {
     let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
     assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));

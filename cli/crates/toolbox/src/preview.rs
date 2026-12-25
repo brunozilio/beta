@@ -28,11 +28,14 @@ pub fn checked(html: &str) -> Result<&str, String> {
 pub fn without_meta(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut kept = String::with_capacity(html.len());
-    let (mut from, mut at) = (0, 0);
+    let (mut from, mut at, mut svg) = (0, 0, 0_usize);
     while let Some(found) = lower[at..].find('<') {
         let start = at + found;
         let tag = &lower[start + 1..];
         at = start + 1;
+        if called(tag, "/svg") {
+            svg = svg.saturating_sub(1);
+        }
         let comment = tag.starts_with("!--");
         if !comment && !tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
             continue;
@@ -45,10 +48,13 @@ pub fn without_meta(html: &str) -> String {
             break;
         };
         at += size;
+        let empty = tag[..size].ends_with("/>");
         if called(tag, "meta") || (comment && opens(&tag[..size], "meta")) {
             kept.push_str(&html[from..start]);
             from = at;
-        } else {
+        } else if called(tag, "svg") {
+            svg += usize::from(!empty);
+        } else if svg == 0 || !empty {
             at += literal(tag, &lower[at..]);
         }
     }

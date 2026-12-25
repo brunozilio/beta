@@ -18,6 +18,14 @@ fn only_whole_meta_tags_are_taken_out() {
         ("<!-- <meta> --><p>b</p>", "<p>b</p>"),
         ("<!--><p>b</p><meta><!-- c -->", "<!--><p>b</p><!-- c -->"),
         ("<style>a{}</style\n><meta>", "<style>a{}</style\n>"),
+        (
+            "<svg><title/></svg><meta><p>b</p>",
+            "<svg><title/></svg><p>b</p>",
+        ),
+        (
+            "<svg><svg></svg><style a='b' /></svg><meta>",
+            "<svg><svg></svg><style a='b' /></svg>",
+        ),
     ] {
         assert_eq!(without_meta(html), left, "{html}");
     }
@@ -36,6 +44,9 @@ fn a_meta_tag_left_open_or_written_as_text_stays_and_is_refused() {
         "<textarea></textarea-x><meta></textarea>",
         "<textarea></textarea_x><meta></textarea>",
         "<!-- <meta>",
+        "<title/><meta></title>",
+        "<svg></svg><textarea/><meta></textarea>",
+        "<svg/><textarea/><meta></textarea>",
         "<p title=\"<meta>\">a</p>",
     ] {
         assert_eq!(without_meta(html), html);
