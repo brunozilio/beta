@@ -1281,12 +1281,6 @@ How	Come
 Workers	Worker
 Central server	Server centrale
 No connection	Nessuna connessione
-{} of {} tasks	{} attività su {}
-Full, waits in the queue	Pieno, attende in coda
-Free|worker	Libero
-Automatic	Automatico
-Where it runs	Dove viene eseguita
-Runs on: {}	Eseguita su: {}
 Processor – {} cores	Processore – {} core
 Memory – {}	Memoria – {}
 Processor: {}	Processore: {}
