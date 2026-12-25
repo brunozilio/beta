@@ -32,9 +32,10 @@ export function navOf({ card, doc, look, reading, drive = false }) {
   const inReview = look === "review";
   return stagesOf(card).map((stage, index) => {
     const own = stage.id === "review";
-    const listed = own && review === "ready" && reading.files.length > 0;
+    const ready = own && review === "ready" && reading.files.length > 0;
+    const listed = ready || (own && Boolean(reading.waiting));
     const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
-    const read = listed && (stage.side || delivering(card)) ? countSaid(reading) : "";
+    const read = ready && (stage.side || delivering(card)) ? countSaid(reading) : "";
     const steps = listed
       ? [...opinionStep(card).map((each) => ({ key: "opinion", name: each.name, brand: each.brand, state: each.state, again: again(each), at: null, on: false })), ...reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))]
       : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, brand: each.brand, state: each.state, again: again(each), at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));

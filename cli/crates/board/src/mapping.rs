@@ -199,6 +199,10 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         };
         clusters.push(seen(&other, &[], true));
     }
+    told(kept, start, clusters)
+}
+
+fn told(kept: &Value, start: usize, clusters: Vec<Value>) -> Value {
     if clusters.is_empty() {
         return Value::Null;
     }
@@ -208,6 +212,18 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         ("start", figure(start as u64)),
         ("clusters", Value::Array(clusters)),
     ])
+}
+
+pub fn early(card: &Card) -> Value {
+    let pull = card.0.get("pull").map_or("", |pull| text(pull, "state"));
+    if pull == "MERGED" || unkept(card).is_some() {
+        return Value::Null;
+    }
+    let Some((map, kept)) = stored(card) else {
+        return Value::Null;
+    };
+    let clusters = map.clusters.iter().map(|each| seen(each, &[], false));
+    told(kept, map.start, clusters.collect())
 }
 
 fn unkept(card: &Card) -> Option<&Value> {
