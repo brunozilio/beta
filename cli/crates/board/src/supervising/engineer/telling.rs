@@ -65,9 +65,16 @@ pub fn brief(from: &Card, tool: &str) -> String {
 }
 
 fn answer(card: &Card) -> Option<&str> {
-    let mut items = card.items().iter().rev();
-    let found = items.find(|item| text(item, "kind") == "result")?;
-    Some(text(found, "text").trim())
+    let items = card.items();
+    let ends = |item: &Value| text(item, "kind") == "result";
+    let last = items.iter().rposition(ends)?;
+    let since = items[..last].iter().rposition(ends).map_or(0, |at| at + 1);
+    let mut said = items[since..=last].iter().rev().filter_map(|item| {
+        let words = text(item, "text").trim();
+        (ends(item) || text(item, "kind") == "text").then_some(words)
+    });
+    let whole = said.find(|words| parts(words).is_some());
+    whole.or_else(|| Some(text(&items[last], "text").trim()))
 }
 
 pub fn over(card: &Card) -> bool {
