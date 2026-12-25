@@ -88,6 +88,8 @@ fn a_task_whose_commands_run_on_a_worker_hears_that_its_localhost_is_not_there()
         let answer = chosen((&server, &far), "select_browser", &device("server"));
         texts(&answer.unwrap())
     };
-    assert!(said(Far(Some("MacBook"))).contains("commands run on MacBook"));
+    let apart = said(Far(Some("MacBook")));
+    assert!(apart.contains("commands run on MacBook"));
+    assert!(apart.contains("network_intercept, added before you navigate"));
     assert!(!said(Far(None)).contains("network_intercept"));
 }

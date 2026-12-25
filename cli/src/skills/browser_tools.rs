@@ -85,8 +85,11 @@ a `pattern` (or `urlPattern`) so the output stays small.
 the request (`request`), answers it without the network (`respond`) or fails it
 (`block`); at stage `response` it rewrites the real response (`response` with
 `status`, `headers`, `body` or `replace`). `urlPattern` is a wildcard over the
-full URL. Add the rule before the requests happen (reload if needed), check
-`list` for hits, and `clear` the rules when done: they keep acting until then.
+full URL. Add the rule before the requests happen (reload if needed): on a new
+tab, add it and then `navigate`, and it acts from the first page. It belongs to
+one site, the tab's or the first one a new tab opens, and rests on any other.
+Check `list` for hits, and `clear` the rules when done: they keep acting until
+then.
 
 ## Dialogs
 

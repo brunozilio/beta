@@ -319,7 +319,7 @@
   },
   {
     "name": "network_intercept",
-    "description": "Change a tab's HTTP traffic: rewrite a request, answer it without the network, block it, or rewrite the real response. Rules last until removed, times runs out or the tab leaves the site. Add before the requests happen, check list for hits, clear when done.",
+    "description": "Change a tab's HTTP traffic: rewrite a request, answer it without the network, block it, or rewrite the real response. Rules last until removed, times runs out or the tab leaves the site. Add before the requests happen, on a new tab before navigate for the first page; check list for hits, clear when done.",
     "inputSchema": {
       "type": "object",
       "properties": {
