@@ -1,6 +1,6 @@
 use super::cases::{AHEAD, CARD, Phase, next, noted, phase};
 use super::misses::{FAIL, FIELD, LOOP, all};
-use super::telling::parts;
+use super::telling::{brief, parts};
 use crate::Board;
 use crate::board::Asked;
 use crate::card::Card;
@@ -148,6 +148,31 @@ fn the_answer_is_read_in_its_three_parts_or_not_at_all() {
         ("Every first drawing fails.", "The first one shows.")
     );
     assert!(parts("All done.").is_none() && parts("# Only a title").is_none());
+}
+
+#[test]
+fn the_agent_gets_the_last_failed_calls_of_the_tool_with_what_was_asked() {
+    let asked = |id: usize, tool: &str| {
+        let more = format!(r#","input":{{"command":"run-{id} ```","ws":{{"url":""}}}}"#);
+        failed(
+            &format!("{id}"),
+            tool,
+            "give command or ws, not both",
+            &more,
+        )
+    };
+    let mut items: Vec<Value> = (1..=9).map(|id| asked(id, "Monitor")).collect();
+    items.push(asked(10, "Bash"));
+    let mut done = asked(11, "Monitor");
+    set(&mut done, "status", string("done"));
+    items.push(done);
+    let told = brief(&holding(items), "Monitor");
+    assert!(told.contains(r#""ws":{"url":""}"#) && told.contains("not both"));
+    assert!(told.contains("run-9 ") && told.contains("run-4 "));
+    for left in ["run-3 ", "run-10 ", "run-11 "] {
+        assert!(!told.contains(left), "{left}");
+    }
+    assert_eq!(told.matches("```").count(), 2);
 }
 
 fn fails(board: &Board, tool: &str, output: &str) -> String {

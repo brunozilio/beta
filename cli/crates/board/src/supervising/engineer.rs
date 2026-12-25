@@ -205,8 +205,9 @@ impl Board {
             .add(Card::blank(&id, fields(&case, &from)), true);
         self.flow
             .did(&id, "task propose", &[("case", text(&case, "key"))]);
-        let words = (telling::ORDERS, Vec::new());
-        self.flow.speak(&id, words, (from.text("effort"), None), 0);
+        let words = telling::brief(&from, text(&case, "tool"));
+        self.flow
+            .speak(&id, (&words, Vec::new()), (from.text("effort"), None), 0);
     }
 
     pub(crate) fn engineer(&self) -> Told {
