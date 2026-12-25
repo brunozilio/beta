@@ -1,4 +1,5 @@
-import { h } from "./dom.js";
+import { h, split } from "./dom.js";
+import { glyph } from "./glyphs.js";
 import { t } from "./words.js";
 
 export function clustersOf(map, files) {
@@ -9,6 +10,22 @@ export function clustersOf(map, files) {
     return { ...cluster, name: cluster.other ? t("Other changes") : cluster.name, files: own, stale: cluster.stale || [], flows: cluster.flows || [], touches: cluster.touches || [], captures: cluster.captures || [], changes: cluster.changes || [], uncaptured: cluster.uncaptured ?? null };
   };
   return map.clusters.map(each).filter((cluster) => cluster.files.length);
+}
+
+export function awaitedOf(map) {
+  const paths = (map?.clusters || []).flatMap((cluster) => cluster.files || []);
+  return clustersOf(map, paths.map((path) => ({ path, added: 0, removed: 0, text: "" })));
+}
+
+export function awaitedView(files, viewed) {
+  const first = files.find((file) => !viewed(file.path)) || files[0];
+  const bars = () => h("div.rv-fold.rv-awaited", {}, h("i"), h("i"), h("i"), h("i"));
+  const row = (file) => {
+    const { base, dir } = split(file.path);
+    const path = h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base);
+    return h(`article.rv-file${file === first ? ".open" : ""}`, {}, h("header.rv-file-head", {}, h("div.rv-file-toggle", {}, h("span.rv-caret", { "aria-hidden": "true" }, glyph("chevron", 12)), path)), file === first ? bars() : null);
+  };
+  return h("div.rv-files", { "aria-busy": "true" }, files.map(row));
 }
 
 export function startOf(map, clusters) {
@@ -71,12 +88,12 @@ export function flowsView(cluster) {
   );
 }
 
-export function tabsView({ cluster, tab, onTab, seen }) {
+export function tabsView({ cluster, tab, onTab, seen, waiting = false }) {
   const count = cluster.files.length;
   return h(
     "div.rv-tabs",
     { role: "tablist", "aria-label": cluster.name },
     tabsOf(cluster).map(([id, label]) => h(`button.rv-tab${id === tab ? ".on" : ""}`, { type: "button", role: "tab", "aria-selected": String(id === tab), onclick: () => onTab(id) }, label())),
-    h(`span.rv-count-viewed${seen === count ? ".all" : ""}`, { "aria-live": "polite" }, t("{} of {} viewed", seen, count)),
+    h(`span.rv-count-viewed${!waiting && seen === count ? ".all" : ""}`, { "aria-live": "polite" }, waiting ? t("Loading the code…") : t("{} of {} viewed", seen, count)),
   );
 }

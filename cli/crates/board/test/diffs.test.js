@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const app = `data:text/javascript,${encodeURIComponent("export const state = { docs: {} }; export const mayOn = () => state.may || {}; export const api = (...asked) => globalThis.answer(...asked);")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
-const { docOf, loadDiff } = await import("../page/diffs.js");
+const { docOf, loadDiff, loadEarly } = await import("../page/diffs.js");
 
 function server() {
   const waiting = [];
@@ -46,4 +46,28 @@ test("a refused request tells everyone who waited and leaves the next one free t
   assert.equal(docOf("c").diffError, "offline");
   loadDiff("c", true);
   assert.equal(waiting.length, 2);
+});
+
+test("the groups known before the changes are kept while they load, and dropped when the changes came first", async () => {
+  const waiting = server();
+  const map = { start: 0, clusters: [{ name: "Amount", files: ["a.ts"] }] };
+  const first = loadEarly("d");
+  waiting[0].resolve({ map });
+  assert.equal(await first, true);
+  assert.deepEqual(docOf("d").early, map);
+  const late = loadEarly("e");
+  docOf("e").diff = "";
+  waiting[1].resolve({ map });
+  assert.equal(await late, false);
+  assert.equal(docOf("e").early, null);
+});
+
+test("a task without groups, or an answer refused, leaves the page waiting for the changes", async () => {
+  const waiting = server();
+  const none = loadEarly("f");
+  waiting[0].resolve({ map: null });
+  const refused = loadEarly("g");
+  waiting[1].reject(new Error("offline"));
+  assert.deepEqual(await Promise.all([none, refused]), [false, false]);
+  assert.equal(docOf("g").diffError, "");
 });

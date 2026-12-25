@@ -4,7 +4,7 @@ const FRESH = 2500;
 const asking = new Map();
 
 export function docOf(id) {
-  return state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, map: null, print: "", readers: [], diffError: "", diffAt: 0, hot: 0, feedback: "", stage: -1, reach: -1, picked: null });
+  return state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, map: null, early: null, print: "", readers: [], diffError: "", diffAt: 0, hot: 0, feedback: "", stage: -1, reach: -1, picked: null });
 }
 
 export function loadDiff(id, force = false) {
@@ -32,6 +32,15 @@ async function fetched(id) {
     doc.readers = found.readers;
     doc.diffError = "";
   }
+  return true;
+}
+
+export async function loadEarly(id) {
+  const doc = docOf(id);
+  if (doc.diff !== null || doc.early) return false;
+  const found = await api("GET", `/api/cards/${id}/map`).catch(() => null);
+  if (doc.diff !== null || !found?.map?.clusters?.length) return false;
+  doc.early = found.map;
   return true;
 }
 

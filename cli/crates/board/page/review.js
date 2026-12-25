@@ -1,6 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
-import { docOf, linesOf, loadDiff } from "./diffs.js";
+import { docOf, linesOf, loadDiff, loadEarly } from "./diffs.js";
 import { agentBusy, moving, stops } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
@@ -9,7 +9,7 @@ import { createFiles } from "./reviewdiff.js";
 import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
 import { adopted, partly } from "./tasksync.js";
 import { many, t } from "./words.js";
-import { changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
+import { awaitedView, changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
@@ -40,6 +40,7 @@ export function mountReview(root, id, pane, tools) {
   let lastRead = "";
   let talked = new Map();
   let tab = "code";
+  let awaited = false;
   const drafts = new Map();
   const known = new Set();
   view.talking = () => {
@@ -48,6 +49,7 @@ export function mountReview(root, id, pane, tools) {
     return now.composing || now.editing || replies.length ? now : null;
   };
   let primed = false;
+  let foreseen = false;
   const head = h("div.rv-head");
   const body = h("div.rv-body");
   const centre = h("section.rv-main", { tabindex: "-1", "aria-label": t("Changes") }, head, body);
@@ -172,6 +174,7 @@ export function mountReview(root, id, pane, tools) {
     pane.stages();
     if (tab === "preview") replace(body, shotsView(id, now, view.map?.at));
     else if (tab === "flows") replace(body, flowsView(now));
+    else if (reading.waiting) replace(body, awaitedView(now.files, isViewed));
     else {
       replace(body, listed.element);
       listed.update(now.files, fresh ? (now.files.find((file) => !isViewed(file.path)) || now.files[0]).path : "");
@@ -241,6 +244,14 @@ export function mountReview(root, id, pane, tools) {
 
   async function load(force = true) {
     if (!(await loadDiff(id, force))) return;
+    update();
+    pane.stages();
+  }
+
+  async function foresee() {
+    if (foreseen) return;
+    foreseen = true;
+    if (!(await loadEarly(id))) return;
     update();
     pane.stages();
   }
@@ -355,6 +366,7 @@ export function mountReview(root, id, pane, tools) {
   const pulled = createPullBlock({ id, read: () => reading.counted() });
   step.element.prepend(pulled.element);
   const talking = h("div.rv-talking", { tabindex: "-1" });
+  const held = h("section.rv-verdict", { "aria-label": t("Next step") }, h("div.rv-main-step", {}, h("button.btn.rv-step-go.primary", { type: "button", disabled: true }, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"))));
 
   function quietActions(card, waiting) {
     if (!mayOn(current()).drive) return [];
@@ -391,6 +403,10 @@ export function mountReview(root, id, pane, tools) {
 
   function paintSide(card) {
     paintNext(card);
+    if (card && reading.waiting) {
+      replace(talking, changesView(cluster()), uncapturedView(cluster()));
+      return replace(side, talking, held);
+    }
     if (!card || !reading.files.length) return replace(side);
     const waiting = openThreads(threads()).filter(pending);
     const open = openThreads(threads()).filter((thread) => pending(thread) || !byModel(thread.comments[0]));
@@ -419,16 +435,16 @@ export function mountReview(root, id, pane, tools) {
   }
 
   function paintHead() {
-    if (!reading.files.length) return replace(head);
     const now = cluster();
+    if (!reading.files.length && !reading.waiting) return replace(head);
     if (now) {
       const sum = totals(now.files);
       const seenHere = now.files.filter((file) => isViewed(file.path)).length;
       return replace(
         head,
         h("h1.rv-title", {}, now.name),
-        h("span.rv-meta", {}, many("{} file", "{} files", now.files.length), delta(sum.added, sum.removed)),
-        tabsView({ cluster: now, tab, seen: seenHere, onTab: (next) => ((tab = next), showCluster(false)) }),
+        h("span.rv-meta", {}, many("{} file", "{} files", now.files.length), reading.waiting ? null : delta(sum.added, sum.removed)),
+        tabsView({ cluster: now, tab, waiting: reading.waiting, seen: seenHere, onTab: (next) => ((tab = next), showCluster(false)) }),
       );
     }
     const sum = totals(reading.files);
@@ -442,7 +458,7 @@ export function mountReview(root, id, pane, tools) {
   function paintTop(card) {
     if (!live || !card) return;
     const sum = totals(reading.files);
-    replace(tools, splitUp(reading) && !card.pull ? delta(sum.added, sum.removed) : null, reading.files.length ? progress() : null);
+    replace(tools, !reading.waiting && splitUp(reading) && !card.pull ? delta(sum.added, sum.removed) : null, reading.files.length ? progress() : null);
   }
 
   function progress() {
@@ -461,16 +477,18 @@ export function mountReview(root, id, pane, tools) {
 
   function paintBody(card) {
     reading.refresh(card);
-    const key = view.diffError ? `error:${view.diffError}` : card.worktree ? (view.diff === null ? "loading" : `read:${reading.version}`) : "";
+    const key = view.diffError ? `error:${view.diffError}` : card.worktree ? (view.diff === null && !reading.waiting ? "loading" : `read:${reading.version}`) : "";
     if (key === shown) return;
     shown = key;
     if (view.diffError && view.diff === null) return empty(t("Couldn't load the changes"), h("button.btn", { type: "button", onclick: () => load() }, t("Try again")));
     if (key === "loading") return empty(t("Loading…"), null);
-    if (!reading.files.length) return empty(t("No changes to review"), h("button.btn", { type: "button", onclick: () => pane.look("activity") }, icon("left"), t("Back to the task")));
+    if (!reading.files.length && !reading.waiting) return empty(t("No changes to review"), h("button.btn", { type: "button", onclick: () => pane.look("activity") }, icon("left"), t("Back to the task")));
     frame.classList.remove("bare");
     if (composing && !reading.files.some((file) => file.path === composing.path)) composing = null;
     frame.classList.toggle("mapped", reading.clusters.length > 0);
-    if (reading.clusters.length) return showCluster(cluster().name !== drawn);
+    const arrived = awaited && !reading.waiting;
+    awaited = reading.waiting;
+    if (reading.clusters.length) return showCluster(arrived || cluster().name !== drawn);
     replace(body, listed.element);
     listed.update(reading.files);
     paintHead();
@@ -511,7 +529,10 @@ export function mountReview(root, id, pane, tools) {
     if (partly(card)) return;
     if (!primed) for (const thread of card.threads || []) for (const comment of thread.comments || []) known.add(comment.id);
     primed = true;
-    if (card.worktree && view.diff === null && !view.diffError) load(false);
+    if (card.worktree && view.diff === null && !view.diffError) {
+      load(false);
+      foresee();
+    }
     if (lastState === "running" && card.state !== "running") load();
     lastState = card.state;
     const opinion = card.opinion?.state || "";
@@ -532,7 +553,7 @@ export function mountReview(root, id, pane, tools) {
     const key = event.key.toLowerCase();
     const moves = { j: 1, k: -1 };
     if (moves[key] && event.shiftKey) hopTask(moves[key]);
-    else if (!reading.files.length) return;
+    else if (!reading.files.length && !(reading.waiting && moves[key])) return;
     else if (moves[key] && reading.clusters.length) pick(reading.picked + moves[key]);
     else if (key === "m" && !event.shiftKey) pulled.merge();
     else if (key === "r" && !event.shiftKey && reading.clusters.length) markCluster();

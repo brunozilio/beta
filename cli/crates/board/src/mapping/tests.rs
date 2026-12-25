@@ -1,6 +1,6 @@
 use super::captured::Shelf;
 use super::checked::read;
-use super::{TOOL, heard, pictures, recorded, shown};
+use super::{TOOL, early, heard, pictures, recorded, shown};
 use crate::card::Card;
 use crate::events::Folded;
 use crate::testing::{Scratch, parsed};
@@ -305,4 +305,16 @@ fn a_recording_is_kept_as_a_capture_and_a_refused_one_leaves_its_screen_without(
     assert!(pictures(&card)[0].ends_with(".mp4"));
     assert_eq!((pictures(&card).len(), notes.len()), (1, 1));
     assert_eq!(whys(&shown(&card, &changes)), [None, Some("")]);
+}
+
+#[test]
+fn the_groups_are_told_before_the_changes_until_the_task_is_merged() {
+    let (root, data) = (Scratch::new("early"), Scratch::new("early-data"));
+    let given = map(r#"{"name":"One","changes":["x"],"files":["b.ts"]}"#);
+    let changes = diff(&[("b.ts", "one")]);
+    let (mut card, _) = kept(&given, &changes, &shelf(&root, &data));
+    assert_eq!(early(&card), shown(&card, &changes));
+    card.set("pull", parsed(r#"{"state":"MERGED"}"#));
+    assert_eq!(early(&card), Value::Null);
+    assert_eq!(early(&Card::blank("none", vec![])), Value::Null);
 }

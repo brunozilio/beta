@@ -4,6 +4,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 const { createReading } = await import("../page/reading.js");
+const { awaitedView } = await import("../page/reviewmap.js");
 const { foldersOf, LISTED, reviewSteps, splitUp } = await import("../page/reviewsteps.js");
 const { createStages, navOf, stirred } = await import("../page/stagenav.js");
 const { stepRow } = await import("../page/stepper.js");
@@ -201,4 +202,33 @@ test("the top bar gives the whole figures only while the page shows one part of 
   assert.equal(splitUp({ clusters: [] }), false);
   assert.equal(splitUp({ clusters: [{}] }), false);
   assert.equal(splitUp({ clusters: [{}, {}] }), true);
+});
+
+test("while the changes load the groups are already the steps of Review, count nothing and keep the one picked", () => {
+  const doc = docOf({ diff: null, map: null, early: MAP });
+  const reading = readOf(doc);
+  assert.deepEqual([reading.waiting, reading.files.length, reading.picked], [true, 0, 1]);
+  assert.deepEqual(reading.counted(), { done: 0, all: 0, clustered: false, here: false });
+  const steps = () => stageOf(navOf({ card: card(), doc, look: "review", reading }), "review").steps.map((step) => [step.name, step.on]);
+  assert.deepEqual(steps(), [["Amount", false], ["Tests", true]]);
+  reading.pick(0);
+  Object.assign(doc, { diff: DIFF([...PATHS, "new.ts"]), map: { ...MAP, clusters: [...MAP.clusters, { other: true, name: "", files: ["new.ts"] }] } });
+  reading.refresh(card());
+  assert.equal(reading.waiting, false);
+  assert.deepEqual(steps(), [["Amount", true], ["Tests", false], ["Other changes", false]]);
+});
+
+test("changes that could not be read, or that came empty, show no group kept from before", () => {
+  for (const more of [{ diff: null, diffError: "offline" }, { diff: "" }]) {
+    const reading = readOf(docOf({ map: null, early: MAP, ...more }));
+    assert.deepEqual([reading.waiting, reading.clusters.length], [false, 0]);
+  }
+});
+
+test("a group whose code is loading names its files and opens the first one not viewed", () => {
+  const files = PATHS.slice(0, 2).map((path) => ({ path }));
+  const view = awaitedView(files, (path) => path === PATHS[0]);
+  assert.deepEqual(view.querySelectorAll(".rv-path").map((path) => path.textContent), PATHS.slice(0, 2));
+  assert.deepEqual(view.querySelectorAll(".rv-file").map((file) => file.className.includes("open")), [false, true]);
+  assert.equal(view.getAttribute("aria-busy"), "true");
 });

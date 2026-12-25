@@ -1,5 +1,5 @@
 use super::fields::{Field, Kind, TASK, may, must, query};
-use super::{Action, Effect, Group, tool};
+use super::{Action, Effect, Group, apart, tool};
 use crate::merging::METHODS;
 use crate::threads::KINDS;
 
@@ -150,6 +150,10 @@ pub const ALL: &[Action] = &[
         READS,
         "Read a task's changes as a diff, a page at a time.",
         &[TASK],
+    ),
+    apart(
+        "GET /api/cards/:id/map",
+        "the page draws the clusters with it while the changes load, and get_diff names every changed file",
     ),
     tool(
         "GET /api/cards/:id/lines",
