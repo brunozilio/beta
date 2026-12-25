@@ -22,6 +22,7 @@ globalThis.setInterval = (run) => polls.push(run);
 globalThis.clearInterval = (id) => delete polls[id - 1];
 globalThis.setTimeout = () => 1;
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.fetch = async (path) => {

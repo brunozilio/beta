@@ -38,7 +38,7 @@ import { keepPlace } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
-import { partly } from "./tasksync.js";
+import { adopted, partly } from "./tasksync.js";
 import { many, t } from "./words.js";
 import { inTalk } from "./sending.js";
 import { slot } from "./slots.js";
@@ -149,8 +149,7 @@ export function mountSession(root, id, pane, tools) {
   }
 
   function adopt(changed) {
-    const card = current();
-    if (card && changed?.id === card.id) Object.assign(card, changed);
+    adopted(current(), changed);
   }
 
   function release() {
@@ -413,7 +412,7 @@ export function mountSession(root, id, pane, tools) {
     acting = "";
     const said = done && told();
     if (said) toast(said);
-    if (done?.id === id) Object.assign(current(), done);
+    adopted(current(), done);
     update();
   }
 
@@ -517,7 +516,7 @@ export function mountSession(root, id, pane, tools) {
     chosen.busy = true;
     update();
     const rewound = await attempt(() => api("POST", `/api/cards/${card.id}/rewind`, { item: chosen.item.id }));
-    if (rewound?.id === card.id) Object.assign(card, rewound);
+    adopted(current(), rewound);
     view.rewind = null;
     follow.set(true);
     update();
