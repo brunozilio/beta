@@ -1,4 +1,4 @@
-use crate::preview::{LARGEST, checked};
+use crate::preview::{LARGEST, checked, piece_without_meta, without_meta};
 use json::Value;
 
 pub const TOOL: &str = "DrawScreen";
@@ -7,6 +7,8 @@ pub const OPTIONS: usize = 3;
 pub const WIDE: (usize, usize) = (320, 1600);
 pub const TALL: (usize, usize) = (200, 2400);
 const NAME: usize = 32;
+
+type Seen<'a> = &'a dyn Fn(&str) -> Result<(), String>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Idea {
@@ -23,6 +25,11 @@ pub struct Decision {
 impl Decision {
     pub fn open(&self) -> bool {
         self.options.len() > 1
+    }
+
+    fn html(&self, pick: Option<&usize>) -> &str {
+        let pick = pick.and_then(|pick| self.options.get(*pick));
+        pick.or(self.options.first()).map_or("", |idea| &idea.html)
     }
 }
 
@@ -77,9 +84,7 @@ fn side(value: &Value, name: &str, (least, most): (usize, usize)) -> Result<usiz
 
 fn idea(value: &Value) -> Result<Idea, String> {
     let name = named(value)?;
-    let html = text(value, "html");
-    let html = checked(html).map_err(|why| format!("{name}: {why}"))?;
-    let html = html.to_string();
+    let html = text(value, "html").to_string();
     Ok(Idea { name, html })
 }
 
@@ -101,15 +106,40 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     }
     let decisions: Vec<Decision> = given.iter().map(decision).collect::<Result<_, _>>()?;
     apart(decisions.iter().map(|decision| decision.name.as_str()))?;
-    let screen = checked(text(value, "screen")).map_err(|why| format!("screen: {why}"))?;
-    let drawing = Drawing {
-        screen: screen.to_string(),
+    let written = Drawing {
+        screen: text(value, "screen").to_string(),
         width: side(value, "width", WIDE)?,
         height: side(value, "height", TALL)?,
         decisions,
     };
+    let drawing = written.without_meta();
     drawing.whole()?;
+    if drawing != written {
+        written.each_page(&|page| checked(&without_meta(page)).map(drop))?;
+    }
     Ok(drawing)
+}
+
+fn grown(screen: &str, (decisions, most): (&[Decision], usize), seen: Seen) -> Result<(), String> {
+    let Some((decision, rest)) = decisions.split_first() else {
+        return seen(screen);
+    };
+    let slot = slot(&decision.name);
+    let slots = screen.matches(&slot).count();
+    for Idea { html, .. } in &decision.options {
+        within(screen.len() - slots * slot.len() + slots * html.len(), most)?;
+        grown(&screen.replace(&slot, html), (rest, most), seen)?;
+    }
+    Ok(())
+}
+
+fn within(size: usize, most: usize) -> Result<(), String> {
+    match size <= most {
+        true => Ok(()),
+        false => Err(format!(
+            "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
+        )),
+    }
 }
 
 fn slot(name: &str) -> String {
@@ -131,13 +161,13 @@ fn string(text: &str) -> Value {
 
 impl Drawing {
     fn whole(&self) -> Result<(), String> {
-        let ideas = self.decisions.iter().flat_map(|each| &each.options);
-        let size: usize = ideas.map(|idea| idea.html.len()).sum();
-        if size + self.screen.len() > LARGEST {
-            return Err(format!(
-                "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
-            ));
+        let mut size = 0;
+        for idea in self.decisions.iter().flat_map(|each| &each.options) {
+            checked(&idea.html).map_err(|why| format!("{}: {why}", idea.name))?;
+            size += idea.html.len();
         }
+        checked(&self.screen).map_err(|why| format!("screen: {why}"))?;
+        within(size + self.screen.len(), LARGEST)?;
         for decision in &self.decisions {
             if !self.screen.contains(&slot(&decision.name)) {
                 return Err(format!(
@@ -146,20 +176,35 @@ impl Drawing {
                 ));
             }
         }
-        for option in 0..OPTIONS {
-            checked(&self.composed(&vec![option; self.decisions.len()]))?;
+        self.each_page(&|page| checked(page).map(drop))
+    }
+
+    fn each_page(&self, seen: Seen) -> Result<(), String> {
+        let slots = self.decisions.iter().map(|each| slot(&each.name).len());
+        let most = LARGEST * slots.max().unwrap_or(1);
+        grown(&self.screen, (&self.decisions, most), seen)
+    }
+
+    fn without_meta(&self) -> Drawing {
+        let idea = |idea: &Idea| Idea {
+            name: idea.name.clone(),
+            html: piece_without_meta(&idea.html),
+        };
+        let decision = |each: &Decision| Decision {
+            name: each.name.clone(),
+            options: each.options.iter().map(idea).collect(),
+        };
+        Drawing {
+            screen: without_meta(&self.screen),
+            decisions: self.decisions.iter().map(decision).collect(),
+            ..*self
         }
-        Ok(())
     }
 
     pub fn composed(&self, picks: &[usize]) -> String {
         let mut screen = self.screen.clone();
         for (at, decision) in self.decisions.iter().enumerate() {
-            let pick = picks.get(at).and_then(|pick| decision.options.get(*pick));
-            let html = pick
-                .or(decision.options.first())
-                .map_or("", |idea| &idea.html);
-            screen = screen.replace(&slot(&decision.name), html);
+            screen = screen.replace(&slot(&decision.name), decision.html(picks.get(at)));
         }
         screen
     }
