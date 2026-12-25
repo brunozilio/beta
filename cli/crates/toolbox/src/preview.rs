@@ -3,6 +3,7 @@ const REFUSED: [&str; 11] = [
     "script", "link", "meta", "base", "iframe", "frame", "object", "embed", "form", "portal",
     "noscript",
 ];
+const LITERAL: [&str; 3] = ["style", "title", "textarea"];
 
 pub fn checked(html: &str) -> Result<&str, String> {
     if html.trim().is_empty() {
@@ -27,19 +28,34 @@ pub fn checked(html: &str) -> Result<&str, String> {
 pub fn without_meta(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut kept = String::with_capacity(html.len());
-    let mut from = 0;
-    for (at, _) in lower.match_indices('<') {
-        if at < from || !names(&lower[at + 1..], "meta") {
+    let (mut from, mut at) = (0, 0);
+    while let Some(found) = lower[at..].find('<') {
+        let start = at + found;
+        let tag = &lower[start + 1..];
+        at = start + 1;
+        if !tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
             continue;
         }
-        let Some(size) = closing(&lower[at..]) else {
+        let Some(size) = closing(tag) else {
             break;
         };
-        kept.push_str(&html[from..at]);
-        from = at + size;
+        at += size;
+        if names(tag, "meta") {
+            kept.push_str(&html[from..start]);
+            from = at;
+        } else {
+            at += literal(tag, &lower[at..]);
+        }
     }
     kept.push_str(&html[from..]);
     kept
+}
+
+fn literal(tag: &str, after: &str) -> usize {
+    let found = LITERAL.iter().find(|name| names(tag, name));
+    found.map_or(0, |name| {
+        after.find(&format!("</{name}")).unwrap_or(after.len())
+    })
 }
 
 fn closing(tag: &str) -> Option<usize> {
@@ -49,6 +65,7 @@ fn closing(tag: &str) -> Option<usize> {
             Some(open) if open == next => quote = None,
             Some(_) => {}
             None if next == '>' => return Some(at + 1),
+            None if next == '<' => return None,
             None if matches!(next, '"' | '\'') => quote = Some(next),
             None => {}
         }

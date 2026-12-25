@@ -51,7 +51,8 @@ fn a_whole_document_is_drawn_and_kept_without_its_meta_tags() {
 #[test]
 fn what_is_left_without_the_meta_tags_is_still_checked() {
     let why = |screen: &str| drawn(screen, &format!("[{LIST}]")).unwrap_err();
-    assert!(why("{{List}}<scr<meta>ipt>").contains("<script>"));
+    assert!(why("{{List}}<<meta>script>").contains("<script>"));
+    assert!(why("{{List}}<scr<meta>ipt>").contains("<meta>"));
     assert!(why("{{List}}<me<meta>ta http-equiv=refresh>").contains("<meta>"));
     assert!(why("{{List}}<meta charset=utf-8").contains("<meta>"));
     assert!(why("<meta charset=utf-8>").contains("screen: a preview is empty"));

@@ -9,8 +9,28 @@ fn only_whole_meta_tags_are_taken_out() {
         ("<metal></metal><p>meta</p>", "<metal></metal><p>meta</p>"),
         ("<p>1 < 2</p><meta name=x", "<p>1 < 2</p><meta name=x"),
         ("<meta content=\"a><p>b</p>", "<meta content=\"a><p>b</p>"),
+        (
+            "<title>a</title><meta><style>a>b{}</style><meta>",
+            "<title>a</title><style>a>b{}</style>",
+        ),
     ] {
         assert_eq!(without_meta(html), left, "{html}");
+    }
+}
+
+#[test]
+fn a_meta_tag_left_open_or_written_as_text_stays_and_is_refused() {
+    for html in [
+        "<meta charset=utf-8<p>Text</p>",
+        "<meta charset=utf-8 <style>p{}</style>",
+        "<style>p::after{content:'<meta>'}</style>",
+        "<STYLE>p::after{content:'<meta>'}</STYLE>",
+        "<title><meta></title>",
+        "<textarea><meta></textarea>",
+        "<p title=\"<meta>\">a</p>",
+    ] {
+        assert_eq!(without_meta(html), html);
+        assert!(checked(html).unwrap_err().contains("<meta>"), "{html}");
     }
 }
 
