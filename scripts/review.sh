@@ -55,9 +55,9 @@ reading=$!
 set +m
 while kill -0 "$reading" 2>/dev/null; do
   if [ $(($(date +%s) - began)) -ge "$wait_seconds" ]; then
-    kill -- "-$reading" 2>/dev/null || true
+    kill -- "-$reading" 2>/dev/null || kill "$reading" 2>/dev/null || true
     sleep 1
-    kill -9 -- "-$reading" 2>/dev/null || true
+    kill -9 -- "-$reading" 2>/dev/null || kill -9 "$reading" 2>/dev/null || true
     wait "$reading" 2>/dev/null || true
     skipped "the reader took more than $wait_seconds seconds" late
   fi
