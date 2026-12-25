@@ -12,7 +12,7 @@ const signed = (cards) => JSON.stringify(cards.filter((card) => card.engineer).m
 
 export function mountEngineer(root, _view, tools) {
   const body = h("div.eng-in", {}, waitingLines(5));
-  root.append(h("section.eng", { "aria-label": t("Engineer") }, body));
+  root.append(h("section.eng", { "aria-label": t("Maintenance") }, body));
   const kept = { opened: "", whole: new Set() };
   let told = null;
   let problem = "";

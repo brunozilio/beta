@@ -156,7 +156,7 @@ const ROUTES = [
   { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "dashboard", hash: () => "#/dashboard", read: (hash) => hash.match(/^#\/dashboard()(?:\?|$)/)?.slice(1, 2), mount: (main) => mountDashboard(main) },
-  { name: "engineer", hash: () => "#/engineer", read: (hash) => hash.match(/^#\/engineer()$/)?.slice(1, 2), mount: mountEngineer },
+  { name: "engineer", hash: () => "#/maintenance", read: (hash) => hash.match(/^#\/(?:maintenance|engineer)()$/)?.slice(1, 2), mount: mountEngineer },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
 

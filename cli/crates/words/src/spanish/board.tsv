@@ -1250,8 +1250,8 @@ Commit	Commit
 Push	Push
 Create PR	Crear PR
 Not sent	No se envió
-Engineer	Ingeniero
-Engineer, {} waiting	Ingeniero, {} en espera
+Maintenance	Mantenimiento
+Maintenance, {} waiting	Mantenimiento, {} en espera
 Closed|cases	Cerrados
 {} repeats and does not move on	{} se repite y no avanza
 {} fails	{} falla
@@ -1262,10 +1262,10 @@ Next case	Caso siguiente
 {} times	{} veces
 Start now	Empezar ahora
 {} of {} in 24 h	{} de {} en 24 h
-paused the engineer	pausó al ingeniero
-resumed the engineer	reanudó al ingeniero
-put a case of the engineer first	puso primero un caso del ingeniero
-dismissed a case of the engineer	descartó un caso del ingeniero
+paused maintenance	pausó el mantenimiento
+resumed maintenance	reanudó el mantenimiento
+put a maintenance case first	puso primero un caso de mantenimiento
+dismissed a maintenance case	descartó un caso de mantenimiento
 Block access	Bloquear acceso
 Blocked	Bloqueado
 Commit author	Autor de los commits

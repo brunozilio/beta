@@ -9,7 +9,7 @@ export function trail(view, { workspace, key = "", title, waiting = 0, squad = "
   if (view.name === "inbox") return [{ label: t("Inbox"), count: waiting }];
   if (view.name === "projects") return squad ? [{ label: t("Squads") }, { label: squad, still: true }] : [{ label: t("Squads") }];
   if (view.name === "dashboard") return [{ label: t("Dashboard") }];
-  if (view.name === "engineer") return [{ label: t("Engineer") }];
+  if (view.name === "engineer") return [{ label: t("Maintenance") }];
   if (view.name === "settings") return [{ label: t("Settings") }];
   return [home, { label: t("Board") }];
 }

@@ -3,7 +3,7 @@ import { MOD } from "./modkey.js";
 import { t } from "./words.js";
 
 const PARTS = () => [
-  [t("Anywhere"), [[`${MOD} K`, t("Search and commands")], ["C", t("New task")], ["G I", t("Inbox")], ["G B", t("Board")], ["G D", t("Dashboard")], ["G E", t("Engineer")], ["G S", t("Squads")], ["G ,", t("Settings")], ["[", t("Toggle sidebar")], ["?", t("Keyboard shortcuts")]]],
+  [t("Anywhere"), [[`${MOD} K`, t("Search and commands")], ["C", t("New task")], ["G I", t("Inbox")], ["G B", t("Board")], ["G D", t("Dashboard")], ["G M", t("Maintenance")], ["G S", t("Squads")], ["G ,", t("Settings")], ["[", t("Toggle sidebar")], ["?", t("Keyboard shortcuts")]]],
   [t("Board"), [["P", t("Priority")], ["M", t("Task actions")]]],
   [t("Task"), [["⇧ →", t("Next task")], ["⇧ ←", t("Previous task")], ["R", t("Open the review")], ["Y", t("Accept")], ["N", t("Dismiss")], ["Esc Esc", t("Stop agent")]]],
   [t("Inbox"), [["J", t("Next task")], ["K", t("Previous task")], ["↵", t("Open task")]]],

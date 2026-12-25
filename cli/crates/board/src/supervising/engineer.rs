@@ -180,7 +180,23 @@ impl Engineer {
 }
 
 impl Board {
+    fn engineered(&self) {
+        let over = |card: &&Card| owns(card) && telling::over(card);
+        let all: Vec<String> = self.flow.store.look(|cards| {
+            let over = cards.iter().filter(over);
+            over.map(|card| card.id().to_string()).collect()
+        });
+        for id in all {
+            self.flow.store.change(&id, |card| {
+                if telling::over(card) {
+                    card.say("column", "done");
+                }
+            });
+        }
+    }
+
     pub(super) fn engineers(&self, now: u64) {
+        self.engineered();
         let own = &self.supervising.engineer;
         let mut held = own.held();
         let due = self.flow.store.look(|cards| {
@@ -249,7 +265,7 @@ impl Board {
                     cases::reopened(case);
                     set(case, AHEAD, Value::Bool(true));
                 }
-                "start" => return Err(refuse(409, "the engineer already has this case")),
+                "start" => return Err(refuse(409, "this case is already being worked on")),
                 _ => return Err(refuse(400, "start or dismiss the case")),
             }
             let stopped = text(case, STATE) == DISMISSED;

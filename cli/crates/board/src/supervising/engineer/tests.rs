@@ -4,7 +4,7 @@ use super::telling::{brief, parts};
 use crate::Board;
 use crate::board::Asked;
 use crate::card::Card;
-use crate::lanes::tests::{opened, task, who};
+use crate::lanes::tests::{is, opened, task, until, who};
 use crate::testing::{Scratch, card, parsed};
 use crate::value::{figure, list, object, set, string, text, whole};
 use access::Role;
@@ -59,6 +59,26 @@ fn a_tool_that_failed_and_a_call_in_a_loop_are_seen() {
     assert_eq!((found[1].0, found[1].2), (LOOP, false));
     assert!(found[1].1.starts_with("cargo blocked by the loop"));
     assert_eq!(found[2], (FAIL, "make make: no rule".into(), true));
+}
+
+#[test]
+fn a_batch_tells_the_step_that_failed_and_not_the_ones_before_it() {
+    let done = "x".repeat(700);
+    let output = format!(
+        "[1/3] navigate: Navigated to https://a.test {done}\n[2/3] computer: No tab\nOpen one first.\nBatch stopped at action 2 of 3; the remaining 1 action(s) did not run."
+    );
+    let card = holding(vec![failed("1", "browser_batch", &output, "")]);
+    let miss = all(std::slice::from_ref(&card), NOW).remove(0);
+    assert_eq!(miss.cause, "computer: no tab");
+    assert!(
+        miss.why
+            .starts_with("[2/3] computer: No tab\nOpen one first.")
+    );
+    let told = brief(&card, "browser_batch");
+    assert!(told.contains("answered [2/3] computer: No tab") && !told.contains("xxx"));
+    let cut = "[1/3] navigate: fine\nBatch stopped at action";
+    let miss = all(&[holding(vec![failed("1", "browser_batch", cut, "")])], NOW).remove(0);
+    assert_eq!(miss.why, cut);
 }
 
 #[test]
@@ -173,6 +193,16 @@ fn the_agent_gets_the_last_failed_calls_of_the_tool_with_what_was_asked() {
         assert!(!told.contains(left), "{left}");
     }
     assert_eq!(told.matches("```").count(), 2);
+}
+
+#[test]
+fn a_long_answer_reaches_the_agent_with_the_reason_at_its_end() {
+    let steps: String = (1..=60).map(|at| format!("line {at} é done\n")).collect();
+    let output = format!("{steps}the build failed: no such file");
+    let told = brief(&holding(vec![failed("1", "Edit", &output, "")]), "Edit");
+    assert!(told.contains("answered line 1 é done"));
+    assert!(told.contains("the build failed: no such file"));
+    assert!(told.contains("characters left out") && !told.contains("line 20 "));
 }
 
 fn fails(board: &Board, tool: &str, output: &str) -> String {
@@ -323,4 +353,39 @@ fn a_solved_case_comes_back_only_after_the_server_opened_with_the_fix() {
     };
     assert_eq!(again(&mut found, NOW - 1), "solved");
     assert_eq!(again(&mut found, NOW + 5), "open");
+}
+
+#[test]
+fn a_case_with_nothing_to_change_closes_by_itself_and_one_that_needs_a_person_waits() {
+    let folder = Scratch::new("engineer-nothing");
+    let board = opened(&folder);
+    fails(&board, "Edit", "not found");
+    board.engineers(crate::machine::now());
+    let id = own(&board)[0].id().to_string();
+    until(&board, &id, is("running"));
+    let answers = |said: &str, note: &str| {
+        board.flow.store.change(&id, |card| {
+            card.set("starting", Value::Null);
+            card.set("lane", Value::Null);
+            card.say("state", "idle");
+            let said = format!("# Edit fails\n\nToday.\n\nFixed.{said}");
+            card.push(object(vec![
+                ("kind", string("result")),
+                ("text", string(said)),
+            ]));
+            card.push(object(vec![
+                ("kind", string("note")),
+                ("text", string(note)),
+            ]));
+        });
+        board.engineers(crate::machine::now());
+        own(&board)[0].text("column").to_string()
+    };
+    let empty = crate::concluding::EMPTY;
+    assert_eq!(answers("\n\nIt needs a permission.", empty), "working");
+    assert_eq!(answers("\n\nno change", "Committed"), "working");
+    assert_eq!(answers("\n\n`no change`\n", empty), "done");
+    let told = call(&board, ("GET", ""), Role::Admin).1;
+    assert_eq!(text(&list(&told, "cases")[0], "state"), "solved");
+    board.stop();
 }
