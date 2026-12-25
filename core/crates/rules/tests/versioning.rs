@@ -400,6 +400,20 @@ esac
     }
 
     #[test]
+    fn a_commit_made_after_the_change_was_read_is_never_delivered_unread() {
+        let delivery = unopened("late");
+        let folder = delivery.folder.to_string_lossy();
+        let reader =
+            format!("cat >/dev/null; git -C {folder}/tree commit -q --allow-empty -m late; false");
+        let reader = format!("sh -c '{reader}'");
+        delivery.git("main", &["config", "deliver.reviewer", &reader]);
+        let done = delivery.deliver();
+        assert!(!done.status.success());
+        assert!(String::from_utf8_lossy(&done.stderr).contains("got a commit"));
+        assert!(!delivery.calls().contains("pr create"));
+    }
+
+    #[test]
     fn a_delivery_waits_for_the_one_running_on_this_machine() {
         let delivery = unopened("queued");
         let queue = delivery.folder.join("main/.git/deliver.lock");
