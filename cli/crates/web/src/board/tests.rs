@@ -214,8 +214,7 @@ fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
     for line in [
         "POST /api/cards",
         "PUT /api/me/language",
-        "POST /api/passkey/remove",
-        "POST /api/leave/others",
+        "POST /api/me/password",
         "POST /api/oauth/unlink",
         "PUT /scim/v2/Users/1",
         "DELETE /api/server/updates",

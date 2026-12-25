@@ -1,10 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use access::{Identity, Passkey, Principal, Role};
+use access::{Identity, Principal, Role};
 use encoding::hmac::hmac_sha256;
 use json::Value;
 
-pub use passkeys::drop_named;
 pub use password::set as password;
 pub use standing::{admit, assign};
 
@@ -13,7 +12,6 @@ use crate::value::{object, string, text};
 
 pub mod barred;
 mod marks;
-mod passkeys;
 mod password;
 pub mod profiles;
 mod standing;
@@ -28,7 +26,6 @@ pub struct Person {
     pub role: Role,
     digest: String,
     password: String,
-    pub passkeys: Vec<Passkey>,
     pub off: bool,
 }
 
@@ -43,7 +40,6 @@ impl Person {
             role,
             digest: digest.to_string(),
             password: password.to_string(),
-            passkeys: passkeys::read(value),
             off: value.get("off") == Some(&Value::Bool(true)),
         })
     }
@@ -67,9 +63,6 @@ impl Person {
             ("digest", string(self.digest.as_str())),
             ("password", string(self.password.as_str())),
         ];
-        if !self.passkeys.is_empty() {
-            fields.push(("passkeys", passkeys::value(&self.passkeys)));
-        }
         if self.off {
             fields.push(("off", Value::Bool(true)));
         }
@@ -132,7 +125,6 @@ pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
             role,
             digest: digest(home, &key)?,
             password: String::new(),
-            passkeys: Vec::new(),
             off: false,
         });
         Ok(key)
@@ -163,9 +155,7 @@ impl Identity for Keyed {
         let given = digest(&self.home, credential).ok()?;
         let people = active(&self.home);
         let enters = |each: &&Person| {
-            same(&each.digest, &given)
-                || password::opens(&self.home, each, credential)
-                || passkeys::opens(&self.home, each, credential)
+            same(&each.digest, &given) || password::opens(&self.home, each, credential)
         };
         people.iter().find(enters).map(Person::principal)
     }

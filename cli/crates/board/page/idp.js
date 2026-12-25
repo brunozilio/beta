@@ -10,7 +10,7 @@ export const KINDS = ["none", "oidc", "saml"];
 const FIELDS = { oidc: ["issuer", "client", "groups", "scopes"], saml: ["metadata", "entity", "groups"], none: [] };
 
 export function kindName(kind) {
-  return { none: t("Password or passkey"), oidc: t("Company account"), saml: "SAML" }[kind];
+  return { none: t("Password"), oidc: t("Company account"), saml: "SAML" }[kind];
 }
 
 function kindNote(kind) {
@@ -99,7 +99,6 @@ export function mountIdp(box, ctx) {
   const badge = h("span.idp-restart", { hidden: true }, t("Restart to apply"));
   const root = h("div.idp", {}, waitingLines(4));
   const scim = h("div");
-  const keyed = h("div");
 
   function field(name) {
     const input = h("input.input", { value: draft[name], placeholder: PLACEHOLDERS[name](), spellcheck: "false", autocomplete: "off", oninput: (event) => ((draft[name] = event.target.value), settle()) });
@@ -193,7 +192,6 @@ export function mountIdp(box, ctx) {
     badge.hidden = !told.restart;
     replace(root, kinds(), form(), problem ? h("p.set-problem", { role: "alert" }, problem) : null, foot());
     scim.hidden = draft.kind === "none" && !told.directory?.on;
-    keyed.hidden = draft.kind !== "none";
   }
 
   function settle() {
@@ -249,12 +247,6 @@ export function mountIdp(box, ctx) {
     if (await tryIt()) save();
   }
 
-  async function countKeys() {
-    const found = await ctx.api("GET", "/api/people").catch(() => null);
-    const own = (found?.people || []).filter((each) => each.from === "people" && each.active);
-    if (own.length) replace(keyed, h("div.idp-box", {}, h("div.idp-row", {}, h("span", {}, t("People with a passkey")), h("span.set-who", {}, t("{} of {}", own.filter((each) => each.passkeys).length, own.length)))));
-  }
-
   const directory = mountScim(scim, { ask: ctx.ask, took: (next) => took(next, true) });
 
   async function load() {
@@ -267,8 +259,7 @@ export function mountIdp(box, ctx) {
     directory.update(next.value);
   }
 
-  replace(box, pageHead(t("Sign-in|page"), ctx.back, badge, saved.element), root, keyed, scim);
+  replace(box, pageHead(t("Sign-in|page"), ctx.back, badge, saved.element), root, scim);
   load();
-  countKeys();
   return { destroy: () => (left = draft && changed(draft, told) ? draft : null) };
 }

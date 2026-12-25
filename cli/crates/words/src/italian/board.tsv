@@ -329,8 +329,6 @@ Only administrators manage squads	Solo gli amministratori gestiscono le squad
 Search repositories…	Cerca repository…
 Search…	Cerca…
 Set by the company account	Definito dall'account aziendale
-Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
-Added {} · Never used	Aggiunta il {} · Mai usata
 Administrator	Amministratore
 Approver	Approvatore
 Dark	Scuro
@@ -341,20 +339,17 @@ Light	Chiaro
 My account	Il mio account
 Operator	Operatore
 Owner	Proprietario
-Passkeys	Passkey
 Role	Ruolo
 Role of {}	Ruolo di {}
 The last administrator stays active	L'ultimo amministratore resta attivo
 The last administrator stays an administrator	L'ultimo amministratore resta amministratore
 The owner always has access	Il proprietario ha sempre accesso
-The owner keeps no passkeys	Il proprietario non conserva passkey
 The owner's role cannot change	Il ruolo del proprietario non può cambiare
 Theme	Tema
 Viewer	Lettore
 You	Tu
 You cannot change your own role	Non puoi cambiare il tuo ruolo
 You cannot deactivate yourself	Non puoi disattivare te stesso
-The company account keeps no passkeys	L'account aziendale non conserva passkey
 Password of {}, shown only now	Password di {}, mostrata solo ora
 Resize the stages	Ridimensiona le fasi
 System	Sistema
@@ -504,13 +499,7 @@ What should change, and why?	Cosa deve cambiare, e perché?
 Resize the squads	Ridimensiona le squadre
 Add person…	Aggiungi persona…
 People	Persone
-Add	Aggiungi
-Add a passkey	Aggiungi una passkey
 Email	Email
-Name of the passkey	Nome della passkey
-Passkey added	Passkey aggiunta
-Passkey removed	Passkey rimossa
-Your password	La tua password
 {} deleted	{} eliminata
 Squad actions	Azioni della squad
 Delete squad	Elimina squad
@@ -703,7 +692,6 @@ Connect account	Collega account
 Connect again	Collega di nuovo
 Connect another account	Collega un altro account
 Connect for everyone	Collega per tutti
-Create passkey	Crea passkey
 Day	Giorno
 Everyone	Tutti
 Everyone may	Tutti possono
@@ -722,8 +710,6 @@ Nothing with these filters	Niente con questi filtri
 Only me	Solo io
 Overview	Panoramica
 Password	Password
-Password or passkey	Password o passkey
-People with a passkey	Persone con passkey
 Photo	Foto
 Profile	Profilo
 Remove access	Togli l'accesso
@@ -733,7 +719,6 @@ Restore access	Ripristina l'accesso
 Save anyway	Salva comunque
 Saved	Salvato
 Search the activity	Cerca nell'attività
-Sign in without a password	Accedi senza password
 Sign-in|page	Accesso
 Test and save	Prova e salva
 The Chrome extension has an update	L'estensione di Chrome ha un aggiornamento
@@ -751,16 +736,13 @@ Your profile did not load	Il tuo profilo non si è caricato
 {} is near its limit	{} è vicino al limite
 {} needs attention	{} richiede attenzione
 {} not done	{} non eseguite
-{} of {}	{} su {}
 {} reached its limit	{} ha raggiunto il limite
 {} thing to solve	{} cosa da risolvere
 {} things to solve	{} cose da risolvere
 Details	Dettagli
 signed in	ha effettuato l'accesso
-signed in with a passkey	ha effettuato l'accesso con una passkey
 signed out	è uscito
 confirmed the password	ha confermato la password
-used a passkey	ha usato una passkey
 called the company directory	ha chiamato la directory aziendale
 connected|act	ha collegato
 disconnected|act	ha scollegato
@@ -772,11 +754,8 @@ restored the access of	ha ripristinato l'accesso di
 removed the access of	ha tolto l'accesso di
 changed the role of	ha cambiato il ruolo di
 made a new password for	ha creato una nuova password per
-removed the passkeys of	ha rimosso le passkey di
 removed the person	ha rimosso la persona
 changed what everyone may do	ha cambiato ciò che tutti possono fare
-added a passkey	ha aggiunto una passkey
-removed a passkey	ha rimosso una passkey
 changed their name	ha cambiato il proprio nome
 changed their email	ha cambiato la propria email
 changed their photo	ha cambiato la propria foto
@@ -935,12 +914,6 @@ the base	la base
 {} checks passed	{} check superati
 asked to fix the pull request	ha chiesto di correggere la pull request
 Answer the agent first	Rispondi prima all'agente
-Sign out of other devices	Esci dagli altri dispositivi
-Devices	Dispositivi
-Signed out of {} other device	Uscita da {} altro dispositivo
-Signed out of {} other devices	Uscita da {} altri dispositivi
-No other device was signed in	Nessun altro dispositivo era connesso
-signed out of their other devices	è uscito dagli altri dispositivi
 Back to delivery	Torna alla consegna
 went back to the delivery	è tornato alla consegna
 Read the output of	Ha letto l'output di
@@ -1323,10 +1296,6 @@ Add a custom connector	Aggiungi un connettore personalizzato
 Paste this address	Incolla questo indirizzo
 Run in the terminal	Esegui nel terminale
 Connected|apps	Connesse
-This device	Questo dispositivo
-Last used {}	Usato {}
-Unknown device	Dispositivo sconosciuto
-Signed out	Disconnesso
 Change password	Cambia password
 Current password	Password attuale
 New password, 10 characters or more	Nuova password, almeno 10 caratteri
@@ -1335,7 +1304,6 @@ Last access {}	Ultimo accesso {}
 No recent access	Nessun accesso recente
 Address people open	Indirizzo che le persone aprono
 New in {}	Novità in {}
-signed out of a device	si è disconnesso da un dispositivo
 changed their password	ha cambiato la password
 Resumed	Ripresa
 Move to	Sposta in

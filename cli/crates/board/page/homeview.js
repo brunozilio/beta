@@ -44,11 +44,6 @@ function accountTodos(accounts, now) {
   return [...broken, ...limits, ...(none ? [{ id: "none", page: "accounts", icon: "link", name: t("No AI connected"), note: "", act: t("Connect account"), does: "add", stays: true }] : [])];
 }
 
-function keyTodos(keys) {
-  if (!keys || keys.owner || keys.why || !Array.isArray(keys.passkeys) || keys.passkeys.length) return [];
-  return [{ id: "passkey", page: "profile", icon: "lock", name: t("Sign in without a password"), note: "", act: t("Create passkey"), does: "passkey" }];
-}
-
 function chromeTodos(chrome, now) {
   if (!now.may.drive || !chrome?.allowed || chrome.paused) return [];
   if (!chrome.browsers.length) return [{ id: "chrome", page: "browser", icon: "globe", name: t("Let {} test screens in Chrome", brand.title), note: "", act: t("Install"), does: "install" }];
@@ -56,13 +51,13 @@ function chromeTodos(chrome, now) {
   return [{ id: "chrome:old", page: "browser", icon: "globe", name: t("The Chrome extension has an update"), note: "", act: t("Update"), does: "update" }];
 }
 
-export function todosOf({ accounts, keys, chrome }, now, quiet = []) {
-  const all = [...accountTodos(accounts?.accounts, now), ...keyTodos(keys), ...chromeTodos(chrome, now)];
+export function todosOf({ accounts, chrome }, now, quiet = []) {
+  const all = [...accountTodos(accounts?.accounts, now), ...chromeTodos(chrome, now)];
   return all.filter((each) => each.stays || !quiet.includes(each.id));
 }
 
 export function todosNow(pulse, now) {
-  const told = Object.fromEntries(["accounts", "keys", "chrome"].map((name) => [name, pulse.of(name).value]));
+  const told = Object.fromEntries(["accounts", "chrome"].map((name) => [name, pulse.of(name).value]));
   return todosOf(told, now, hushed());
 }
 

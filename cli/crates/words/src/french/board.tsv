@@ -329,8 +329,6 @@ Only administrators manage squads	Seuls les administrateurs gèrent les squads
 Search repositories…	Rechercher des dépôts…
 Search…	Rechercher…
 Set by the company account	Défini par le compte de l'entreprise
-Added {} · Last used {}	Ajoutée le {} · Dernière utilisation le {}
-Added {} · Never used	Ajoutée le {} · Jamais utilisée
 Administrator	Administrateur
 Approver	Approbateur
 Dark	Sombre
@@ -341,20 +339,17 @@ Light	Clair
 My account	Mon compte
 Operator	Opérateur
 Owner	Propriétaire
-Passkeys	Passkeys
 Role	Rôle
 Role of {}	Rôle de {}
 The last administrator stays active	Le dernier administrateur reste actif
 The last administrator stays an administrator	Le dernier administrateur reste administrateur
 The owner always has access	Le propriétaire a toujours accès
-The owner keeps no passkeys	Le propriétaire ne garde pas de passkeys
 The owner's role cannot change	Le rôle du propriétaire ne peut pas changer
 Theme	Thème
 Viewer	Lecteur
 You	Vous
 You cannot change your own role	Vous ne pouvez pas changer votre propre rôle
 You cannot deactivate yourself	Vous ne pouvez pas vous désactiver vous-même
-The company account keeps no passkeys	Le compte de l'entreprise ne garde pas de passkeys
 Password of {}, shown only now	Mot de passe de {}, affiché seulement maintenant
 Resize the stages	Redimensionner les étapes
 System	Système
@@ -504,13 +499,7 @@ What should change, and why?	Que faut-il changer, et pourquoi ?
 Resize the squads	Redimensionner les équipes
 Add person…	Ajouter une personne…
 People	Personnes
-Add	Ajouter
-Add a passkey	Ajouter une passkey
 Email	E-mail
-Name of the passkey	Nom de la passkey
-Passkey added	Passkey ajoutée
-Passkey removed	Passkey supprimée
-Your password	Votre mot de passe
 {} deleted	{} supprimée
 Squad actions	Actions de la squad
 Delete squad	Supprimer la squad
@@ -703,7 +692,6 @@ Connect account	Connecter un compte
 Connect again	Reconnecter
 Connect another account	Connecter un autre compte
 Connect for everyone	Connecter pour tous
-Create passkey	Créer une passkey
 Day	Jour
 Everyone	Tout le monde
 Everyone may	Tout le monde peut
@@ -722,8 +710,6 @@ Nothing with these filters	Rien avec ces filtres
 Only me	Moi seulement
 Overview	Vue d'ensemble
 Password	Mot de passe
-Password or passkey	Mot de passe ou passkey
-People with a passkey	Personnes avec une passkey
 Photo	Photo
 Profile	Profil
 Remove access	Retirer l'accès
@@ -733,7 +719,6 @@ Restore access	Rétablir l'accès
 Save anyway	Enregistrer quand même
 Saved	Enregistré
 Search the activity	Rechercher dans l'activité
-Sign in without a password	Connectez-vous sans mot de passe
 Sign-in|page	Connexion
 Test and save	Tester et enregistrer
 The Chrome extension has an update	L'extension Chrome a une mise à jour
@@ -751,16 +736,13 @@ Your profile did not load	Votre profil ne s'est pas chargé
 {} is near its limit	{} approche de sa limite
 {} needs attention	{} demande votre attention
 {} not done	{} non effectuées
-{} of {}	{} sur {}
 {} reached its limit	{} a atteint sa limite
 {} thing to solve	{} chose à régler
 {} things to solve	{} choses à régler
 Details	Détails
 signed in	s'est connecté
-signed in with a passkey	s'est connecté avec une passkey
 signed out	s'est déconnecté
 confirmed the password	a confirmé le mot de passe
-used a passkey	a utilisé une passkey
 called the company directory	a appelé l'annuaire de l'entreprise
 connected|act	a connecté
 disconnected|act	a déconnecté
@@ -772,11 +754,8 @@ restored the access of	a rétabli l'accès de
 removed the access of	a retiré l'accès de
 changed the role of	a changé le rôle de
 made a new password for	a créé un nouveau mot de passe pour
-removed the passkeys of	a supprimé les passkeys de
 removed the person	a supprimé la personne
 changed what everyone may do	a changé ce que tous peuvent faire
-added a passkey	a ajouté une passkey
-removed a passkey	a supprimé une passkey
 changed their name	a changé son nom
 changed their email	a changé son e-mail
 changed their photo	a changé sa photo
@@ -935,12 +914,6 @@ the base	la base
 {} checks passed	{} checks réussis
 asked to fix the pull request	a demandé de corriger la pull request
 Answer the agent first	Répondez d'abord à l'agent
-Sign out of other devices	Se déconnecter des autres appareils
-Devices	Appareils
-Signed out of {} other device	Déconnecté de {} autre appareil
-Signed out of {} other devices	Déconnecté de {} autres appareils
-No other device was signed in	Aucun autre appareil n'était connecté
-signed out of their other devices	s'est déconnecté de ses autres appareils
 Back to delivery	Revenir à la livraison
 went back to the delivery	est revenu à la livraison
 Read the output of	A lu la sortie de
@@ -1323,10 +1296,6 @@ Add a custom connector	Ajoutez un connecteur personnalisé
 Paste this address	Collez cette adresse
 Run in the terminal	Lancez dans le terminal
 Connected|apps	Connectées
-This device	Cet appareil
-Last used {}	Utilisé {}
-Unknown device	Appareil inconnu
-Signed out	Déconnecté
 Change password	Changer le mot de passe
 Current password	Mot de passe actuel
 New password, 10 characters or more	Nouveau mot de passe, 10 caractères ou plus
@@ -1335,7 +1304,6 @@ Last access {}	Dernier accès {}
 No recent access	Aucun accès récent
 Address people open	Adresse que les gens ouvrent
 New in {}	Nouveau dans {}
-signed out of a device	s'est déconnecté d'un appareil
 changed their password	a changé son mot de passe
 Resumed	Reprise
 Move to	Déplacer vers

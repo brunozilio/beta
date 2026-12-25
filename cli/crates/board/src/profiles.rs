@@ -26,6 +26,8 @@ pub(crate) fn photo_of(profiles: &[Profile], id: &str) -> Value {
 
 fn mine(people: &dyn People, person: &Person) -> Value {
     let profiles = people.profiles();
+    let kept = people.all();
+    let password = kept.iter().any(|each| each.name == person.id);
     let display = of(&profiles, &person.id).map_or("", |profile| profile.name.as_str());
     object(vec![
         ("id", string(&person.id)),
@@ -37,6 +39,7 @@ fn mine(people: &dyn People, person: &Person) -> Value {
             "email",
             string(of(&profiles, &person.id).map_or("", |profile| profile.email.as_str())),
         ),
+        ("password", Value::Bool(password)),
     ])
 }
 

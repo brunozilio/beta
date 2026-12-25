@@ -4,7 +4,7 @@ import { cropOf, personOf, pictureOf } from "../page/avatar.js";
 import { ROLES, roleName } from "../page/people.js";
 import { leaders, menuOf, shownName, whyAccess, whyRole } from "../page/users.js";
 
-const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
+const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], you: false, ...fields });
 
 test("only the four roles a person may be given are offered, the highest first", () => {
   assert.deepEqual(ROLES, ["admin", "operator", "approver", "viewer"]);

@@ -123,7 +123,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Domain | `src/` (`builtin`) | `sdk`, `json`, `sys`, `encoding`, `regex`, `signing`, `toml`, `toolbox`, `words`; `rules` and `testkit` only in its tests |
 | Commands | `commands` | `builtin`, `harness`, `sdk`, `json`, `sys`, `encoding`, `toolbox`, `words`; never an adapter |
 | Native | `development-workflow` (`native/development-workflow/`) | `builtin`, `plugin`, `signing`, `encoding`, `toolbox`, `json`, `sdk`; `commands`, `local`, `testkit` and `words` only in its tests |
-| Web | `web`, `passkey` | `web` on `access`, `httpd`, `json`, `encoding`, `passkey`, `scim`, `sys`, `words`; `passkey` on `encoding` and `json` |
+| Web | `web` | `access`, `httpd`, `json`, `encoding`, `scim`, `sys`, `words` |
 | Board | `board` | `access`, `encoding`, `json`, `sdk`, `sys`, `telemetry` (reading the audit's log records), `toolbox`, `words`; `testkit` only in its tests |
 | Front and program | `cli` | everything, `builtin`, `commands`, `development-workflow`, `runtime` and `telemetry` included |
 
@@ -673,25 +673,24 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `<name> web` turns it on, kept in `<home>/remote/web.json` so a daemon that starts again serves it too, and `<name> server` runs the daemon in the foreground with it on and never idle.
   The settings are `server.address` (`127.0.0.1:4749`) and `server.url`, the public address behind a proxy that brings TLS and keeps the `Host` header;
   the program speaks no TLS itself. The logo and the tab's icon, there and on the board, are `page/logo.png` (`/own/logo.png`).
-  The sign-in asks for the username first and the password on the next step, whether the name exists or not, and offers a passkey and, only when `server.sso` is set, the company account (`/api/sso`), in the board's colours and font.
-  Whoever arrives on a link of the board (`/#/task/<id>`) lands on it after any of the three, and after signing out and in:
+  The sign-in asks for the username first and the password on the next step, whether the name exists or not, and, only when `server.sso` is set, offers the company account (`/api/sso`), in the board's colours and font.
+  Whoever arrives on a link of the board (`/#/task/<id>`) lands on it after either of the two, and after signing out and in:
   `place.js` keeps the hash alone, only when it is a plain place of the board, in the browser's session storage across the company's sign-in.
   Its texts are `drawn!` in `wording.rs`, said by `words::tr_in` in the language the page asks for (`/api/me?language=`, the one picked in the menu at its foot, `language.js`, else the browser's), else the server's; for a person signed in, the language kept with their profile wins (`saved` in the answer, `speaking.rs`).
   `PUT /api/me/language` keeps it, for any role and only one the program speaks: `settle` in `language.js` sends what was picked on the sign-in, or, for a person with none kept, an earlier choice of this browser, never the browser's own language, before the first paint of either page.
   `storage.js`, the first script of every page, stands in for a browser storage that refuses.
 - Who is inside the web survives a restart. `crates/web/src/entries.rs` hands the entries to the `access::Ledger` port, kept by `crates/cli/src/served/ledger.rs` in `<home>/remote/entries.json` (mode 0600), each as the SHA-256 of the browser's entry, the person, when it was made, when it ends, whether it renews and a mark (`Identity::mark`, an HMAC of what they entered with, which opens nothing itself);
-  `Identity::marked` finds the person again only while that password, key or passkey still holds.
+  `Identity::marked` finds the person again only while that password or key still holds; an entry an older version made with a passkey ends at its next request.
   One-time codes are never kept. A person holds at most ten entries, a new one replacing the one unused the longest, so nobody fills the site's thousand;
   a one-time code is spent only once its entry is made.
-  An entry made with a password, a key or a passkey ends after 14 days without use or 90 days after it was made (`Entry::renewed`).
+  An entry made with a password or a key ends after 14 days without use or 90 days after it was made (`Entry::renewed`).
   Use is only `POST /api/stay`, which the board sends when it opens and at a press, a key or the wheel, once an hour at most (`page/stay.js`); the event stream and the page's own reads renew nothing.
   A renewal that gains less than an hour writes nothing, and the cookie is given again with what is left (`Site::seat`).
   The token is not changed at a renewal: tabs and requests under way share it, and one that lost the answer would be signed out.
   An entry of the company lasts what `Admitted::lasts` says, and one of the owner's one-time code 12 hours; neither renews.
   An entry kept without `made` is of an older version: a marked one with 12 hours or less left counts as made now, any other keeps its end.
-  `POST /api/leave/others` (Settings, Profile, Devices) ends the person's other entries, their connected apps included, and their codes.
-  Each entry also keeps the browser and system it was made or renewed on (`own::device`, never the whole agent) and when it was used: `GET /api/me/devices` lists the person's own, `POST /api/leave/device` ends one, and People shows each person's last access from it (`People::seen`).
-  A person changes their own password there (`POST /api/me/password`, the current one asked, wrong ones slowed and audited), which ends the key they were invited with, every other device and whatever app or key was approved from an entry of the former password.
+  Each entry also keeps when it was used, and People shows each person's last access from it (`People::seen`).
+  A person changes their own password in Settings, Profile (`POST /api/me/password`, the current one asked, wrong ones slowed and audited), which ends the key they were invited with, every other device and whatever app or key was approved from an entry of the former password.
 - An entry that ends while the board is open (a 401, or `/api/me` naming nobody or someone else once the event stream closes) keeps what was being typed in the tab's session storage under the person's id (`web/page/kept.js`, `board/page/typing.js`) and loads the address again, where the sign-in says why.
   Kept are the messages of the dock, the comments and edits of a plan, the notes and replies of a review and a brief; images and settings forms are not.
   The board takes it back once (`typedBy`), and drops it when someone else signed in or on Sign out.
@@ -701,7 +700,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   - An answer is a task in brief, 50 at a time, a diff in pages and never over 60,000 characters. A connection has 8 calls at once (`Calls`, 429 past that), each on a thread of its own, and `wait_for_task` waits 50 seconds at most on the board's events.
   - The protocol (`mcp/speaking.rs`) is 2026-07-28, without a session, and 2025-03-26 to 2025-11-25 for a client that begins with `initialize`.
   - A client is known by its metadata document (`Documents`, read only over https from a public address, `crates/cli/src/served/documents.rs`) or registers itself, its `client_id` holding what it registered, so nothing is kept for it. The person approves in `/own/authorize` (`page/authorize.js`), choosing the squad and the scopes (`links.rs`) their role allows; the code lasts a minute, needs PKCE S256 and works once; the token lasts an hour, its renewal 90 days and changes at each use, whoever approved it with the company account included, as with their API keys: the end of that browser's entry does not end the app, and only their disconnecting it, Remove access in People, the company's directory (when it is on) or the 90 days do.
-  - Both are entries (`entries.rs`) with a `Link`, which `Door::inside` refuses, so an app's token never opens the site, and `Door::linked` takes nothing else. Settings, Connected apps (`page/apps.js`, `GET /api/oauth/links`, `POST /api/oauth/unlink`) lists and ends them, and so does signing out of other devices.
+  - Both are entries (`entries.rs`) with a `Link`, which `Door::inside` refuses, so an app's token never opens the site, and `Door::linked` takes nothing else. Settings, Connected apps (`page/apps.js`, `GET /api/oauth/links`, `POST /api/oauth/unlink`) lists and ends them.
   - A task's own agent reaches the same catalog with no app and no token (`crates/cli/src/print/boarded.rs`, two tools lent only to the main agent of a session the board started): `BoardRead` only reads, and `BoardAct`, which goes through the gate like any other change, runs only the actions of `Group::Work` that are `Effect::Changes`, so it never approves, merges or deletes, and never on the task it works on. The session writes `{"type":"board","id","kind":"read|act","tool","arguments"}` and waits for `{"type":"board","id","told"|"error"}`, answered apart from the reading thread by `crates/board/src/consulting.rs` as whoever asked for the turn (`askedBy`, else the owner; the role read again, `Flow::asking_now`), never as the server; the audit names the client `task <id>`. What it reads was written by others, so the `untrusted` reminder follows it.
   - The browser tools go along with the scope `browser` for whoever drives (`browser::served::call`), in the person's own Chrome, never one that sends or keeps a file.
 - The board is `crates/board`. `page/` is its screen, plain ES modules without a build, compiled into the program (`page.rs`, its files named one a line and in order in `page/scripts.rs` and `page/sheets.rs`, so two branches that add one seldom conflict; a test fails when a file is missing or out of order), with the Figtree font (`page/fonts/`, the variable woff2 of the foundry's v2.0.3 release beside its SIL Open Font License, served as `font/woff2` and kept by the browser for a year) and tested with `node --test` (`make check` runs it when `npm` is there).
@@ -1208,18 +1207,18 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   an address of an older tab (`account`, `accounts`, `models`, `connectors`, `users`, `permissions`, `audit`) opens the page that holds it now, and one the person may not see the overview.
   There is no message box there and no Save: a change is kept at once, with Saved beside the title, and one refused puts the former value back and says why;
   only a password, a token and the company sign-in are sent on purpose.
-  The overview (`home.js`; what it says in `homeview.js`, from what `pulse.js` asks once for the menu's marks too: the accounts, the passkeys and the browser) opens with what there is to solve, each with its action, only from what the server answers:
-  an account that did not answer, a plan window at 90% or more, no AI connected, no passkey, no extension or an old one, and never what the person could not solve;
+  The overview (`home.js`; what it says in `homeview.js`, from what `pulse.js` asks once for the menu's marks too: the accounts and the browser) opens with what there is to solve, each with its action, only from what the server answers:
+  an account that did not answer, a plan window at 90% or more, no AI connected, no extension or an old one, and never what the person could not solve;
   what they put off is kept in the browser (`board.hushed`), a limit until it renews.
   Below are the use of the accounts, the people and the latest acts of people and of the agent for them, each loaded and failing alone.
-  Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
+  Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the password (`password.js`), only for who has one here (`password` in `GET /api/profile`: neither the owner nor a company account), and an operator's own rules.
   Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own tools (Only me, `/api/mine`) and the server's accounts (Everyone, `/api/console` for an administrator), the AI ones, always everyone's, apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
   GitHub's opens to the name and the email of the person's commits (`author.js`), saved when a field is left, and the list waits to be drawn again while one is being written;
   one search connects any provider (by an administrator, always for everyone), service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
   `accountrun.js` runs the console's command of each scope and follows its dialogs.
   Browser is `chrome.js`. No model is chosen in Settings: each task has its own, chosen in the message field.
   People (`users.js`) holds the people, each row but one's own, the owner's and the last administrator's with a menu (`menuOf`) of the four roles with what each may do and Remove access, confirmed once, which is all it offers for a company account, the line that invites (below) and what everyone may do (`permissions.js`).
-  Sign-in (`idp.js`, `scim.js`, whose unsaved changes are still there when the person comes back, and where the address people open is set, `url` alone in `PUT /api/company`, when there is none) offers a password or passkey, the company account or SAML:
+  Sign-in (`idp.js`, `scim.js`, whose unsaved changes are still there when the person comes back, and where the address people open is set, `url` alone in `PUT /api/company`, when there is none) offers a password, the company account or SAML:
   Test and save keeps the form only when its test passed, Save anyway when it did not, and below are the roles by group, the addresses the provider needs and the directory.
   Usage (`spending.js`, its rows in `spendingparts.js`, its chart in `spendingchart.js`, what it says in `spendingview.js`, its address and questions in `spendingquery.js`) reads `GET /api/usage` (`crates/board/src/spending.rs` and `spending/`): the estimated cost, the tokens and the cost per task, the cost of each day by account, each account with its fullest plan window, and the tasks that used most.
   With `tasks=1` it leaves out what ran outside a task, and keeps what deleted tasks spent.
@@ -1311,8 +1310,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   Each line is an OpenTelemetry log record in OTLP JSON, a whole export as the collector's file exporter writes one (`resourceLogs` with the resource and scope the spans carry, built by the core's `telemetry::logs` over the helpers of `otlp.rs`):
   `timeUnixNano` and `observedTimeUnixNano`, the severity (`INFO` done, `WARN` refused, `ERROR` failed), `eventName` and the attribute `event.name` (`<name>.audit.<class>`), `user.id`, `user.name` and `user.roles`, and the `traceId` and `spanId` of the session's span when telemetry is on and a hook noted the act;
   its body is an OCSF 1.10.0 event (`audit/ocsf.rs`; the class of each act in `audit/kinds.rs`):
-  sign-ins and sign-outs, a passkey used and the directory's wrong token are Authentication (3002, Logon or Logoff);
-  people added, turned on or off, given a role, their passkeys and profile, and the directory's users are User Management (3007; a person's role is its Assign Roles, the schema's own activity for it);
+  sign-ins and sign-outs and the directory's wrong token are Authentication (3002, Logon or Logoff);
+  people added, turned on or off, given a role, their profile, and the directory's users are User Management (3007; a person's role is its Assign Roles, the schema's own activity for it);
   what people may do is Role Management (3008); squads, connectors, providers, settings, watches, trusted folders, the company sign-in, the directory's token and its groups are Entity Management (3004);
   everything else, tasks and cards through the board, commands, tools, approvals and the like, is API Activity (6003, its `api.operation` the act and its `resources` the task and squad; the activity comes from the act's verb, so a review thread opened, replied to or reacted to is Create, edited, resolved or reopened Update, a comment removed Delete and a sign-in test Read).
   Each carries the base attributes (`category_uid`, `class_uid`, `activity_id` and `activity_name`, `type_uid`, `severity_id`, `status_id` with `status_detail` `refused` or `failed`, `time`, `message`, `metadata` with the OCSF version and the product's name and version), the `actor` (the user with `uid`, `name` and its type, `System` for `server`, `agent`, `daemon`, `webhook` and `watch <name>`, `Admin` for an owner or administrator, the role and the `session`), `src_endpoint` (the way in), the class's own objects (the `user`, `iam_role` or `entity`) and in `unmapped` the act's other fields.
@@ -1333,17 +1332,6 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A refused sign-in names the person only when that name has access:
   what was typed may be a password. Lines that cannot be written wait in memory and go first when the file can be written again;
   the daemon's log says so meanwhile.
-- Passkeys: the leaf crate `crates/passkey` checks what an authenticator answers, with no IO (`registered`, `asserted`):
-  the question, the origin and the address it was made for, a present person the device verified, the key (ES256 only, `encoding::p256`, verification of public values) and the signature, reading CBOR with strict limits.
-  `crates/web/src/passkeys.rs` serves `/api/passkey/ask`, `enter`, `new`, `add` and `remove` and `/api/account`:
-  a question is random, answered once within five minutes, by the browser holding its `passkey` cookie and for what it was asked (`passkeys/question.rs`);
-  the address is the host of an https `server.url`, or `localhost` on the port the site listens on (so a page on another local port cannot relay one), and nowhere else.
-  Adding and removing ask for the password again, on `/own/account` (`page/account.js`, reached from the name at the foot of the board).
-  They are kept with the person in `people.json` (`remote::people::passkeys`, through `access::Passkeys`), twenty at most, with a counter that must go on;
-  like a password, each opens a credential derived from what is kept, so removing the passkey or the person ends what it opened, while a new password leaves passkeys alone.
-  Someone who signs in with the company account has none here.
-  `<name> access passkeys <name> [remove <passkey>|all]` lists and removes them.
-  Changes to `people.json` go one at a time under a lock and replace the file whole.
 - Who may enter is decided on the server, at every request.
   The leaf crate `crates/access` holds the contracts: a `Principal` (id, name, `Role`), what a role allows (`Permission`: `See`, `Approve`, `Drive`, `Start`, `End`, `Manage`; a viewer only sees, an approver also answers an approval with yes or no, an operator works with the sessions, and an admin and the owner also manage) and the `Identity` port, which turns a credential into a principal.
   The site takes an `Identity` (`web::Door::new`) and knows no implementation, so another source of identity is another `Identity`, never a change in the site.
@@ -1352,6 +1340,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   Whoever runs the program on the machine is the owner.
   A person in `people.json` has a key, a password or both: `remote::people::password` keeps it as PBKDF2 (600,000 rounds, `encoding::pbkdf2`) and `Identity::signed(name, password)` answers a credential derived from what is kept, so a new password or a removal ends what the former one opened;
   the key someone was given is also taken as their password. `<name> access password <name> [role]` reads it from the standard input.
+  Changes to `people.json` go one at a time under a lock and replace the file whole; what an older version kept there and nobody reads any more (passkeys) is left out by the next change.
 - `<name> update` (`crates/cli/src/updating`) brings the program on this machine to the latest release, or to `VERSION`:
   it runs `scripts/install.sh` (`crates/cli/src/installer.rs`, shared with `cloud`) with no verb, `INSTALL_INTO` the folder of the running program, links resolved, and `INSTALL_HAS` its version, so the copy in use is the one replaced and nothing is downloaded when it is already the latest.
   It refuses a folder the person cannot write in and the program a server on the machine runs, which `cloud update` replaces and restarts.

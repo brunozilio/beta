@@ -103,7 +103,6 @@ test("an account being read does not say it was not used, nor does one that coul
 
 test("the overview has nothing to solve only after the whole answer", async () => {
   const { box, pane, pulse } = opened(mountHome);
-  pulse.learn("keys", { owner: true });
   pulse.learn("chrome", { allowed: false, browsers: [] });
   await answer(true, early);
   assert.match(box.textContent, /Claude.*Loading…/);

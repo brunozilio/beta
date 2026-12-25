@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 59] = [
+const TEXTS: [(&str, &str); 42] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -34,43 +34,6 @@ const TEXTS: [(&str, &str); 59] = [
         "missing",
         drawn!("The board did not open. Whoever runs this server can install it again."),
     ),
-    (
-        "passkeyplace",
-        drawn!("Passkeys work at the https address of this server, or at localhost."),
-    ),
-    (
-        "passkeybrowser",
-        drawn!("This browser does not support passkeys."),
-    ),
-    ("passkeycancelled", drawn!("The passkey was not used.")),
-    (
-        "passkeyunknown",
-        drawn!(
-            "This passkey does not open this server. Sign in with your password and add it again."
-        ),
-    ),
-    (
-        "passkeyfailed",
-        drawn!("The passkey did not work. Try again."),
-    ),
-    (
-        "passkeytaken",
-        drawn!("This device already has a passkey for your account."),
-    ),
-    ("passkeypassword", drawn!("That is not your password.")),
-    (
-        "passkeycompany",
-        drawn!("Your company account keeps your passkeys."),
-    ),
-    ("passkeyadd", drawn!("Add a passkey")),
-    ("passkeyremove", drawn!("Remove {}?")),
-    ("passkeyname", drawn!("Name of the passkey")),
-    ("passkeyadded", drawn!("Added on {}")),
-    ("passkeyused", drawn!("Last used on {}")),
-    ("passkeydone", drawn!("Passkey added.")),
-    ("passkeygone", drawn!("Passkey removed.")),
-    ("youraccount", drawn!("Your account")),
-    ("remove", drawn!("Remove")),
     ("back", drawn!("Back")),
     ("cancel", drawn!("Cancel")),
     ("granttitle", drawn!("Connect {0} to {1}")),

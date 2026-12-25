@@ -1,4 +1,4 @@
-use super::{Person, active, digest, passkeys, password};
+use super::{Person, active, digest, password};
 use crate::files::{self, same};
 use access::{Principal, Role};
 use encoding::hmac::hmac_sha256;
@@ -9,8 +9,7 @@ const LABEL: &str = "entry mark ";
 fn grounds(home: &Path, person: &Person) -> Vec<String> {
     let key = Some(person.digest.clone()).filter(|digest| !digest.is_empty());
     let password = password::entry(home, person);
-    let passkeys = passkeys::entries(home, person);
-    key.into_iter().chain(password).chain(passkeys).collect()
+    key.into_iter().chain(password).collect()
 }
 
 fn marked(home: &Path, who: &str, ground: &str) -> Option<String> {

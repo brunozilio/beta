@@ -1,8 +1,7 @@
 use crate::entries::{Entries, Entry, now};
 use crate::links::Link;
 use crate::oauth::Promise;
-use crate::passkeys::Questions;
-use access::{Admitted, Identity, Ledger, Passkeys, Principal};
+use access::{Admitted, Identity, Ledger, Principal};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -36,8 +35,6 @@ pub struct Door {
     standing: Standing,
     held: Arc<Mutex<Held>>,
     signing: Arc<(AtomicUsize, Mutex<()>)>,
-    pub(crate) passkeys: Option<Arc<dyn Passkeys>>,
-    pub(crate) questions: Arc<Questions>,
 }
 
 pub fn token() -> Result<String, String> {
@@ -55,20 +52,11 @@ impl Door {
             standing: Arc::new(|_| true),
             held: Arc::default(),
             signing: Arc::default(),
-            passkeys: None,
-            questions: Arc::default(),
         }
     }
 
     pub fn standing(self, standing: Standing) -> Door {
         Door { standing, ..self }
-    }
-
-    pub fn passkeys(self, passkeys: Arc<dyn Passkeys>) -> Door {
-        Door {
-            passkeys: Some(passkeys),
-            ..self
-        }
     }
 
     pub fn remembering(self, ledger: Arc<dyn Ledger>) -> Door {
@@ -201,22 +189,12 @@ impl Door {
         inside
     }
 
-    fn ended(&self, id: &str, but: &str) -> usize {
+    pub fn close(&self, id: &str) {
         let mut held = self.held();
         held.codes.retain(|_, each| each.principal.id != id);
         held.promises
             .retain(|_, each| each.entry.principal.id != id);
-        held.entries.alone(but, id)
-    }
-
-    pub fn alone(&self, entry: &str) -> Option<(Principal, usize)> {
-        let person = self.inside(entry)?;
-        let ended = self.ended(&person.id, entry);
-        Some((person, ended))
-    }
-
-    pub fn close(&self, id: &str) {
-        self.ended(id, "");
+        held.entries.close(id);
     }
 }
 

@@ -25,8 +25,8 @@ fn the_page_manages_the_same_people_the_terminal_adds() {
         .find(|each| each.name == "ana")
         .unwrap();
     assert_eq!(
-        (ana.role, ana.active, ana.password, ana.passkeys),
-        (Role::Operator, false, true, 0)
+        (ana.role, ana.active, ana.password),
+        (Role::Operator, false, true)
     );
     let listed = remote::people::all(&roll.home);
     assert!(listed.iter().any(|each| each.name == "ana" && each.off));

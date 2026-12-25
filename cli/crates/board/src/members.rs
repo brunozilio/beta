@@ -23,7 +23,6 @@ struct Row<'a> {
     role: Option<Role>,
     active: Option<bool>,
     signs: Vec<&'static str>,
-    passkeys: usize,
 }
 
 impl Row<'_> {
@@ -42,7 +41,6 @@ impl Row<'_> {
             ("active", active),
             ("seen", figure(seen.map_or(0, |(_, at)| at * 1000))),
             ("signs", Value::Array(signs)),
-            ("passkeys", figure(self.passkeys as u64)),
             ("you", Value::Bool(self.id == me.id)),
         ])
     }
@@ -50,15 +48,13 @@ impl Row<'_> {
 
 fn kept(member: &Member) -> Row<'_> {
     let password = member.password.then_some("password");
-    let passkey = (member.passkeys > 0).then_some("passkey");
     Row {
         id: &member.name,
         name: &member.name,
         from: "people",
         role: Some(member.role),
         active: Some(member.active),
-        signs: password.into_iter().chain(passkey).collect(),
-        passkeys: member.passkeys,
+        signs: password.into_iter().collect(),
     }
 }
 
@@ -70,7 +66,6 @@ fn company<'a>(known: &'a Known, me: &Person, barred: &[String]) -> Row<'a> {
         role: (known.id == me.id).then_some(me.role),
         active: Some(!barred.contains(&known.id)),
         signs: vec!["sso"],
-        passkeys: 0,
     }
 }
 
@@ -92,7 +87,6 @@ pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
             role: Some(me.role),
             active: None,
             signs: Vec::new(),
-            passkeys: 0,
         });
     }
     let profiles = people.profiles();

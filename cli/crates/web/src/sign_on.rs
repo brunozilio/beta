@@ -95,7 +95,7 @@ impl Site {
             return self.failed(responder, ELSEWHERE);
         }
         let answer = field(&form, "SAMLResponse").unwrap_or_default();
-        self.finished(request, sign_on.finish(&state, &answer), responder)
+        self.finished(sign_on.finish(&state, &answer), responder)
     }
 
     pub(crate) fn sso(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
@@ -133,12 +133,11 @@ impl Site {
             let why = field(&request.query, "error").unwrap_or_default();
             return self.failed(responder, &tr!("The sign-in was not finished: {}", why));
         };
-        self.finished(request, sign_on.finish(&state, &code), responder)
+        self.finished(sign_on.finish(&state, &code), responder)
     }
 
     fn finished(
         &self,
-        request: &Request,
         admitted: Result<Admitted, String>,
         responder: &mut Responder,
     ) -> Result<(), String> {
@@ -151,7 +150,7 @@ impl Site {
                     return self.failed(responder, told);
                 }
                 (self.noted)(Some(&who), "enter");
-                let cookies = [self.seat(&entry, request), self.state("", 0)];
+                let cookies = [self.seat(&entry), self.state("", 0)];
                 page(responder, 200, &[&cookies[0], &cookies[1]], HOME)
             }
             Err(problem) => self.failed(responder, &problem),

@@ -117,24 +117,6 @@ Could not open a browser here. Open this link on any device:	No se pudo abrir un
 Paste the address	Pegar la dirección
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update lleva este programa a la última versión; para el servidor, usa {0} cloud update.
 Cannot find this program to update it: {}	No se pudo encontrar este programa para actualizarlo: {}
-Passkeys work at the https address of this server, or at localhost.	Las passkeys funcionan en la dirección https de este servidor o en localhost.
-This browser does not support passkeys.	Este navegador no admite passkeys.
-The passkey was not used.	No se usó la passkey.
-This passkey does not open this server. Sign in with your password and add it again.	Esta passkey no abre este servidor. Entra con tu contraseña y añádela de nuevo.
-The passkey did not work. Try again.	La passkey no funcionó. Inténtalo de nuevo.
-This device already has a passkey for your account.	Este dispositivo ya tiene una passkey de tu cuenta.
-That is not your password.	Esa no es tu contraseña.
-Your company account keeps your passkeys.	La cuenta de tu empresa guarda tus passkeys.
-Add a passkey	Añadir una passkey
-Name of the passkey	Nombre de la passkey
-Added on {}	Añadida el {}
-Last used on {}	Usada por última vez el {}
-Passkey added.	Passkey añadida.
-Passkey removed.	Passkey quitada.
-Your account	Tu cuenta
-passkeys: {}	passkeys: {}
-{} has no passkeys.	{} no tiene passkeys.
-That no longer opens this server for {}.	Eso ya no abre este servidor para {}.
 {} accounts [language] [listed] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days; with listed, only which accounts and tools are connected, without asking any provider.	{} accounts [idioma] [listed] muestra, en JSON, cuánto de su plan usó cada cuenta conectada y lo que gastó en los últimos 30 días; con listed, solo qué cuentas y herramientas están conectadas, sin consultar a ningún proveedor.
 {0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /provider <provider>) so the copy never renews the sign-in of this machine.	{0} sign-in <provider> imprime el inicio de sesión de ese proveedor guardado en esta máquina, para prestarlo a una ejecución en otro lugar, como el CI: guarda lo que imprime en un secret y defínelo como la variable que nombra. Una ejecución que encuentra la variable conecta el proveedor con ella y no guarda nada. Inicia sesión antes en una carpeta propia ({1}=<carpeta> {0}, luego /provider <provider>) para que la copia nunca renueve el inicio de sesión de esta máquina.
 Server	Servidor
@@ -159,7 +141,7 @@ See and connect AI providers, GitHub and services	Ver y conectar proveedores de 
 Use your Chrome, where you are signed in	Usar tu Chrome, donde ya has iniciado sesión
 Manage the server	Administrar el servidor
 Change squads, people, permissions and the console	Cambiar squads, personas, permisos y la consola
-{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list muestra quién puede entrar en este servidor; {0} access add <name> viewer|approver|operator|admin da a alguien una contraseña propia, para mirar, también aprobar o hacerlo todo; {0} access remove <name> la retira y cierra su acceso; {0} access password <name> [role] lee de la entrada estándar una contraseña para esa persona; {0} access passkeys <name> lista sus passkeys, y remove <passkey> o remove all a continuación las quita.
+{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input.	{0} access list muestra quién puede entrar en este servidor; {0} access add <name> viewer|approver|operator|admin da a alguien una contraseña propia, para mirar, también aprobar o hacerlo todo; {0} access remove <name> la retira y cierra su acceso; {0} access password <name> [role] lee de la entrada estándar una contraseña para esa persona.
 {0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.	{0} daemon status muestra el programa que ejecuta la página web y los watches en segundo plano; {0} daemon stop lo termina; {0} daemon restart lo inicia de nuevo; {0} daemon logs muestra sus últimas líneas.
 {0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	{0} se ejecuta en un servidor y se usa en el navegador.\n\n{0} server lo ejecuta aquí, y {0} web abre su página.\n{0} cloud install prepara un servidor paso a paso; {0} cloud --help dice qué lo cuida.\n{0} worker connect <dirección> convierte esta máquina en un trabajador de un servidor.\n{0} access list muestra quién puede entrar; {0} access password <name> cambia una contraseña.\n{0} daemon status muestra lo que se ejecuta en segundo plano.\n{0} plugins, {0} workflow, {0} mail y {0} sign-in son para scripts.\n{0} -p <prompt> responde una vez y termina.\n{0} update trae este programa a la última versión, y {0} --version dice cuál es.
 Pages of plugins: {}	Páginas de plugins: {}

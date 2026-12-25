@@ -188,14 +188,13 @@ const account = (id, more = {}) => ({ id, label: id, connected: true, from: "own
 const now = { may: ALL, allowed: { own: true, tools: true, sandboxed: true } };
 const todo = (told, more = {}, quiet = []) => todosOf(told, { ...now, ...more }, quiet).map((each) => each.id);
 
-test("the overview says only what the data shows: a broken account, a limit at hand, no passkey, no extension", () => {
+test("the overview says only what the data shows: a broken account, a limit at hand, no extension", () => {
   const told = {
     accounts: { accounts: [account("claude", { windows: window(93) }), account("grok", { error: "expired" }), account("openai")] },
-    keys: { passkeys: [], owner: false, why: null },
     chrome: { allowed: true, paused: false, browsers: [] },
   };
-  assert.deepEqual(todo(told), ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]);
-  assert.deepEqual(todo(told, {}, ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]), ["broken:grok"]);
+  assert.deepEqual(todo(told), ["broken:grok", "limit:claude:seven_day:", "chrome"]);
+  assert.deepEqual(todo(told, {}, ["broken:grok", "limit:claude:seven_day:", "chrome"]), ["broken:grok"]);
   assert.deepEqual(todo({}), []);
   assert.equal(nearLimit(89), false);
 });
@@ -206,9 +205,6 @@ test("nobody is asked for what they cannot do", () => {
   assert.deepEqual(todo({ accounts }, operator), []);
   assert.deepEqual(todo({ accounts: { accounts: [] } }, operator), []);
   assert.deepEqual(todo({ accounts: { accounts: [] } }), ["none"]);
-  assert.deepEqual(todo({ keys: { passkeys: null } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], owner: true } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], why: "no https" } }), []);
   assert.deepEqual(todo({ chrome: { allowed: true, paused: true, browsers: [] } }), []);
   assert.deepEqual(todo({ chrome: { allowed: true, browsers: [{ outdated: true }] } }), ["chrome:old"]);
 });
@@ -216,9 +212,9 @@ test("nobody is asked for what they cannot do", () => {
 test("what was put off is remembered, and a broken memory is an empty one", () => {
   const kept = {};
   const store = { getItem: (name) => kept[name] ?? null, setItem: (name, value) => (kept[name] = value) };
-  hush("passkey", store);
-  hush("passkey", store);
-  assert.deepEqual(hushed(store), ["passkey"]);
+  hush("chrome", store);
+  hush("chrome", store);
+  assert.deepEqual(hushed(store), ["chrome"]);
   assert.deepEqual(hushed({ getItem: () => "{" }), []);
 });
 
