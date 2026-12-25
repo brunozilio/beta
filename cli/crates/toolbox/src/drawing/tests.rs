@@ -37,6 +37,27 @@ fn a_decision_drawn_again_as_picked_keeps_the_options_it_had() {
 }
 
 #[test]
+fn a_whole_document_is_drawn_and_kept_without_its_meta_tags() {
+    let page = "<!doctype html><html><head><meta charset=\"utf-8\"><META name=viewport content='width=1280'/><style>p{}</style></head><body>Ação {{List}}</body></html>";
+    let list = LIST.replace("<ol></ol>", "<meta name=a><ol></ol>");
+    let drawing = drawn(page, &format!("[{list}]")).unwrap();
+    let kept =
+        "<!doctype html><html><head><style>p{}</style></head><body>Ação {{List}}</body></html>";
+    assert_eq!(drawing.screen, kept);
+    assert_eq!(drawing.decisions[0].options[1].html, "<ol></ol>");
+    assert_eq!(read(&drawing.value()), Ok(drawing));
+}
+
+#[test]
+fn what_is_left_without_the_meta_tags_is_still_checked() {
+    let why = |screen: &str| drawn(screen, &format!("[{LIST}]")).unwrap_err();
+    assert!(why("{{List}}<scr<meta>ipt>").contains("<script>"));
+    assert!(why("{{List}}<me<meta>ta http-equiv=refresh>").contains("<meta>"));
+    assert!(why("{{List}}<meta charset=utf-8").contains("<meta>"));
+    assert!(why("<meta charset=utf-8>").contains("screen: a preview is empty"));
+}
+
+#[test]
 fn a_drawing_that_is_wrong_says_what_to_change() {
     let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
     assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));

@@ -1,4 +1,4 @@
-use crate::preview::{LARGEST, checked};
+use crate::preview::{LARGEST, checked, without_meta};
 use json::Value;
 
 pub const TOOL: &str = "DrawScreen";
@@ -77,9 +77,8 @@ fn side(value: &Value, name: &str, (least, most): (usize, usize)) -> Result<usiz
 
 fn idea(value: &Value) -> Result<Idea, String> {
     let name = named(value)?;
-    let html = text(value, "html");
-    let html = checked(html).map_err(|why| format!("{name}: {why}"))?;
-    let html = html.to_string();
+    let html = without_meta(text(value, "html"));
+    checked(&html).map_err(|why| format!("{name}: {why}"))?;
     Ok(Idea { name, html })
 }
 
@@ -101,9 +100,10 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     }
     let decisions: Vec<Decision> = given.iter().map(decision).collect::<Result<_, _>>()?;
     apart(decisions.iter().map(|decision| decision.name.as_str()))?;
-    let screen = checked(text(value, "screen")).map_err(|why| format!("screen: {why}"))?;
+    let screen = without_meta(text(value, "screen"));
+    checked(&screen).map_err(|why| format!("screen: {why}"))?;
     let drawing = Drawing {
-        screen: screen.to_string(),
+        screen,
         width: side(value, "width", WIDE)?,
         height: side(value, "height", TALL)?,
         decisions,

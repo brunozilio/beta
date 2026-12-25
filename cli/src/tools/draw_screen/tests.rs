@@ -21,6 +21,15 @@ fn only_what_is_open_is_asked_and_every_pick_comes_back_by_name() {
 }
 
 #[test]
+fn a_whole_document_with_its_meta_tags_is_shown_the_first_time() {
+    let rig = Rig::new().person_answers(answers(&[&["Table"]]));
+    let page = INPUT.replace("<main>", "<head><meta charset='utf-8'></head><main>");
+    let out = DrawScreen.run(&rig.ctx(), &args(&page)).unwrap();
+    assert!(out.contains("List: Table"));
+    assert_eq!(rig.front.questions.lock().unwrap().len(), 1);
+}
+
+#[test]
 fn a_settled_decision_the_person_changed_comes_back_with_their_option() {
     let given = answers(&[&["By day"], &["Filter", "Search"]]);
     let rig = Rig::new().person_answers(given);

@@ -1,4 +1,18 @@
-use super::{LARGEST, checked};
+use super::{LARGEST, checked, without_meta};
+
+#[test]
+fn only_whole_meta_tags_are_taken_out() {
+    for (html, left) in [
+        ("<meta charset=\"utf-8\"><p>é</p>", "<p>é</p>"),
+        ("é<META\nname='a' content='b > c'/>ã", "éã"),
+        ("<meta><meta name=x>", ""),
+        ("<metal></metal><p>meta</p>", "<metal></metal><p>meta</p>"),
+        ("<p>1 < 2</p><meta name=x", "<p>1 < 2</p><meta name=x"),
+        ("<meta content=\"a><p>b</p>", "<meta content=\"a><p>b</p>"),
+    ] {
+        assert_eq!(without_meta(html), left, "{html}");
+    }
+}
 
 #[test]
 fn plain_markup_with_its_own_style_and_drawings_is_a_preview() {
