@@ -149,6 +149,7 @@ impl Board {
             "POST /api/cards/:id/deliver" => self.delivered(call, card),
             "GET /api/cards/:id/rewind" | "POST /api/cards/:id/rewind" => self.rewound(call),
             "GET /api/cards/:id/diff" => self.compared(call, card),
+            "GET /api/cards/:id/map" => Ok(object(vec![("map", crate::mapping::early(card))])),
             "GET /api/cards/:id/files" => {
                 let query = asked(call.query, "q").unwrap_or_default();
                 let listed = tasks::files(&flow.programs, card);

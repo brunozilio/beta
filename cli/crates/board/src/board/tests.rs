@@ -1853,6 +1853,13 @@ fn a_company_account_without_access_leaves_the_people_and_loses_its_say_over_tas
     board.stop();
 }
 
+fn told_early(board: &Arc<Board>, id: &str, clusters: &[Value]) {
+    let early = |who: &Person| call(board, who, (&format!("GET /api/cards/{id}/map"), ""));
+    assert_eq!(early(&person("bia", Role::Viewer, true)).0, 404);
+    let (_, soon) = early(&admin());
+    assert_eq!(list(soon.get("map").unwrap(), "clusters"), clusters);
+}
+
 fn maps_again(board: &Arc<Board>, id: &str) {
     let store = &board.flow.store;
     let kept = || store.get(id).unwrap().0.get("review").cloned();
@@ -1865,6 +1872,7 @@ fn maps_again(board: &Arc<Board>, id: &str) {
     assert!(first.as_ref().is_some_and(|kept| *kept != Value::Null));
     call(board, &admin(), (&route, ""));
     assert_eq!(kept(), first);
+    told_early(board, id, &list(again.get("map").unwrap(), "clusters")[..1]);
 }
 
 #[test]
