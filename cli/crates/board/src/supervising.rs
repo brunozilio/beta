@@ -15,7 +15,7 @@ mod failing;
 mod proposing;
 mod signals;
 
-pub use engineer::owns;
+pub use engineer::{owns, source};
 
 const KEPT: &str = "findings.json";
 const FINDINGS: &str = "findings";

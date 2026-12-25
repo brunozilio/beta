@@ -98,6 +98,21 @@ fn stopped(card: &Card) -> Option<Seen> {
     rests.then(|| of(card, "stopped", &said))
 }
 
+fn shipped(card: &Card) -> Option<Seen> {
+    let opinion = card.0.get("opinion")?;
+    let open = |each: &&Value| text(each, "state") == "open" && mending::serious(each);
+    let grave: Vec<&Value> = list(opinion, "findings").iter().filter(open).collect();
+    let unread = whole(opinion, "left").unwrap_or(0).max(0);
+    let titles: Vec<&str> = grave.iter().map(|each| text(each, "title")).collect();
+    let said = format!(
+        "shipped with {} serious points of the review open and {unread} never read. {}",
+        grave.len(),
+        titles.join("; ")
+    );
+    let stands = card.is("column", "done") && (!grave.is_empty() || unread > 0);
+    stands.then(|| of(card, "shipped", &said))
+}
+
 fn waiting(card: &Card, now: u64) -> Option<Seen> {
     let lane = card.0.get("lane").filter(|_| queued(card))?;
     let waited = now as i64 - whole(lane, "at")?;
@@ -153,6 +168,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
         found.into_iter().flatten().collect::<Vec<_>>()
     };
     let mut seen: Vec<Seen> = open.flat_map(each).collect();
+    seen.extend(cards.iter().filter_map(shipped));
     seen.extend(costly(cards));
     seen.extend(failing::shared(cards, now));
     seen.extend(low.then(|| Seen {

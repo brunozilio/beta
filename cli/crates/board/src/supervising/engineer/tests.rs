@@ -10,6 +10,8 @@ use crate::value::{figure, list, object, set, string, text, whole};
 use access::Role;
 use json::Value;
 
+mod closing;
+
 const NOW: u64 = 100 * 60 * 60 * 1000;
 
 fn failed(id: &str, tool: &str, output: &str, more: &str) -> Value {

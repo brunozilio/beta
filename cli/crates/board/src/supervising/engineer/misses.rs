@@ -9,6 +9,7 @@ pub const FIELD: &str = "engineer";
 pub const WINDOW: u64 = 12 * 60 * 60 * 1000;
 const GUARDED: &str = "blocked by the ";
 const LOOPS: [&str; 4] = ["loop", "cycle", "retry", "failures"];
+const REPEATED: [&str; 2] = ["retry", "failures"];
 const WHY: usize = 400;
 const CAUSE: usize = 120;
 const NAME: usize = 60;
@@ -32,14 +33,32 @@ impl Miss {
     }
 }
 
-fn looped(output: &str) -> bool {
-    let Some(rest) = output.strip_prefix(GUARDED) else {
-        return false;
-    };
-    LOOPS.iter().any(|name| {
+fn guard(output: &str) -> Option<&'static str> {
+    let rest = output.strip_prefix(GUARDED)?;
+    LOOPS.into_iter().find(|name| {
         let rest = rest.strip_prefix(name);
         rest.is_some_and(|rest| rest.starts_with(" guardrail"))
     })
+}
+
+fn after_failures(miss: &Miss) -> bool {
+    guard(&miss.why).is_some_and(|name| REPEATED.contains(&name))
+}
+
+fn traced(found: Vec<Miss>) -> Vec<Miss> {
+    let mut told: Vec<Miss> = Vec::with_capacity(found.len());
+    for mut miss in found {
+        let behind = told.iter().rev();
+        let behind = behind
+            .filter(|_| after_failures(&miss))
+            .find(|one| one.kind == FAIL && one.tool == miss.tool && !one.exits);
+        if let Some(behind) = behind {
+            (miss.kind, miss.exits) = (FAIL, false);
+            (miss.why, miss.cause) = (behind.why.clone(), behind.cause.clone());
+        }
+        told.push(miss);
+    }
+    told
 }
 
 fn varies(word: &str) -> bool {
@@ -71,7 +90,7 @@ fn miss(card: &Card, item: &Value) -> Option<Miss> {
         && text(item, "status") == "failed"
         && item.get("ok") == Some(&Value::Bool(false));
     let output = text(item, "output").trim();
-    let loops = looped(output);
+    let loops = guard(output).is_some();
     let kept = output.is_empty()
         || refused(output)
         || (output.starts_with(GUARDED) && !loops)
@@ -106,7 +125,7 @@ pub fn all(cards: &[Card], now: u64) -> Vec<Miss> {
     let fresh = |card: &&Card| card.updated() >= since as f64 && card.text(FIELD).is_empty();
     let own = |card: &Card| {
         let found = card.items().iter().filter_map(|item| miss(card, item));
-        found.filter(|miss| miss.at >= since).collect::<Vec<_>>()
+        traced(found.filter(|miss| miss.at >= since).collect())
     };
     let mut found: Vec<Miss> = cards.iter().filter(fresh).flat_map(own).collect();
     found.sort_by_key(|miss| miss.at);

@@ -14,6 +14,7 @@ pub const SOLVED: &str = "solved";
 pub const AHEAD: &str = "ahead";
 pub const CLOSED: &str = "closedAt";
 const TASKS: usize = 20;
+const QUIET: u64 = 3 * 24 * 60 * 60 * 1000;
 const MOST: usize = 300;
 const SPREAD: usize = 2;
 
@@ -57,6 +58,20 @@ pub fn phase(case: &Value, card: Option<&Card>) -> Phase {
         Some(card) if card.works() || busy(card).is_some() || queued(card) => Phase::Working,
         Some(_) => Phase::Yours,
     }
+}
+
+pub fn needs(card: &Card) -> bool {
+    card.is("state", "waiting") || card.is("state", "failed") || card.is("column", "review")
+}
+
+pub fn quiet(case: &Value, card: Option<&Card>, (now, opened): (u64, u64)) -> bool {
+    let last = whole(case, "last").unwrap_or(0).unsigned_abs();
+    let still = match phase(case, card) {
+        Phase::Line => !holds(case.get(AHEAD)),
+        Phase::Yours => !card.is_some_and(needs),
+        _ => false,
+    };
+    still && opened > last && now.saturating_sub(last) >= QUIET
 }
 
 fn began(miss: &Miss) -> Value {

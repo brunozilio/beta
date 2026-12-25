@@ -179,7 +179,7 @@ fn a_test_that_fails_in_two_tasks_is_seen_once_and_words_that_look_like_one_are_
 
 #[test]
 fn a_delivered_task_is_left_alone_and_a_short_disk_is_the_server_s() {
-    let done = r#"{"state":"failed","column":"done","opinion":{"state":"done","left":3}}"#;
+    let done = r#"{"state":"failed","column":"done","opinion":{"state":"done","left":0}}"#;
     assert!(signals(done).is_empty());
     let found = all(&[], (NOW, true));
     assert_eq!(
@@ -253,4 +253,20 @@ fn an_administrator_reads_what_was_noticed_and_it_outlives_a_restart() {
     board.stop();
     let kept = super::Supervising::open(&folder.0.join("home/board"));
     assert!(kept.value().to_json().contains(&format!("failure:{id}")));
+}
+
+#[test]
+fn a_task_shipped_with_serious_points_open_stays_open_until_they_are_settled() {
+    let with = |column: &str, state: &str, serious: bool, left: u8| {
+        format!(
+            r#"{{"state":"idle","column":"{column}","opinion":{{"state":"done","left":{left},"findings":[{{"state":"{state}","serious":{serious},"title":"A restart loses it"}}]}}}}"#
+        )
+    };
+    let found = seen(&[card(&with("done", "open", true, 0))]);
+    assert_eq!((found.len(), found[0].signal), (1, "shipped"));
+    assert!(found[0].evidence.contains("1 serious") && found[0].evidence.contains("A restart"));
+    assert_eq!(signals(&with("done", "sent", true, 2)), ["shipped"]);
+    assert!(signals(&with("done", "open", false, 0)).is_empty());
+    assert!(signals(&with("done", "sent", true, 0)).is_empty());
+    assert!(signals(&with("review", "open", true, 0)).is_empty());
 }
