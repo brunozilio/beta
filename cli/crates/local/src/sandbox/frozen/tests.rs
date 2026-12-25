@@ -1,9 +1,9 @@
 use super::super::network::Network;
 use super::super::{Sandbox, Settings};
 use crate::shell::Shell;
+use crate::testing::program;
 use sdk::ports::Shell as _;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 fn folder(name: &str) -> String {
     let folder = std::env::temp_dir().join(format!("frozen-{name}-{}", std::process::id()));
@@ -51,8 +51,7 @@ fn a_command_marked_so_runs_in_a_container_of_its_own_and_never_outside() {
     );
     let script =
         format!("#!/bin/sh\necho \"$*\" >> '{log}'\n[ \"$1\" = run ] && exec cat\nexit 0\n");
-    fs::write(&runtime, script).unwrap();
-    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o755)).unwrap();
+    program(&runtime, &script);
     let shell = Shell::new(Vec::new()).confined(Sandbox::new(settings(&runtime), &root));
     let name = toolbox::tasks::frozen();
     let mark = [(name.as_str(), "1")];

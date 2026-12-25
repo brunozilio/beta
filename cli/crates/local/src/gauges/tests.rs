@@ -1,6 +1,5 @@
 use super::{Container, Gauges, listed, sized};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 const MEMINFO: &str =
@@ -22,8 +21,7 @@ fn gauges(folder: &Path, runtime: &str) -> Gauges {
 
 fn runtime(folder: &Path, script: &str) -> String {
     let path = folder.join("runtime");
-    fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    crate::testing::program(&path, &format!("#!/bin/sh\n{script}\n"));
     path.to_string_lossy().into_owned()
 }
 

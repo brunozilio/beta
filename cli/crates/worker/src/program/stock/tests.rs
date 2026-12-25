@@ -1,6 +1,5 @@
 use super::Stock;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 const RUNTIME: &str = r#"#!/bin/sh
@@ -15,8 +14,7 @@ fn runtime(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("stock-{name}-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();
     let file = folder.join("docker");
-    fs::write(&file, RUNTIME).unwrap();
-    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    crate::testing::program(&file, RUNTIME);
     file
 }
 

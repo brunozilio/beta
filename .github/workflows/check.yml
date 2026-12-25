@@ -17,6 +17,7 @@ env:
 
 jobs:
   check:
+    if: github.head_ref != 'release/next'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

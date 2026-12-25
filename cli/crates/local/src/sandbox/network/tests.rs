@@ -2,7 +2,6 @@ use super::{Block, Network, bridge, name};
 use crate::sandbox::{Sandbox, Settings};
 use crate::testing::Folder;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::sync::Barrier;
 
 const DOCKER: &str = r#"#!/bin/sh
@@ -27,9 +26,7 @@ impl Bench {
         let bench = Bench(Folder::new(label));
         for runtime in ["docker", "podman"] {
             let script = DOCKER.replace("$NAMED", &bridge());
-            bench.write(runtime, &script);
-            let mode = fs::Permissions::from_mode(0o755);
-            fs::set_permissions(bench.at(runtime), mode).unwrap();
+            crate::testing::program(bench.at(runtime), &script);
         }
         fs::create_dir(bench.at("work")).unwrap();
         bench
