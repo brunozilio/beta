@@ -147,11 +147,11 @@ impl MonitorTool {
 type Socket = Vec<(&'static str, String)>;
 
 fn source(input: &Value) -> Result<(String, Socket), String> {
-    let command = input
-        .get("command")
-        .and_then(Value::as_str)
-        .filter(|text| !text.trim().is_empty());
-    match (command, input.get("ws")) {
+    let command = args::given(input, "command");
+    let ws = input
+        .get("ws")
+        .filter(|ws| args::given(ws, "url").is_some());
+    match (command, ws) {
         (Some(command), None) => Ok((command.to_string(), Vec::new())),
         (None, Some(ws)) => socket(ws),
         (Some(_), Some(_)) => Err("give command or ws, not both".to_string()),
