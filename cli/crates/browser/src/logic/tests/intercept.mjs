@@ -10,7 +10,8 @@ const groups = new Map();
 const attached = new Set();
 const patterns = new Map();
 const kept = {};
-const heard = { event: [], detach: [], removed: [], created: [] };
+const sent = [];
+const heard = { event: [], detach: [], removed: [], created: [], updated: [] };
 let count = 0;
 
 const hook = (name) => ({ addListener: (listener) => heard[name].push(listener) });
@@ -72,6 +73,7 @@ async function went(tab, asked) {
   }
   tab.answer = tab.answers.at(-1);
   tab.url = url;
+  heard.updated.forEach((listener) => listener(tab.id, { url }, { ...tab }));
   if (attached.has(tab.id)) tell(tab.id, "Page.frameNavigated", { frame: { id: mainFrame(tab.id), url } });
   tab.status = "complete";
 }
@@ -86,6 +88,7 @@ globalThis.chrome = {
   tabs: {
     onRemoved: hook("removed"),
     onCreated: hook("created"),
+    onUpdated: hook("updated"),
     get: async (id) => (tabs.has(id) ? { ...tabs.get(id) } : Promise.reject(new Error("no tab"))),
     query: async ({ groupId }) => [...tabs.values()].filter((tab) => tab.groupId === groupId).map((tab) => ({ ...tab })),
     create: async ({ url }) => opened(url),
@@ -105,7 +108,10 @@ globalThis.chrome = {
       if (tabs.get(tabId).url.startsWith("chrome://")) throw new Error("Cannot access a chrome:// URL");
       attached.add(tabId);
     },
-    sendCommand: async ({ tabId }, method, params) => commands[method]?.(tabId, params) ?? {},
+    sendCommand: async ({ tabId }, method, params) => {
+      sent.push(`${tabId} ${method}`);
+      return commands[method]?.(tabId, params) ?? {};
+    },
   },
 };
 
@@ -168,9 +174,23 @@ const cases = {
     await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*", respond: { body: "from the old rule" } });
     await worked("navigate", { tabId: tab.id, url: "about:blank" });
     await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
-    assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "from the rule");
     await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
     assert.equal(tab.answer, "from the rule");
+  },
+  async "a rule keeps its uses until the tab opens a site"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*", times: 1 });
+    assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "network");
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+    assert.equal(tab.answer, "from the rule");
+    assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "network");
+  },
+  async "the first rule of a new tab is set up once"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id });
+    for (const method of ["Page.getFrameTree", "Fetch.enable"]) {
+      assert.equal(sent.filter((each) => each === `${tab.id} ${method}`).length, 1, method);
+    }
   },
   async "a rule of a new tab does not follow a redirect to another site"() {
     const tab = await fresh(NEW_TAB);
@@ -186,15 +206,17 @@ const cases = {
     assert.deepEqual(tab.answers, ["network", "from the rule"]);
     assert.match(await worked("network_intercept", { action: "list", tabId: tab.id }), /on other\.test, 1 hit\)/);
   },
-  async "a rule belongs to the site its tab opened while the debugger was away"() {
-    const tab = await fresh(NEW_TAB);
-    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
-    detached(tab);
-    await went(tab, "https://example.com/");
-    await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
-    assert.equal(tab.answer, "network");
-    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
-    assert.equal(tab.answer, "from the rule");
+  async "a rule belongs to the first site its tab opened while the debugger was away"() {
+    for (const visited of [["https://example.com/"], ["https://example.com/", "https://other.test/"]]) {
+      const tab = await fresh(NEW_TAB);
+      await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
+      detached(tab);
+      for (const url of visited) await went(tab, url);
+      await worked("navigate", { tabId: tab.id, url: "https://other.test/again" });
+      assert.equal(tab.answer, "network", visited.join(" "));
+      await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+      assert.equal(tab.answer, "from the rule", visited.join(" "));
+    }
   },
   async "a question mark in the pattern is any one character"() {
     const tab = await fresh(NEW_TAB);

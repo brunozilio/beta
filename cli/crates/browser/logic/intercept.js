@@ -1,4 +1,4 @@
-import { isAttached, onAttach, onEvent, send } from "./cdp.js";
+import { attach, isAttached, onAttach, onEvent, send } from "./cdp.js";
 import { redact } from "./logs.js";
 import { clip, fromBase64, refuse, toBase64 } from "./results.js";
 import { hostOf } from "./sites.js";
@@ -180,6 +180,7 @@ function matching(tabId, params, stage) {
   return (rules.get(tabId) || []).find(
     (rule) =>
       rule.stage === stage &&
+      site &&
       (!rule.host || rule.host === site) &&
       rule.matcher.test(url) &&
       (!rule.method || rule.method === params.request?.method) &&
@@ -291,11 +292,15 @@ async function paused(tabId, params) {
   logged(tabId, rule, params, outcome);
 }
 
-function moved(tabId, frame) {
-  const host = hostOf(frame?.url || "");
-  mains.set(tabId, frame?.id);
+function landed(tabId, url) {
+  const host = hostOf(url);
   tops.set(tabId, host);
   for (const rule of rules.get(tabId) || []) rule.host ||= host;
+}
+
+function moved(tabId, frame) {
+  mains.set(tabId, frame?.id);
+  landed(tabId, frame?.url || "");
 }
 
 async function placed(tabId) {
@@ -314,6 +319,10 @@ onAttach(async (tabId) => {
   if (ruled || catches.has(tabId)) await apply(tabId);
 });
 
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.url && rules.has(tabId)) landed(tabId, change.url);
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => {
   rules.delete(tabId);
   catches.delete(tabId);
@@ -327,6 +336,7 @@ async function add(tab, input) {
   if (!host && !isEmpty(tab)) refuse("Interception works only on http(s) pages and on a new tab; navigate the tab to the site, or add the rule on a new tab before opening it.");
   const rule = built(input, host);
   if (!host) await blanked(tab);
+  await attach(tab.id);
   const list = rules.get(tab.id) || [];
   if (list.length >= MOST_RULES) refuse(`Tab ${tab.id} already has ${MOST_RULES} rules; remove some first.`);
   rules.set(tab.id, [...list, rule]);
