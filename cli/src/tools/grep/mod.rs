@@ -96,10 +96,7 @@ impl Tool for Grep {
         let regex = Regex::new(pattern, args::flag(input, "-i")).map_err(|problem| {
             format!("pattern is not a valid regular expression: {problem}; escape special characters with \\")
         })?;
-        let mode = input
-            .get("output_mode")
-            .and_then(Value::as_str)
-            .unwrap_or("files_with_matches");
+        let mode = args::given(input, "output_mode").unwrap_or("files_with_matches");
         let entries = searched(ctx, input, &regex, mode)?;
         paged(entries, input, pattern)
     }
@@ -119,12 +116,12 @@ fn context(input: &Value) -> Result<Context, String> {
 }
 
 fn wanted(input: &Value, relative: &str) -> Result<bool, String> {
-    if let Some(glob) = input.get("glob").and_then(Value::as_str)
+    if let Some(glob) = args::given(input, "glob")
         && !Glob::new(glob)?.matches(relative)
     {
         return Ok(false);
     }
-    match input.get("type").and_then(Value::as_str) {
+    match args::given(input, "type") {
         Some(kind) => found::of_type(kind, relative),
         None => Ok(true),
     }
@@ -136,10 +133,7 @@ fn searched(
     regex: &Regex,
     mode: &str,
 ) -> Result<Vec<String>, String> {
-    let place = args::resolve(
-        ctx.root,
-        input.get("path").and_then(Value::as_str).unwrap_or("."),
-    );
+    let place = args::resolve(ctx.root, args::given(input, "path").unwrap_or("."));
     let single = ctx.files.read(&place).is_ok() && ctx.files.list(&place).is_err();
     let entries: Vec<String> = match single {
         true => vec![place.clone()],

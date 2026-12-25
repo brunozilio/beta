@@ -85,3 +85,25 @@ fn a_monitor_declares_the_folder_its_leading_cd_moves_into() {
             .is_empty()
     );
 }
+
+#[test]
+fn a_socket_left_empty_is_a_socket_not_given() {
+    let rig = Rig::default();
+    let tool = MonitorTool {
+        placed: Default::default(),
+        monitors: Monitors::default(),
+    };
+    for ws in [
+        "null",
+        "{}",
+        r#"{"url":""}"#,
+        r#"{"url":" ","protocols":[]}"#,
+    ] {
+        let given = |command: &str| {
+            let input = format!(r#"{{"command":"{command}","ws":{ws},"description":"d"}}"#);
+            tool.run(&rig.ctx(), &args(&input))
+        };
+        assert!(given("ls").unwrap().starts_with("Monitoring"), "{ws}");
+        assert!(given("").unwrap_err().contains("give command"), "{ws}");
+    }
+}
