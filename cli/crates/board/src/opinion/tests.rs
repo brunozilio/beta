@@ -783,6 +783,66 @@ fn a_reading_that_fails_or_is_stopped_is_not_tried_again_by_itself() {
     bench.board.stop();
 }
 
+impl Bench {
+    fn stage(&self, line: &str, body: &str) {
+        let ana = person("ana", Role::Admin);
+        assert_eq!(call(&self.board, &ana, (line, body)).0, 200, "{body}");
+    }
+}
+
+#[test]
+fn a_reading_waits_while_the_review_stage_is_paused_and_begins_once_it_goes_on() {
+    let bench = bench("alone-paused");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    let queue = "PUT /api/server/queue";
+    bench.stage(queue, r#"{"lane":"review","paused":true}"#);
+    bench.turned();
+    bench.board.flow.admits();
+    waited(|| bench.board.working() == 0);
+    assert_eq!((bench.readings(), bench.state().as_str()), (0, ""));
+    bench.stage(queue, r#"{"lane":"review","paused":false}"#);
+    waited(|| bench.state() == "done");
+    assert_eq!(bench.readings(), 1);
+    waited(|| crate::owing::step(&bench.card(), crate::owing::READING).is_none());
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_waits_for_another_past_the_limit_of_the_stage_and_of_the_worker() {
+    for (line, body) in [
+        ("PUT /api/server", r#"{"lane":"review","limit":1}"#),
+        (
+            "PUT /api/server/workers",
+            r#"{"worker":"server","limit":1}"#,
+        ),
+    ] {
+        let bench = bench("alone-full");
+        bench.holds_back();
+        bench.reviewer("b:one");
+        bench.stage(line, body);
+        let olga = person("olga", Role::Operator);
+        let other = r#"{"title":"Other"}"#;
+        let made = call(&bench.board, &olga, ("POST /api/cards", other)).1;
+        let other = text(&made, "id").to_string();
+        let reads = |state: &str| {
+            let state = parsed(&format!(r#"{{"state":"{state}"}}"#));
+            let store = &bench.board.flow.store;
+            store.change(&other, |card| card.set("opinion", state));
+        };
+        reads("running");
+        bench.delivered();
+        bench.board.flow.read_due(&bench.id);
+        waited(|| bench.board.working() == 1);
+        bench.board.flow.admits();
+        assert_eq!(bench.readings(), 0, "{body}");
+        reads("done");
+        bench.board.flow.admits();
+        waited(|| bench.state() == "done");
+        bench.board.stop();
+    }
+}
+
 const BUSY: &str = "Too many requests, please wait before trying again.";
 
 impl Bench {

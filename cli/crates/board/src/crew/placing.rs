@@ -93,7 +93,7 @@ impl Flow {
     }
 
     pub(crate) fn places(&self) -> Vec<Place> {
-        self.places_with(self.lanes.building())
+        self.places_with(self.lanes.central())
     }
 
     pub(super) fn places_with(&self, central: Option<usize>) -> Vec<Place> {

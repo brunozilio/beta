@@ -1,7 +1,7 @@
 use super::placing::{chosen, picked};
 use super::{AUTO, CENTRAL, Crew, Place, Seen, Workers};
 use crate::Board;
-use crate::lanes::tests::{asked, call, card, is, limit, opened, task, until, who};
+use crate::lanes::tests::{asked, call, card, is, opened, task, until, who};
 use crate::testing::{Scratch, card as blank};
 use crate::value::{list, text};
 use access::Role;
@@ -228,10 +228,14 @@ fn only_an_administrator_changes_the_limit_which_a_restart_keeps() {
         r#"{"worker":"server","limit":2}"#,
     );
     let kept = Crew::open(&folder.0.join("home/board"));
-    let limits = kept.places(board.flow.lanes.building());
+    let limits = kept.places(board.flow.lanes.central());
     let limits: Vec<_> = limits.iter().map(|place| place.limit).collect();
     assert_eq!(limits, [Some(2), Some(7)]);
-    limit(&board, "working", 3);
+    call(
+        &board,
+        "PUT /api/server/workers",
+        r#"{"worker":"server","limit":3}"#,
+    );
     let told = call(&board, "GET /api/server/workers", "");
     assert!(
         told.to_json()

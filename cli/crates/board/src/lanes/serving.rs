@@ -7,8 +7,8 @@ use json::Value;
 
 const UNSAID: &str = "say whether tasks resume by themselves: true or false";
 const UNPAUSED: &str = "say whether the queue is paused: true or false";
-const UNNAMED: &str = "choose which queue to pause: planning or working";
-const UNKNOWN: &str = "choose which limit to change: planning or working";
+const UNNAMED: &str = "choose which queue to pause: planning, working or review";
+const UNKNOWN: &str = "choose which limit to change: planning, working or review";
 
 fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
     let lane = LANES.into_iter().find(|lane| *lane == text(body, "lane"));
@@ -22,11 +22,11 @@ fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
 impl Board {
     fn limited(&self, body: &Value) -> Result<(), Refused> {
         let (lane, limit) = asked(body).map_err(|why| refuse(400, &why))?;
-        self.lane_limited(lane, limit)
+        self.keeps(|limits| limits.set(lane, limit))
     }
 
-    pub(crate) fn lane_limited(&self, lane: &str, limit: Option<usize>) -> Result<(), Refused> {
-        self.keeps(|limits| limits.set(lane, limit))
+    pub(crate) fn central_limited(&self, limit: Option<usize>) -> Result<(), Refused> {
+        self.keeps(|limits| limits.set_central(limit))
     }
 
     fn paused(&self, body: &Value) -> Result<(), Refused> {
