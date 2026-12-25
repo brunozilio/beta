@@ -84,7 +84,7 @@ impl Card {
             empty("session"),
             ("allowEdits", Value::Bool(false)),
             ("pull", Value::Null),
-            ("priority", string("none")),
+            empty("priority"),
             empty("priorityBy"),
             empty("taskType"),
             empty("taskTypeBy"),

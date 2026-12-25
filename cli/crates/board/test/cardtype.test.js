@@ -79,6 +79,34 @@ test("the type stands just before the priority, and who may not drive gets it wi
   assert.equal(still.getAttribute("aria-label"), "Type: Bug");
 });
 
+test("a card not told its priority yet shows no mark, and its menu still offers the four, numbered from one", async () => {
+  state.cards = [card({ priority: "", priorityBy: "" })];
+  const [, empty] = cardProps(state.cards[0], () => {});
+  assert.equal(empty.querySelector(".prio"), null);
+  assert.equal(empty.getAttribute("aria-label"), "Priority");
+  body.append(empty);
+  empty.click();
+  const box = body.querySelector(".sel");
+  assert.deepEqual(box.querySelectorAll(".sel-label").map((each) => each.textContent), ["Urgent", "High", "Medium", "Low"]);
+  assert.deepEqual(box.querySelectorAll(".sel-num").map((each) => each.textContent), ["1", "2", "3", "4"]);
+  assert.equal(box.querySelectorAll(".sel-tick").length, 0);
+  const press = (key) => box.dispatchEvent(Object.assign(new Event("keydown"), { key }));
+  press("0");
+  assert.equal(box.isConnected, true);
+  press("1");
+  assert.equal(box.isConnected, false);
+  empty.remove();
+  await settle();
+  assert.deepEqual(sent, [["PATCH", "/api/cards/c", '{"priority":"urgent"}']]);
+  const [, told] = cardProps(state.cards[0], () => {});
+  assert.ok(told.querySelector(".urgent"));
+  state.may = { drive: false };
+  const [, still] = cardProps(card({ priority: "" }), () => {});
+  assert.equal(still.tagName, "SPAN");
+  assert.equal(still.getAttribute("data-tip"), null);
+  assert.equal(still.children.length, 0);
+});
+
 test("on a phone each control has a column as wide as itself, so no tap falls on its neighbour", () => {
   const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
   const [, type, priority] = phone.match(/^ {2}\.card \{ grid-template-columns: [^;]* (\d+)px (\d+)px;/m);

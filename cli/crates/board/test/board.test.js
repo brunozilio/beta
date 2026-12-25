@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lined, placeSaid } from "../page/lanes.js";
-import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityOf, prioritySaid, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -192,27 +192,23 @@ test("a card is dropped only into another known column, by someone who may drive
   assert.equal(droppable(card(), "review", { drive: false }), false);
 });
 
-test("the priorities are the five the server takes, in order, and anything else reads as none", () => {
+test("the priorities are the four the server takes, in order, and anything else reads as not told yet", () => {
   assert.deepEqual(PRIORITIES.map((each) => [each.id, each.label()]), [
-    ["none", "No priority"],
     ["urgent", "Urgent"],
     ["high", "High"],
     ["medium", "Medium"],
     ["low", "Low"],
   ]);
   assert.equal(priorityOf(card({ priority: "high" })), "high");
-  assert.equal(priorityOf(card({ priority: "blocker" })), "none");
-  assert.equal(priorityOf(card()), "none");
+  for (const given of [undefined, "", "none", "blocker"]) assert.equal(priorityOf(card({ priority: given })), "");
   assert.equal(priorityTip(card({ priority: "high", priorityBy: "agent" })), "Suggested priority");
   assert.equal(priorityTip(card({ priority: "high", priorityBy: "hand" })), "Priority");
-  assert.equal(priorityName("urgent"), "Urgent");
-  assert.equal(priorityName("odd"), "No priority");
+  assert.equal(prioritySaid(card({ priority: "urgent" })), "Priority: Urgent");
+  assert.equal(prioritySaid(card({ priority: "" })), "Priority");
 });
 
-test("the priority glyph is three dashes for none, a filled mark for urgent and as many lit bars as the level", () => {
+test("the priority glyph is a filled mark for urgent and as many lit bars as the level", () => {
   const lit = (level) => priorityMarkup(level).match(/<rect [^>]*>/g).filter((each) => !each.includes("opacity")).length;
-  assert.equal(priorityMarkup("none").match(/<rect /g).length, 3);
-  assert.ok(!priorityMarkup("none").includes("opacity"));
   assert.match(priorityMarkup("urgent"), /fill-rule="evenodd"/);
   assert.equal(lit("high"), 3);
   assert.equal(lit("medium"), 2);

@@ -6,7 +6,7 @@ use crate::card::Card;
 use crate::testing::parsed;
 
 #[test]
-fn a_tracker_s_priority_names_map_to_five_and_anything_else_to_none() {
+fn a_tracker_s_priority_names_map_to_four_and_anything_else_to_medium() {
     for (given, wanted) in [
         ("Highest", "urgent"),
         ("Blocker", "urgent"),
@@ -15,21 +15,23 @@ fn a_tracker_s_priority_names_map_to_five_and_anything_else_to_none() {
         (" medium ", "medium"),
         ("Lowest", "low"),
         ("Trivial", "low"),
-        ("", "none"),
-        ("P2", "none"),
-        ("Whenever", "none"),
+        ("", "medium"),
+        ("None", "medium"),
+        ("P2", "medium"),
+        ("Whenever", "medium"),
     ] {
         assert_eq!(priority_of(given), wanted, "{given}");
     }
 }
 
 #[test]
-fn only_one_of_the_five_priorities_is_taken_from_a_request() {
+fn only_one_of_the_four_priorities_is_taken_from_a_request() {
     let asked = |body: &str| asked_priority(&parsed(body));
     assert_eq!(asked("{}"), Ok(None));
     assert_eq!(asked(r#"{"priority":"high"}"#), Ok(Some("high")));
-    assert_eq!(asked(r#"{"priority":"none"}"#), Ok(Some("none")));
     for wrong in [
+        r#"{"priority":"none"}"#,
+        r#"{"priority":""}"#,
         r#"{"priority":"HIGH"}"#,
         r#"{"priority":3}"#,
         r#"{"priority":null}"#,
@@ -44,7 +46,7 @@ fn only_one_of_the_five_priorities_is_taken_from_a_request() {
 #[test]
 fn a_priority_set_by_hand_is_never_overwritten_by_the_tracker() {
     let mut card = Card::blank("c1", Vec::new());
-    assert!(card.is("priority", "none"));
+    assert!(card.is("priority", "") && card.unranked());
     card.tracked("high", "bug");
     assert!(card.is("priorityBy", "issue") && card.is("priority", "high"));
     assert!(card.is("taskTypeBy", "issue") && card.is("taskType", "bug"));
@@ -93,7 +95,27 @@ fn only_one_of_the_three_types_is_taken_from_a_request_and_one_wrong_field_refus
     let mut card = Card::blank("c", Vec::new());
     card.choose(&chosen(&parsed(r#"{"taskType":"feature"}"#)).unwrap());
     assert!(card.is("taskType", "feature") && card.is("taskTypeBy", "hand"));
-    assert!(card.is("priority", "none") && card.is("priorityBy", ""));
+    assert!(card.is("priority", "") && card.is("priorityBy", ""));
+}
+
+#[test]
+fn a_card_with_none_of_the_four_priorities_takes_the_usual_one_and_any_other_keeps_its_own() {
+    for (given, by, wanted) in [
+        ("", "", "medium"),
+        ("none", "", "medium"),
+        ("none", "hand", "medium"),
+        ("urgent", "hand", "urgent"),
+        ("low", "agent", "low"),
+    ] {
+        let mut card = Card::blank("c", Vec::new());
+        card.prioritize(given, by);
+        card.usual();
+        assert!(!card.unranked());
+        assert!(
+            card.is("priority", wanted) && card.is("priorityBy", by),
+            "{given}"
+        );
+    }
 }
 
 #[test]
@@ -126,14 +148,16 @@ fn a_suggested_priority_gives_way_to_the_person_and_the_tracker_and_never_replac
     };
     let told = |priority: &str, by: &str| (priority.to_string(), by.to_string());
     let mut card = Card::blank("c", Vec::new());
-    assert!(!card.suggested(None) && read(&card) == told("none", ""));
+    assert!(!card.suggested(None) && read(&card) == told("", ""));
+    card.usual();
+    assert_eq!(read(&card), told("medium", ""));
     assert!(card.suggested(Some("high")) && read(&card) == told("high", "agent"));
     assert!(!card.suggested(Some("low")) && read(&card) == told("high", "agent"));
     card.tracked("medium", "task");
     assert_eq!(read(&card), told("medium", "issue"));
     assert!(!card.suggested(Some("urgent")));
-    card.prioritize("none", "hand");
-    assert!(!card.suggested(Some("urgent")) && read(&card) == told("none", "hand"));
+    card.prioritize("low", "hand");
+    assert!(!card.suggested(Some("urgent")) && read(&card) == told("low", "hand"));
     let mut issue = Card::blank("i", Vec::new());
     issue.say("source", "jira");
     assert!(!issue.suggested(Some("urgent")));

@@ -12,6 +12,7 @@ use crate::jira::Tracker;
 use crate::lanes::Lanes;
 use crate::machine::Programs;
 use crate::mine::Mine;
+use crate::owing::{TITLE, step};
 use crate::projects::{Project, Projects, checked};
 use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
@@ -236,6 +237,9 @@ impl Board {
         for card in flow.store.all() {
             if titles::settled(&mut card.clone()) {
                 flow.store.changed((card.id(), false), titles::settled);
+            }
+            if step(&card, TITLE).is_none() {
+                flow.prioritized(card.id());
             }
             let repo = card.text("repo");
             if !card.text("project").is_empty() || repo.is_empty() || !Path::new(repo).is_dir() {

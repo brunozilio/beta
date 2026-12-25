@@ -1,12 +1,13 @@
 use crate::card::Card;
 use json::Value;
 
-pub const PRIORITIES: [&str; 5] = ["none", "urgent", "high", "medium", "low"];
+pub const PRIORITIES: [&str; 4] = ["urgent", "high", "medium", "low"];
+pub const USUAL: &str = "medium";
 pub const HAND: &str = "hand";
 pub const AGENT: &str = "agent";
 const ISSUE: &str = "issue";
 
-const TRACKED: [(&str, &str); 13] = [
+const TRACKED: [(&str, &str); 12] = [
     ("highest", "urgent"),
     ("blocker", "urgent"),
     ("critical", "urgent"),
@@ -19,7 +20,6 @@ const TRACKED: [(&str, &str); 13] = [
     ("lowest", "low"),
     ("minor", "low"),
     ("trivial", "low"),
-    ("none", "none"),
 ];
 
 pub const TYPES: [&str; 3] = ["bug", "feature", "task"];
@@ -84,7 +84,7 @@ pub fn answered_type(answer: &str) -> Option<&'static str> {
 pub fn priority_of(named: &str) -> &'static str {
     let named = named.trim().to_lowercase();
     let found = TRACKED.iter().find(|(each, _)| *each == named);
-    found.map_or("none", |(_, priority)| priority)
+    found.map_or(USUAL, |(_, priority)| priority)
 }
 
 fn asked_priority(body: &Value) -> Result<Option<&'static str>, String> {
@@ -93,20 +93,29 @@ fn asked_priority(body: &Value) -> Result<Option<&'static str>, String> {
     };
     let given = given.as_str().unwrap_or_default();
     let found = PRIORITIES.into_iter().find(|priority| *priority == given);
-    let why = "choose a priority: none, urgent, high, medium or low";
+    let why = "choose a priority: urgent, high, medium or low";
     found.map(Some).ok_or_else(|| why.to_string())
 }
 
 pub fn answered_priority(answer: &str) -> Option<&'static str> {
     let answer = answer.trim().to_lowercase();
-    let mut named = PRIORITIES.into_iter().filter(|each| *each != "none");
-    named.find(|priority| *priority == answer)
+    PRIORITIES.into_iter().find(|priority| *priority == answer)
 }
 
 impl Card {
     pub fn prioritize(&mut self, priority: &str, by: &str) {
         self.say("priority", priority);
         self.say("priorityBy", by);
+    }
+
+    pub fn unranked(&self) -> bool {
+        !PRIORITIES.contains(&self.text("priority"))
+    }
+
+    pub fn usual(&mut self) {
+        if self.unranked() {
+            self.say("priority", USUAL);
+        }
     }
 
     pub fn sort(&mut self, sort: &str, by: &str) {
