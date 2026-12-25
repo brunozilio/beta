@@ -197,6 +197,7 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
     assert_eq!(made[0].text("model"), "claude:one");
     assert!(made[0].is("planState", "accepted") && made[0].is("column", "working"));
     assert!(made[0].text("title").starts_with("Descobrir por que"));
+    assert_eq!(made[0].text("priority"), "medium");
     assert_eq!(made[0].text("description").matches("```").count(), 2);
     let told = call(&board, ("GET", ""), Role::Admin).1;
     let phases: Vec<&str> = list(&told, "cases")

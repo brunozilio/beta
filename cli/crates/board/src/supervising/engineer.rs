@@ -125,6 +125,7 @@ fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
         ),
         (titles::BY, string(titles::HAND)),
         ("taskType", string("bug")),
+        ("priority", string("medium")),
         ("column", string("working")),
         ("mode", string(mode_for("working"))),
         (
