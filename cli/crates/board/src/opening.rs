@@ -2,6 +2,7 @@ use crate::accounts::Accounts;
 use crate::acts::Noted;
 use crate::audit::Ledger;
 use crate::board::Board;
+use crate::card::Card;
 use crate::console::{Console, Place};
 use crate::crew::Crew;
 use crate::delivery::Delivery;
@@ -238,8 +239,8 @@ impl Board {
             if titles::settled(&mut card.clone()) {
                 flow.store.changed((card.id(), false), titles::settled);
             }
-            if step(&card, TITLE).is_none() {
-                flow.prioritized(card.id());
+            if card.unranked() && step(&card, TITLE).is_none() {
+                flow.store.changed((card.id(), false), Card::usual);
             }
             let repo = card.text("repo");
             if !card.text("project").is_empty() || repo.is_empty() || !Path::new(repo).is_dir() {

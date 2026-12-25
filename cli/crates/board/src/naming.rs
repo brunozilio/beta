@@ -193,7 +193,7 @@ impl Flow {
         self.prioritized(id);
     }
 
-    pub(crate) fn prioritized(&self, id: &str) {
+    fn prioritized(&self, id: &str) {
         if self.card(id).is_ok_and(|card| card.unranked()) {
             self.store.changed((id, false), Card::usual);
         }
