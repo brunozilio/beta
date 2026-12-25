@@ -2123,6 +2123,28 @@ fn a_task_deleted_on_purpose_ends_its_agent_before_its_folder_goes() {
 }
 
 #[test]
+fn a_merge_made_after_the_task_was_shipped_by_hand_is_noticed() {
+    let bench = bench("shipped-first");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    finishes(board, &id);
+    board.flow.move_to(&id, "done").unwrap();
+    board.flow.delivery.refresh(&board.flow);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!(text(card.0.get("pull").unwrap(), "state"), "OPEN");
+    assert!(std::path::Path::new(card.text("worktree")).exists());
+    folder.write("log.state", "MERGED");
+    board.flow.delivery.refresh(&board.flow);
+    let card = until(board, &id, |card| {
+        !std::path::Path::new(text(card, "worktree")).exists()
+    });
+    assert_eq!(text(card.get("pull").unwrap(), "state"), "MERGED");
+    assert_eq!(text(&card, "column"), "done");
+    let merged = |item: &&Value| text(item, "event") == "merged";
+    assert_eq!(list(&card, "items").iter().filter(merged).count(), 1);
+}
+
+#[test]
 fn a_merge_made_on_github_waits_for_the_agent_before_the_folder_goes() {
     let bench = bench("merged-there");
     let (board, folder) = (&bench.board, &bench.folder);

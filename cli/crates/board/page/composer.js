@@ -26,7 +26,6 @@ import { inQueue, sendShown, unsentTexts } from "./sending.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
 import { createStarts, noTasks } from "./starts.js";
-import { createWorkerChip } from "./workers.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
@@ -109,7 +108,7 @@ function createComposer(options) {
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#"), { "data-mention": "" }), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
   const picker = createPicker({ now: chosen, choose: setChoice, stands: () => (task() ? sendButton : null), leads: () => (task() && !["backlog", "planning"].includes(task().column) ? "execute" : "main") });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
-  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, options.worker?.button || null, picker.button, sendButton));
+  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
@@ -376,7 +375,6 @@ function createComposer(options) {
     for (const button of tools.children) button.hidden = Boolean(agent) && !("mention" in button.dataset);
     picker.button.hidden = Boolean(task());
     picker.paint();
-    options.worker?.paint();
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
@@ -532,7 +530,7 @@ function createDock() {
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), worker: worker.worker(), start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
     if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
@@ -607,13 +605,11 @@ function createDock() {
     return true;
   }
 
-  const worker = createWorkerChip({ task: target, drives: () => (target() ? mayOn(target()).drive : state.may.drive) });
   const plan = createPlanBar(() => composer.focus());
   const limit = createLimitNotice();
   const above = h("div.dock-above", {}, limit.element, chips.element);
   const composer = createComposer({
     head: plan.element,
-    worker,
     above,
     onEscape: escape,
     beside: () => agentNow(),

@@ -265,8 +265,6 @@ Checks failing	Checks schlagen fehl
 Checks running	Checks laufen
 Merged	Gemergt
 Closed	Geschlossen
-{} picture attached	{} Bild angehängt
-{} pictures attached	{} Bilder angehängt
 Accept	Annehmen
 Dismiss	Verwerfen
 Pick any	Beliebig viele wählen
@@ -1280,12 +1278,6 @@ How	Wie
 Workers	Worker
 Central server	Zentraler Server
 No connection	Keine Verbindung
-{} of {} tasks	{} von {} Aufgaben
-Full, waits in the queue	Voll, wartet in der Warteschlange
-Free|worker	Frei
-Automatic	Automatisch
-Where it runs	Wo sie läuft
-Runs on: {}	Läuft auf: {}
 Processor – {} cores	Prozessor – {} Kerne
 Memory – {}	Arbeitsspeicher – {}
 Processor: {}	Prozessor: {}

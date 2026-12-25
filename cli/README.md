@@ -229,7 +229,7 @@ Outra máquina pode rodar os comandos das tarefas (compilar, testar) no lugar do
 
 O navegador abre, um administrador aprova e ela aparece em Configurações, Servidor, onde se escolhe quantas tarefas ela faz ao mesmo tempo. Em um servidor sem navegador, crie uma chave em Configurações, Chaves de API, e use `--key <chave>`.
 
-A tarefa vai para a máquina mais livre, ou para a que você escolher ao criá-la. O agente, a conversa, os arquivos e as contas ficam no servidor: se o trabalhador cair, a tarefa espera 15 minutos por ele e continua em outro, ou na hora se você mandar. Os comandos rodam em contêineres, sem acesso às pastas da máquina. Se o `image` do sandbox foi montado no servidor (`localhost/...`), monte a mesma imagem em cada máquina: sem ela, a máquina não recebe tarefas.
+A tarefa vai sozinha para a máquina mais livre. O agente, a conversa, os arquivos e as contas ficam no servidor: se o trabalhador cair, a tarefa espera 15 minutos por ele e continua em outro, ou na hora se você mandar. Os comandos rodam em contêineres, sem acesso às pastas da máquina. Se o `image` do sandbox foi montado no servidor (`localhost/...`), monte a mesma imagem em cada máquina: sem ela, a máquina não recebe tarefas.
 
 ## Sandbox
 Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. O `<name> server` liga o Docker se você ainda não escolheu.

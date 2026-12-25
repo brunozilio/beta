@@ -85,12 +85,10 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.card-meta { grid-area: 2 / 1; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); line-height: 22px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
+.card-meta { grid-area: 2 / 1; display: flex; align-items: center; column-gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); line-height: 22px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
 .card-meta .lead { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .card-meta .when { flex: none; display: inline-flex; align-items: center; gap: 7px; }
-.card-meta:has(.late) { flex-wrap: nowrap; }
 .card-meta .sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--mark); }
-.card-clip { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--text-3); }
 .card-glyph { grid-area: 2 / 2; display: grid; margin-right: 2px; place-items: center; min-width: 18px; height: 22px; color: var(--mark); }
 .card-glyph svg { display: block; }
 .card-glyph.g-draft, .card-glyph.g-stop { color: var(--text-3); }
@@ -134,7 +132,7 @@
 .type-mark.task { color: var(--blue); }
 .card.needs { border-color: var(--ring-strong); background: var(--bg-card-hover); }
 [data-theme="light"] .card.needs { background: var(--bg-card); }
-.card.needs > .card-meta { grid-column: 1 / 3; flex-wrap: nowrap; height: 24px; margin-left: -3px; }
+.card.needs > .card-meta { grid-column: 1 / 3; height: 24px; margin-left: -3px; }
 .card-turn { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px 0 7px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait); font-weight: 500; }
 .card.fail .card-turn { background: var(--tint-red); color: var(--stop); }
 .card-turn .card-glyph { flex: none; min-width: 0; margin: 0; color: inherit; }
@@ -146,12 +144,10 @@
   .card-turn .card-glyph { display: none; }
   .card.needs > .card-meta { height: auto; min-height: 24px; }
   .card.needs .card-turn .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; padding: 3px 0; white-space: normal; }
-  .card.needs .when:not(.late) { display: none; }
 }
 @container (max-width: 172px) {
   .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
   .card:has(> :is(.card-front, .card-resume)) { column-gap: 0; }
-  .card-meta .when:not(.late, .alone) { display: none; }
 }
 @media (hover: hover) {
   .card:hover { background-color: var(--bg-card-hover); transition-duration: 0s; }

@@ -47,7 +47,7 @@ export function said(card) {
 }
 
 function waitsHere(kind, glyph, { lead, why = lead }) {
-  return { kind, lead, why, glyph, needs: true, dated: false };
+  return { kind, lead, why, glyph, needs: true };
 }
 
 function troubled(card, who) {
@@ -103,8 +103,8 @@ function reviewing(card, who) {
 }
 
 export function viewOf(card, who) {
-  const base = { needs: false, why: "", tone: "", dated: true, quiet: false };
-  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeShort(card), glyph: "" };
+  const base = { needs: false, why: "", tone: "", quiet: false };
+  if (queued(card)) return { ...base, kind: "line", lead: placeShort(card), glyph: "" };
   if (card.away) return { ...base, ...waitsHere("need", "wait", { lead: t("Waiting for {}", card.place?.name || t("the worker")) }) };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, quiet: true, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
@@ -129,11 +129,6 @@ export function pullTitle(pull) {
   const state = PULLS[pull.state]?.() ?? String(pull.state).toLowerCase();
   const checks = pull.checks ? ` · ${CHECKS[pull.checks]?.() ?? pull.checks}` : "";
   return `#${pull.number} · ${state}${checks}`;
-}
-
-export function pictures(card) {
-  const given = card.images?.length || 0;
-  return card.items.reduce((sum, item) => sum + (item.kind === "user" ? item.images?.length || 0 : 0), given);
 }
 
 export function hueOf(id) {

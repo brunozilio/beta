@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lined, placeSaid } from "../page/lanes.js";
-import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityOf, prioritySaid, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, priorityMarkup, priorityOf, prioritySaid, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -68,17 +68,16 @@ test("a task the person stopped is paused, waits on nobody and may resume, while
   assert.deepEqual([stopped, { session: "s" }, {}, { session: "s", column: "review" }, { session: "s", state: "running" }].map((each) => resumable(card(each))), [true, true, false, false, false]);
 });
 
-test("a card waiting on someone else says it asked or has a plan ready, with its time", () => {
+test("a card waiting on someone else says it asked or has a plan ready", () => {
   const question = { state: "waiting", owner: { id: "ana" }, items: [{ kind: "ask", ask: "question", status: "pending" }] };
   const seen = (more, who) => {
     const view = viewOf(card({ ...question, ...more }), who);
-    return [view.kind, view.lead, view.glyph, view.needs, view.dated];
+    return [view.kind, view.lead, view.glyph, view.needs];
   };
-  assert.deepEqual(seen({}, ana), ["need", "Answer a question", "ask", true, false]);
-  assert.deepEqual(seen({}, bia), ["idle", "Asked", "ask", false, true]);
-  assert.deepEqual(seen({ items: [] }, bia), ["idle", "Plan ready", "", false, true]);
-  assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, bia), ["idle", "Asked", "wait", false, true]);
-  assert.equal(viewOf(card({ state: "running" })).dated, true);
+  assert.deepEqual(seen({}, ana), ["need", "Answer a question", "ask", true]);
+  assert.deepEqual(seen({}, bia), ["idle", "Asked", "ask", false]);
+  assert.deepEqual(seen({ items: [] }, bia), ["idle", "Plan ready", "", false]);
+  assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, bia), ["idle", "Asked", "wait", false]);
 });
 
 test("a pull request ready for review needs whoever drives the task, and is in review for everyone else", () => {
@@ -125,12 +124,6 @@ test("the detail behind a card's state is what it last said, asked or failed wit
   assert.equal(said(card({ state: "failed", items: [{ kind: "error", text: "boom\nstack" }] })), "boom");
   assert.equal(said(card({ state: "running" })), "Starting…");
   assert.equal(said(card({ items: [{ kind: "result", text: "Done.\nmore" }] })), "Done.");
-});
-
-test("the clip counts the pictures given with the task and with every message of the person", () => {
-  assert.equal(pictures(card()), 0);
-  const items = [{ kind: "user", images: ["a.png", "b.png"] }, { kind: "text", images: ["x.png"] }, { kind: "user" }];
-  assert.equal(pictures(card({ images: ["first.png"], items })), 3);
 });
 
 test("a person keeps one tint wherever their tasks are, and different people may differ", () => {

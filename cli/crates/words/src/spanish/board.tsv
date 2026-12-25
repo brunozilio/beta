@@ -265,8 +265,6 @@ Checks failing	Checks fallando
 Checks running	Checks en curso
 Merged	Fusionado
 Closed	Cerrado
-{} picture attached	{} imagen adjunta
-{} pictures attached	{} imágenes adjuntas
 Accept	Aceptar
 Dismiss	Descartar
 Pick any	Elige las que quieras
@@ -1280,12 +1278,6 @@ How	Cómo
 Workers	Trabajadores
 Central server	Servidor central
 No connection	Sin conexión
-{} of {} tasks	{} de {} tareas
-Full, waits in the queue	Lleno, espera en la cola
-Free|worker	Libre
-Automatic	Automático
-Where it runs	Dónde se ejecuta
-Runs on: {}	Se ejecuta en: {}
 Processor – {} cores	Procesador – {} núcleos
 Memory – {}	Memoria – {}
 Processor: {}	Procesador: {}
