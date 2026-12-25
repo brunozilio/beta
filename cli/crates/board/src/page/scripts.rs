@@ -63,6 +63,8 @@ pub const SCRIPTS: &[Named] = named![".js";
     "drawing",
     "driver",
     "edits",
+    "engineer",
+    "engineerview",
     "exits",
     "expand",
     "explored",

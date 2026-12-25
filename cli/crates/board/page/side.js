@@ -1,5 +1,7 @@
 import { forgetTyped } from "/own/kept.js";
 import { h, icon, replace } from "./dom.js";
+import { waitingOn } from "./engineerview.js";
+import { glyph } from "./glyphs.js";
 import { api, attempt, goTo, open, render, state, widen } from "./app.js";
 import { LOGO } from "./brand.js";
 import { toggleMenu } from "./menu.js";
@@ -69,7 +71,10 @@ export function createSide() {
   const inboxCount = h("b.side-count", { "aria-hidden": "true" });
   inbox.element.querySelector(".side-icon").append(h("i.side-dot", { "aria-hidden": "true" }));
   inbox.element.append(inboxCount);
-  const places = [inbox, place(t("Board"), "board", "board", (view) => view.name === "board", "G B"), place(t("Dashboard"), "chart", "dashboard", (view) => view.name === "dashboard", "G D", ".manages"), place(t("Squads"), "team", "projects", (view) => view.name === "projects", "G S", ".manages")];
+  const engineer = place(t("Engineer"), glyph("tool", 18), "engineer", (view) => view.name === "engineer", "G E", ".manages");
+  const engineerCount = h("b.side-count", { "aria-hidden": "true" });
+  engineer.element.append(engineerCount);
+  const places = [inbox, place(t("Board"), "board", "board", (view) => view.name === "board", "G B"), place(t("Dashboard"), "chart", "dashboard", (view) => view.name === "dashboard", "G D", ".manages"), place(t("Squads"), "team", "projects", (view) => view.name === "projects", "G S", ".manages"), engineer];
   const settings = place(t("Settings"), "gear", "settings", (view) => view.name === "settings", "G ,", ".drives");
   const face = h("span.side-icon");
   const person = h("span.side-label");
@@ -114,6 +119,15 @@ export function createSide() {
     tipped(inbox.element, label, inbox.keys);
   }
 
+  function engineering() {
+    const count = waitingOn(state.cards);
+    const label = count ? t("Engineer, {} waiting", count) : t("Engineer");
+    engineerCount.textContent = count ? String(count) : "";
+    engineer.element.classList.toggle("waits", count > 0);
+    engineer.element.setAttribute("aria-label", label);
+    tipped(engineer.element, label, engineer.keys);
+  }
+
   function update() {
     element.classList.toggle("wide", state.wide);
     const squad = squadOf(state);
@@ -131,6 +145,7 @@ export function createSide() {
       tipped(each.element, each.label, each.keys);
     }
     waiting();
+    engineering();
     me.hidden = !state.person;
     const shownAs = state.me.name || state.person;
     if (face.dataset.who !== `${state.me.id}\n${shownAs}\n${state.me.photo}`) {

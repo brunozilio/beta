@@ -1357,3 +1357,19 @@ Commit	Commit
 Push	Push
 Create PR	Crear PR
 Not sent	No se envió
+Engineer	Ingeniero
+Engineer, {} waiting	Ingeniero, {} en espera
+Closed|cases	Cerrados
+{} repeats and does not move on	{} se repite y no avanza
+{} fails	{} falla
+With the fix	Con la corrección
+Previous case	Caso anterior
+Next case	Caso siguiente
+{} time	{} vez
+{} times	{} veces
+Start now	Empezar ahora
+{} of {} in 24 h	{} de {} en 24 h
+paused the engineer	pausó al ingeniero
+resumed the engineer	reanudó al ingeniero
+put a case of the engineer first	puso primero un caso del ingeniero
+dismissed a case of the engineer	descartó un caso del ingeniero

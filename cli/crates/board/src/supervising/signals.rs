@@ -117,7 +117,7 @@ fn asks(card: &Card, now: u64) -> Option<Seen> {
     stands.then(|| of(card, "asks", &said))
 }
 
-fn cost(card: &Card) -> Option<f64> {
+pub fn cost(card: &Card) -> Option<f64> {
     let spent = card.0.get("spent")?.get("cost")?.as_f64()?;
     (spent.is_finite() && spent > 0.0).then_some(spent)
 }

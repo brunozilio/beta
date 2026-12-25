@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use tally::Tally;
 use ties::{Ties, people};
 use work::Worked;
+pub(crate) use work::refused;
 
 const SESSIONS: &str = "sessions";
 const LISTED: usize = 200;
