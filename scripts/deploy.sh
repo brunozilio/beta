@@ -75,6 +75,21 @@ held() {
   done
 }
 
+seen() {
+  page=$(git config deploy.url || true)
+  if [ -z "$page" ]; then return 0; fi
+  tries=0
+  while [ "$tries" -lt 5 ]; do
+    if curl -fsS -o /dev/null --max-time 10 "$page" && curl -fsS -o /dev/null --max-time 10 "${page%/}/api/me"; then
+      say "the page answers from outside"
+      return 0
+    fi
+    tries=$((tries + 1))
+    sleep "$pause"
+  done
+  failure "the server runs $tag but its page does not answer from outside; look at the proxy and the domain"
+}
+
 serve() {
   waited=0
   while :; do
@@ -97,6 +112,7 @@ serve() {
     echo "$tag" >"$folder/deploy.served"
     date +%s >"$folder/deploy.at"
     say "the server runs $tag or a newer release"
+    seen
   else
     failure "$name cloud update failed on the server; see $folder/deploy.log"
   fi

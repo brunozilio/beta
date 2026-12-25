@@ -27,6 +27,7 @@ const TOOLS: [(&str, &str); 11] = [
          *url_effective*) echo \"https://x.invalid/tag/$(cat \"$ROOT/latest\")\" ;;\n\
          *https://*/install.sh) echo handed >>\"$ROOT/log\"; url=${url%/install.sh}; cat \"$ROOT/web/${url##*/}.sh\" ;;\n\
          *https://*) while [ \"$1\" != -o ]; do shift; done; cp \"$ROOT/web/${url##*/}\" \"$2\" ;;\n\
+         *http://*) runs=$(sed -n 's/^# //p' \"$ROOT/bin/thing\"); [ ! -e \"$ROOT/dead.$runs\" ] || exit 7 ;;\n\
          esac\n",
     ),
     ("sha256sum", "echo \"$(cksum <\"$1\" | tr ' ' '-')  $1\"\n"),
