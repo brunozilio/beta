@@ -826,7 +826,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   until the task is done the pull request's block says whose it is (`heldBy`), and an administrator takes it over there (`POST /api/cards/:id/owner`, `everyone::TAKES`), which makes it theirs, has its program start again with their accounts at the next message and is audited (`task take over`).
   Those people, each by the name they chose and with their photo's stamp, are the `people` of `GET /api/state`, only the person themself when they work alone.
   A card has a `priority`, `urgent`, `high`, `medium` or `low` (`assigning.rs`), empty only while the model is asked for it:
-  a task the board proposes is `medium`, and so becomes, when the board opens, one an older version kept with none (`Board::adopt`);
+  a task the board proposes is `medium`, and so becomes, when the board opens, one an older version kept with none (`owing::ranked`, as `Store::open` reads the tasks);
   an imported issue takes the tracker's, mapped to those four, `medium` for a name it does not know, and what someone sets on the page (`PATCH /api/cards/<id>`) stays, never replaced by the tracker.
   Its `taskType`, `bug`, `feature`, `task` or empty, follows the same rule, an issue's `issuetype` being mapped to the three (`type_of`) at each sync; it is not `making`, which says what the task delivers. Who an issue is assigned to is not read; an older card's `assignee` is ignored.
   An error keeps in the card's `repeats` how many tries in a row ended in it (`repeating.rs`: a try goes from one message or verdict to the next, ids of a request left out of the comparison).

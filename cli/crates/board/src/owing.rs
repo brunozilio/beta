@@ -27,6 +27,12 @@ pub fn step(card: &Card, name: &str) -> Option<Value> {
     found.filter(|step| **step != Value::Null).cloned()
 }
 
+pub fn ranked(card: &mut Card) {
+    if step(card, TITLE).is_none() {
+        card.usual();
+    }
+}
+
 pub fn owing(card: &Card) -> bool {
     [TITLE, UNDERSTOOD, ISSUE, FOLDER, READING]
         .iter()
