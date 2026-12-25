@@ -57,6 +57,8 @@ const commands = {
 };
 
 const redirects = { "https://example.com/moved": "https://other.test/here" };
+const SILENT = "https://silent.test/";
+const HEAVY = "https://heavy.test/";
 
 function detached(tab) {
   attached.delete(tab.id);
@@ -67,6 +69,10 @@ function detached(tab) {
 async function went(tab, asked) {
   tab.status = "loading";
   tab.answers = [];
+  if (asked === SILENT) {
+    tab.pendingUrl = asked;
+    return;
+  }
   let url = asked;
   for (let next = asked; /^https?:/.test(next); next = redirects[next]) {
     url = next;
@@ -76,7 +82,7 @@ async function went(tab, asked) {
   tab.url = url;
   heard.updated.forEach((listener) => listener(tab.id, { url }, { ...tab }));
   if (attached.has(tab.id)) tell(tab.id, "Page.frameNavigated", { frame: { id: mainFrame(tab.id), url } });
-  tab.status = "complete";
+  if (url !== HEAVY) tab.status = "complete";
 }
 
 globalThis.chrome = {
@@ -138,7 +144,28 @@ async function worked(tool, input) {
   return said;
 }
 
+async function hurried(run) {
+  const { now } = Date;
+  let ahead = 0;
+  Date.now = () => now() + (ahead += 10000);
+  try {
+    return await run();
+  } finally {
+    Date.now = now;
+  }
+}
+
 const cases = {
+  async "a site that never answers is not told as opened"() {
+    const tab = await fresh(NEW_TAB);
+    const { failed, said } = await hurried(() => call("navigate", { tabId: tab.id, url: SILENT }));
+    assert.ok(failed && said.includes(`has not opened ${SILENT} within 30 seconds: the navigation is still pending`), said);
+    assert.ok(said.includes(`still shows ${NEW_TAB}`), said);
+  },
+  async "a page that opened and is still loading is told as opened"() {
+    const tab = await fresh(NEW_TAB);
+    assert.match(await hurried(() => worked("navigate", { tabId: tab.id, url: HEAVY })), /Navigated to https:\/\/heavy\.test\//);
+  },
   async "a rule added on an empty tab answers the first page it opens"() {
     for (const url of [NEW_TAB, "about:blank"]) {
       const tab = await fresh(url);

@@ -111,7 +111,11 @@ export async function loaded(tabId, startedAt = Date.now()) {
     if (tab.status === "complete") return tab;
     await sleep(150);
   }
-  return chrome.tabs.get(tabId);
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.status !== "complete" && tab.pendingUrl) {
+    refuse(`Tab ${tabId} has not opened ${tab.pendingUrl} within ${LOAD_WAIT_MS / 1000} seconds: the navigation is still pending, and the tab still shows ${tab.url || "an empty page"}. Call tabs_context_mcp later to see whether it opened, or check the address.`);
+  }
+  return tab;
 }
 
 export function isEmpty(tab) {
