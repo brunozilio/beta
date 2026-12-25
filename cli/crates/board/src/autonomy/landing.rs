@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 type Known<'a> = Option<(&'a Open, &'a Value)>;
+type Methods = HashMap<PathBuf, &'static str>;
 
 struct Portrait {
     all: Vec<Open>,
@@ -72,9 +73,13 @@ impl Flow {
         let card = self.card(id)?;
         let programs = self.programs_for(&card)?;
         let usual = methods(&programs, &card).ok_or(Held::Waits)?;
+        let first = self.keeps_first(&card, &usual)?;
         let portrait = self.portrait(id, &programs, None)?;
         let all = &portrait.all;
         let open: Vec<&Open> = all.iter().filter(|each| each.waits()).collect();
+        if open.first().is_none_or(|each| name(each) != first) {
+            return Err(Held::Waits);
+        }
         let methods = open.iter().map(|each| usual.get(each.place().0).copied());
         let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
         for (at, (each, method)) in open.iter().zip(methods).enumerate() {
@@ -94,17 +99,13 @@ impl Flow {
                         && self.allows(id)
                 }
             };
-            if at > 0 && !still(None) {
-                return Err(Held::Waits);
-            }
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
-            if let Err(why) = self.asks(id, each, method) {
-                self.tells_failed(id, each, &why);
-                return Err(Held::Waits);
-            }
-            if !self.allows(id) {
-                return Err(Held::Waits);
+            if at > 0 {
+                self.keeps(id, (&name(each), each.place().1), method)?;
+                if !still(None) {
+                    return Err(Held::Waits);
+                }
             }
             let merged = merge(&programs, (each, method), again).map(|merged| match merged {
                 Merged::Taken => confirmed(&programs, each),
@@ -122,12 +123,26 @@ impl Flow {
                     return Err(Held::Waits);
                 }
                 Err(Refused(_, why)) => {
-                    self.tells_failed(id, each, &why);
+                    self.tells_failed(id, &name(each), &why);
                     return Err(Held::Waits);
                 }
             }
         }
         Ok(())
+    }
+
+    fn keeps_first(&self, card: &Card, usual: &Methods) -> Result<String, Held> {
+        let (name, number, home) = first(card).ok_or(Held::Waits)?;
+        let method = usual.get(&home).ok_or(Held::Waits)?;
+        self.keeps(card.id(), (&name, &number), method)?;
+        Ok(name)
+    }
+
+    fn keeps(&self, id: &str, (name, number): (&str, &str), method: &str) -> Result<(), Held> {
+        self.asks(id, (name, number), method).map_err(|why| {
+            self.tells_failed(id, name, &why);
+            Held::Waits
+        })
     }
 
     fn unmoved(
@@ -190,7 +205,7 @@ impl Flow {
     }
 }
 
-fn methods(programs: &Programs, card: &Card) -> Option<HashMap<PathBuf, &'static str>> {
+fn methods(programs: &Programs, card: &Card) -> Option<Methods> {
     let trees = trees_of(card);
     let waiting = trees
         .iter()
@@ -200,6 +215,14 @@ fn methods(programs: &Programs, card: &Card) -> Option<HashMap<PathBuf, &'static
         github::usual_method(programs, &home).map(|method| (home, method))
     };
     waiting.map(method).collect()
+}
+
+fn first(card: &Card) -> Option<(String, String, PathBuf)> {
+    trees_of(card).iter().find_map(|tree| {
+        let pull = tree.get("pull").filter(|pull| open(pull))?;
+        let (number, home) = (said(pull.get("number")), home_of(tree));
+        Some((named((&home, &number), pull), number, home))
+    })
 }
 
 fn names(all: &[Open]) -> Vec<String> {

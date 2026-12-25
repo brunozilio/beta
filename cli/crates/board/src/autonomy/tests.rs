@@ -618,6 +618,42 @@ fn a_fix_whose_turn_could_not_begin_is_not_told_as_an_act() {
 }
 
 #[test]
+fn a_fix_that_fails_before_its_turn_keeps_what_the_person_had_said() {
+    let looks = |bench: &Bench| bench.looks();
+    let clicks = |bench: &Bench| {
+        let flow = &bench.board.flow;
+        assert!(flow.delivery.looked(flow, &bench.card()));
+        on(&bench.board, ID, "fix", r#"{"what":"conflict"}"#);
+    };
+    for (name, level, fixes) in [
+        ("alone-unbegun-said", FIXES, looks as fn(&Bench)),
+        ("alone-unbegun-click", OFF, clicks),
+    ] {
+        let bench = bench(name, level, HIGH);
+        let store = &bench.board.flow.store;
+        bench.folder.write("mergeable", "CONFLICTING");
+        let before = r#"{"text":"Keep the label","images":["p.png"]}"#;
+        store.change(ID, |card| card.set("unheard", parsed(before)));
+        fixes(&bench);
+        bench.rests();
+        let card = bench.card();
+        assert!(card.is("state", "failed"), "{name}");
+        assert!(!crate::starting::starts(&card), "{name}");
+        let kept = card.0.get("unheard").map(Value::to_json);
+        assert_eq!(kept.as_deref(), Some(before), "{name}");
+        let plain = parsed(r#"{"text":"Keep the label","images":[]}"#);
+        store.change(ID, |card| card.set("unheard", plain));
+        on(&bench.board, ID, "message", r#"{"text":"Rename it"}"#);
+        bench.hears(&["Keep the label", "Rename it"]);
+        bench.rests();
+        let log = bench.folder.read("agent.log");
+        let (_, now) = log.rsplit_once("The person now says:").unwrap();
+        assert!(!now.contains("Resolve the conflict"), "{name} {log}");
+        bench.board.stop();
+    }
+}
+
+#[test]
 fn a_squad_that_turned_it_off_and_a_task_with_no_squad_are_left_alone() {
     for (name, autonomy, project) in [
         ("alone-off", OFF, "shop"),
@@ -1786,9 +1822,16 @@ fn what_a_person_does_while_the_try_is_kept_on_disk_still_stops_the_merge() {
         let projects = &bench.board.flow.projects;
         projects.put(Project(parsed(squad))).unwrap();
     };
+    let opposes = |bench: &Bench| {
+        let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+        bench.folder.write("opinions", &asked);
+    };
+    let aims_elsewhere = |bench: &Bench| bench.folder.write("base", "develop");
     for (name, does) in [
         ("alone-kept-said", writes as fn(&Bench)),
         ("alone-kept-off", turns_off),
+        ("alone-kept-opposed", opposes),
+        ("alone-kept-base", aims_elsewhere),
     ] {
         let bench = bench(name, MERGES, LOW);
         let draft = bench.board.flow.data.join("cards.json.new");

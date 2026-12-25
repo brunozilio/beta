@@ -5,6 +5,7 @@ use crate::concluding::reviews;
 use crate::crew::Crew;
 use crate::delivery::Delivery;
 use crate::due::Errands;
+use crate::fixing::unsent;
 use crate::issuing::{self, Stage};
 use crate::lanes::Lanes;
 use crate::machine::Programs;
@@ -64,6 +65,7 @@ impl Flow {
 
     pub(crate) fn fail(&self, id: &str, why: &str) {
         self.store.change(id, |card| {
+            unsent(card);
             starting::begun(card);
             card.say("state", "failed");
             card.push(spoken("error", why));

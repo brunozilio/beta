@@ -10,7 +10,6 @@ use crate::tasks::{home_of, trees_of};
 use crate::trouble::target;
 use crate::value::{object, said, set, string, text};
 use json::Value;
-use std::slice;
 use std::sync::{Mutex, PoisonError};
 
 const TAKEN: &str = "taken";
@@ -65,11 +64,10 @@ impl Flow {
         self.store.change(id, |card| settled(card, &name(each)));
     }
 
-    pub(super) fn tells_failed(&self, id: &str, each: &Open, why: &str) {
+    pub(super) fn tells_failed(&self, id: &str, name: &str, why: &str) {
         let words = format!("The merge waits for you, it failed on its own: {why}");
-        let name = name(each);
-        let note = noted((FAIL, &words), MERGES, slice::from_ref(&name));
-        self.store.change(id, |card| answered(card, (&name, note)));
+        let note = noted((FAIL, &words), MERGES, &[name.to_string()]);
+        self.store.change(id, |card| answered(card, (name, note)));
     }
 
     pub(super) fn tells_found(&self, id: &str, each: &Open) {
@@ -89,10 +87,15 @@ impl Flow {
         self.tells_pull(id, (&name(each), &words), object(taken));
     }
 
-    pub(super) fn asks(&self, id: &str, each: &Open, method: &str) -> Result<(), String> {
+    pub(super) fn asks(
+        &self,
+        id: &str,
+        (name, number): (&str, &str),
+        method: &str,
+    ) -> Result<(), String> {
         let asked = object(vec![
-            ("pull", string(name(each))),
-            ("number", string(each.place().1)),
+            ("pull", string(name)),
+            ("number", string(number)),
             ("method", string(method)),
             ("risk", string(self.line(id))),
         ]);

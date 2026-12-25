@@ -107,6 +107,15 @@ pub fn said_before<'a>(card: &Card, said: &'a str) -> &'a str {
     }
 }
 
+pub fn unsent(card: &mut Card) {
+    let Some(work) = starting::starting(card).map(Work::read) else {
+        return;
+    };
+    if let Some((before, _)) = request(card, &work.text) {
+        starting::missed(card, (before, &work.images));
+    }
+}
+
 pub fn waits_alone(card: &Card, work: &Work) -> Option<&'static str> {
     let (_, what) = request(card, &work.text)?;
     let own = !work.fix.is_empty() && attempt(card, &work.text) == work.fix;
