@@ -249,7 +249,7 @@ impl Board {
                     cases::reopened(case);
                     set(case, AHEAD, Value::Bool(true));
                 }
-                "start" => return Err(refuse(409, "the engineer already has this case")),
+                "start" => return Err(refuse(409, "this case is already being worked on")),
                 _ => return Err(refuse(400, "start or dismiss the case")),
             }
             let stopped = text(case, STATE) == DISMISSED;

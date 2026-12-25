@@ -71,7 +71,7 @@ export function createSide() {
   const inboxCount = h("b.side-count", { "aria-hidden": "true" });
   inbox.element.querySelector(".side-icon").append(h("i.side-dot", { "aria-hidden": "true" }));
   inbox.element.append(inboxCount);
-  const engineer = place(t("Engineer"), glyph("tool", 18), "engineer", (view) => view.name === "engineer", "G E", ".manages");
+  const engineer = place(t("Maintenance"), glyph("tool", 18), "engineer", (view) => view.name === "engineer", "G M", ".manages");
   const engineerCount = h("b.side-count", { "aria-hidden": "true" });
   engineer.element.append(engineerCount);
   const places = [inbox, place(t("Board"), "board", "board", (view) => view.name === "board", "G B"), place(t("Dashboard"), "chart", "dashboard", (view) => view.name === "dashboard", "G D", ".manages"), place(t("Squads"), "team", "projects", (view) => view.name === "projects", "G S", ".manages"), engineer];
@@ -121,7 +121,7 @@ export function createSide() {
 
   function engineering() {
     const count = waitingOn(state.cards);
-    const label = count ? t("Engineer, {} waiting", count) : t("Engineer");
+    const label = count ? t("Maintenance, {} waiting", count) : t("Maintenance");
     engineerCount.textContent = count ? String(count) : "";
     engineer.element.classList.toggle("waits", count > 0);
     engineer.element.setAttribute("aria-label", label);
