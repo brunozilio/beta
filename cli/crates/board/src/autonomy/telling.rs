@@ -12,6 +12,7 @@ use crate::trouble::target;
 use crate::value::{object, said, set, string, text};
 use json::Value;
 use std::sync::{Mutex, PoisonError};
+use std::thread;
 
 const TAKEN: &str = "taken";
 
@@ -58,6 +59,10 @@ fn answered(card: &mut Card, (name, note): (&str, Value)) {
     }
     settled(card, name);
     card.push(note);
+}
+
+fn unconfirmed(card: &Card) -> bool {
+    card.items().iter().any(pending)
 }
 
 impl Flow {
@@ -127,10 +132,21 @@ impl Flow {
         self.records(id, &told, (method, &self.line(id)));
     }
 
+    pub(crate) fn confirms_cut(&self, all: &[Card]) {
+        for card in all.iter().filter(|card| unconfirmed(card)) {
+            let (flow, id) = (self.clone(), card.id().to_string());
+            let errand = self.errands.begin(&id);
+            thread::spawn(move || {
+                flow.confirms(&id);
+                drop(errand);
+            });
+        }
+    }
+
     pub(crate) fn confirms(&self, id: &str) {
         let _one = CONFIRMING.lock().unwrap_or_else(PoisonError::into_inner);
         let card = self.store.get(id);
-        let Some(card) = card.filter(|card| card.items().iter().any(pending)) else {
+        let Some(card) = card.filter(unconfirmed) else {
             return;
         };
         for tree in trees_of(&card) {

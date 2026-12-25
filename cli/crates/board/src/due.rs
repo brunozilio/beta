@@ -272,6 +272,7 @@ impl Flow {
                 drop(errand);
             });
         }
+        self.confirms_cut(&all);
         let rests = |card: &Card| due(card).is_none() && unmeasured(card);
         let caught: Vec<Card> = all.into_iter().filter(rests).collect();
         let flow = self.clone();

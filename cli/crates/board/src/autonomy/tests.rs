@@ -2546,3 +2546,25 @@ fn a_trouble_in_another_repository_gives_no_new_tries_to_the_one_that_ran_out() 
     seen(&mut card, "MERGEABLE", "CONFLICTING");
     assert_eq!(tries(&card, CONFLICT), 0);
 }
+
+#[test]
+fn a_queued_merge_seen_done_right_before_a_restart_is_still_told_as_the_server_s() {
+    let bench = bench("alone-queue-cut", MERGES, LOW);
+    let flow = &bench.board.flow;
+    bench.folder.write("queue", "");
+    bench.looks();
+    bench.rests();
+    bench.folder.write("state.7", "MERGED");
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    assert!(bench.card().is("column", "done"));
+    assert!(bench.acts("task merge").is_empty());
+    flow.recover();
+    bench.rests();
+    assert_eq!(bench.acts("task merge").len(), 1);
+    let notes = bench.notes(MERGES);
+    assert!(notes.last().unwrap().contains("merged without a review"));
+    flow.recover();
+    bench.rests();
+    assert_eq!(bench.acts("task merge").len(), 1);
+    bench.board.stop();
+}
