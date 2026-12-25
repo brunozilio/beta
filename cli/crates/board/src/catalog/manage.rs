@@ -56,10 +56,14 @@ pub const ALL: &[Action] = &[
         "PUT /api/server",
         "set_task_limit",
         SETS,
-        "Change how many tasks may plan or build at the same time on this server.",
+        "Change how many tasks may plan, build or be reviewed at the same time on this server.",
         &[
-            must("lane", Kind::Pick(&["planning", "working"]), "Which limit"),
-            must("limit", Kind::Whole, "From 1 to 8, or 0 for no limit"),
+            must(
+                "lane",
+                Kind::Pick(&["planning", "working", "review"]),
+                "Which limit",
+            ),
+            must("limit", Kind::Whole, "From 1 to 64, or 0 for no limit"),
         ],
     ),
     apart(

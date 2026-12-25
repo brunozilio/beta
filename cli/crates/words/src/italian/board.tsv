@@ -1,4 +1,3 @@
-30 days: {}	30 giorni: {}
 Action	Azione
 Actions	Azioni
 Add comment	Aggiungi commento
@@ -35,7 +34,6 @@ Code	Codice
 Commands	Comandi
 Comments ({})	Commenti ({})
 Connect	Connetti
-Connect their own tools	Collegare i propri strumenti
 Console	Console
 Containers could not be read	Container non leggibili
 Context	Contesto
@@ -104,7 +102,6 @@ From the server	Dal server
 Getting the link…	Recupero del link…
 Has a question	Ha una domanda
 High	Alto
-Install	Installa
 Kept planning	Ha continuato a pianificare
 Key	Chiave
 Language	Lingua
@@ -134,7 +131,6 @@ None	Nessuno
 None connected	Niente di collegato
 Not answered	Senza risposta
 Not found	Non trovata
-Not used in 30 days	Non usato da 30 giorni
 On this computer	Su questo computer
 Only admins can run commands	Solo gli amministratori possono eseguire comandi
 Open console	Apri console
@@ -690,7 +686,6 @@ Connect again	Collega di nuovo
 Connect for everyone	Collega per tutti
 Day	Giorno
 Everyone	Tutti
-Everyone may	Tutti possono
 How people sign in	Come accedono le persone
 Install extension	Installa estensione
 Kind	Tipo
@@ -698,7 +693,6 @@ MCP server	Server MCP
 Needs attention	Richiede attenzione
 Nothing with these filters	Niente con questi filtri
 Only me	Solo io
-Overview	Panoramica
 Password	Password
 Photo	Foto
 Profile	Profilo
@@ -971,10 +965,6 @@ reopened a review	ha riaperto una revisione
 Reading failed	Lettura non riuscita
 Passed|tests	Superati
 Failed|tests	Falliti
-View tasks	Vedere le attività
-Work on tasks	Lavorare sulle attività
-Approve and deliver	Approvare e consegnare
-Manage the server	Gestire il server
 connected an app	ha collegato un’app
 disconnected an app	ha scollegato un’app
 Review|verb	Rivedi
@@ -1060,7 +1050,6 @@ Same error {} times	Stesso errore {} volte
 Task	Attività
 {} not found	{} non trovato
 Conversations	Conversazioni
-Use everyone's tools	Usare gli strumenti di tutti
 Only {} may change this task	Solo {} può modificare questa attività
 Take over task	Prendi in carico l'attività
 took over the task	ha preso in carico l'attività
@@ -1233,8 +1222,6 @@ Tasks at the same time	Attività contemporanee
 Search settings	Cerca impostazione
 AI models	Modelli di IA
 Tools	Strumenti
-Needs the sandbox, which is off	Richiede la sandbox, che è spenta
-Needs the sandbox, which is on	Richiede la sandbox, che è attiva
 Change password	Cambia password
 Current password	Password attuale
 New password, 10 characters or more	Nuova password, almeno 10 caratteri

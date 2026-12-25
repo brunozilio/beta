@@ -170,3 +170,4 @@ the answer came from another server; try again	a resposta veio de outro servidor
 Connected to {}	Conectado a {}
 Cannot reach {}, trying again: {}	Não deu para alcançar {}, tentando de novo: {}
 {0} worker connect <address> makes this machine a worker of that server: it signs in through the browser and runs the commands of its tasks in containers until you stop it; with --key <API key>, or the key in {1}, it opens no browser, as on a server; {0} worker goes on with the server it already knows; {0} worker disconnect forgets it.	{0} worker connect <endereço> torna esta máquina um trabalhador daquele servidor: entra pelo navegador e roda os comandos das tarefas dele em contêineres até você parar; com --key <chave de API>, ou a chave em {1}, não abre navegador, como em um servidor; {0} worker continua com o servidor que já conhece; {0} worker disconnect o esquece.
+Install	Instalar

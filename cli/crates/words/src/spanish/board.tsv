@@ -1,4 +1,3 @@
-30 days: {}	30 días: {}
 Action	Acción
 Actions	Acciones
 Add comment	Añadir comentario
@@ -35,7 +34,6 @@ Code	Código
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
-Connect their own tools	Conectar sus propias herramientas
 Console	Consola
 Containers could not be read	No se pudieron leer los contenedores
 Context	Contexto
@@ -104,7 +102,6 @@ From the server	Del servidor
 Getting the link…	Obteniendo el enlace…
 Has a question	Tiene una pregunta
 High	Alto
-Install	Instalar
 Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
@@ -134,7 +131,6 @@ None	Ninguno
 None connected	Nada conectado
 Not answered	Sin responder
 Not found	No encontrada
-Not used in 30 days	Sin uso en 30 días
 On this computer	En este equipo
 Only admins can run commands	Solo los administradores pueden ejecutar comandos
 Open console	Abrir la consola
@@ -690,7 +686,6 @@ Connect again	Conectar de nuevo
 Connect for everyone	Conectar para todos
 Day	Día
 Everyone	Todos
-Everyone may	Todos pueden
 How people sign in	Cómo entran las personas
 Install extension	Instalar extensión
 Kind	Tipo
@@ -698,7 +693,6 @@ MCP server	Servidor MCP
 Needs attention	Necesita atención
 Nothing with these filters	Nada con estos filtros
 Only me	Solo yo
-Overview	Resumen
 Password	Contraseña
 Photo	Foto
 Profile	Perfil
@@ -971,10 +965,6 @@ reopened a review	reabrió una revisión
 Reading failed	Lectura fallida
 Passed|tests	Pasaron
 Failed|tests	Fallaron
-View tasks	Ver tareas
-Work on tasks	Trabajar en tareas
-Approve and deliver	Aprobar y entregar
-Manage the server	Administrar el servidor
 connected an app	conectó una aplicación
 disconnected an app	desconectó una aplicación
 Review|verb	Revisar
@@ -1060,7 +1050,6 @@ Same error {} times	El mismo error {} veces
 Task	Tarea
 {} not found	{} no encontrado
 Conversations	Conversaciones
-Use everyone's tools	Usar las herramientas de todos
 Only {} may change this task	Solo {} puede cambiar esta tarea
 Take over task	Asumir tarea
 took over the task	asumió la tarea
@@ -1233,8 +1222,6 @@ Tasks at the same time	Tareas al mismo tiempo
 Search settings	Buscar ajuste
 AI models	Modelos de IA
 Tools	Herramientas
-Needs the sandbox, which is off	Requiere el sandbox, que está apagado
-Needs the sandbox, which is on	Requiere el sandbox, que está encendido
 Change password	Cambiar la contraseña
 Current password	Contraseña actual
 New password, 10 characters or more	Contraseña nueva, 10 caracteres o más

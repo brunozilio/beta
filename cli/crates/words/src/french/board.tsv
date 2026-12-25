@@ -1,4 +1,3 @@
-30 days: {}	30 jours : {}
 Action	Action
 Actions	Actions
 Add comment	Ajouter un commentaire
@@ -35,7 +34,6 @@ Code	Code
 Commands	Commandes
 Comments ({})	Commentaires ({})
 Connect	Connecter
-Connect their own tools	Connecter leurs propres outils
 Console	Console
 Containers could not be read	Conteneurs illisibles
 Context	Contexte
@@ -104,7 +102,6 @@ From the server	Du serveur
 Getting the link…	Récupération du lien…
 Has a question	A une question
 High	Élevé
-Install	Installer
 Kept planning	Planification poursuivie
 Key	Clé
 Language	Langue
@@ -134,7 +131,6 @@ None	Aucun
 None connected	Rien de connecté
 Not answered	Sans réponse
 Not found	Introuvable
-Not used in 30 days	Non utilisé en 30 jours
 On this computer	Sur cet ordinateur
 Only admins can run commands	Seuls les administrateurs peuvent lancer des commandes
 Open console	Ouvrir la console
@@ -690,7 +686,6 @@ Connect again	Reconnecter
 Connect for everyone	Connecter pour tous
 Day	Jour
 Everyone	Tout le monde
-Everyone may	Tout le monde peut
 How people sign in	Comment on se connecte
 Install extension	Installer l'extension
 Kind	Type
@@ -698,7 +693,6 @@ MCP server	Serveur MCP
 Needs attention	Demande votre attention
 Nothing with these filters	Rien avec ces filtres
 Only me	Moi seulement
-Overview	Vue d'ensemble
 Password	Mot de passe
 Photo	Photo
 Profile	Profil
@@ -971,10 +965,6 @@ reopened a review	a rouvert une revue
 Reading failed	Lecture échouée
 Passed|tests	Réussis
 Failed|tests	Échoués
-View tasks	Voir les tâches
-Work on tasks	Travailler sur les tâches
-Approve and deliver	Approuver et livrer
-Manage the server	Gérer le serveur
 connected an app	a connecté une application
 disconnected an app	a déconnecté une application
 Review|verb	Relire
@@ -1060,7 +1050,6 @@ Same error {} times	Même erreur {} fois
 Task	Tâche
 {} not found	{} introuvable
 Conversations	Conversations
-Use everyone's tools	Utiliser les outils de tous
 Only {} may change this task	Seul {} peut modifier cette tâche
 Take over task	Reprendre la tâche
 took over the task	a repris la tâche
@@ -1233,8 +1222,6 @@ Tasks at the same time	Tâches en même temps
 Search settings	Rechercher un réglage
 AI models	Modèles d'IA
 Tools	Outils
-Needs the sandbox, which is off	Exige le bac à sable, désactivé
-Needs the sandbox, which is on	Exige le bac à sable, activé
 Change password	Changer le mot de passe
 Current password	Mot de passe actuel
 New password, 10 characters or more	Nouveau mot de passe, 10 caractères ou plus

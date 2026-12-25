@@ -4,10 +4,9 @@ import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers } from "..
 import { needing } from "../page/needs.js";
 import { nearLimit, stepOf } from "../page/setkit.js";
 import { groupsOf, pageAt, readSettings, settingsHash } from "../page/settingspages.js";
-import { fullest, inOrder, shortOf, shownOf } from "../page/providers.js";
+import { fullest, inOrder } from "../page/providers.js";
 import { hubAction, ownNotes, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
 import { rowState } from "../page/mcp.js";
-import { toggles } from "../page/permissions.js";
 
 const dialog = (id, kind, fields = {}, status = "pending") => ({ id, kind: "dialog", status, asked: id.length, dialog: { kind, ...fields } });
 
@@ -105,15 +104,6 @@ test("the MCP row says where its sign-in stands", () => {
   assert.deepEqual(rowState({ phase: "working" }, false), { text: "Connecting" });
 });
 
-test("the permissions are three switches, the person's own accounts needing the sandbox", () => {
-  const off = toggles({ tools: false, shared: true, sandboxed: false });
-  assert.deepEqual(off.map((each) => [each.id, each.on, each.needs]), [
-    ["tools", false, true],
-    ["shared", true, false],
-  ]);
-  assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
-});
-
 test("the AI providers keep one order, the ones it does not know after them as they came", () => {
   const ids = ["compatible", "kiro", "local", "openai", "claude", "grok", "antigravity", "copilot"].map((id) => ({ id }));
   assert.deepEqual(inOrder(ids).map((each) => each.id), ["claude", "openai", "copilot", "antigravity", "grok", "kiro", "compatible", "local"]);
@@ -123,32 +113,6 @@ test("a provider's row shows the plan window nearest its limit", () => {
   assert.equal(fullest([]), null);
   assert.equal(fullest(undefined), null);
   assert.equal(fullest([{ label: "Session", used: 12 }, { label: "Week", used: 62.4 }, { label: "Fable", used: "x" }]).label, "Week");
-});
-
-test("Claude's row shows the weekly limit beside its fullest model limit, and the session only when it is the nearest its limit", () => {
-  const windows = (session, week, fable) => [
-    { id: "five_hour", label: "Session", used: session },
-    { id: "seven_day", label: "Week", used: week },
-    { id: "seven_day_sonnet", label: "Week (Sonnet)", used: 1 },
-    { id: "seven_day_fable", label: "Week (Fable)", used: fable },
-  ];
-  const labels = (found) => shownOf(found).map((each) => each.label);
-  assert.deepEqual(labels(windows(12, 40, 100)), ["Week", "Week (Fable)"]);
-  assert.deepEqual(labels(windows(12, 90, 30)), ["Week", "Week (Fable)"]);
-  assert.deepEqual(labels(windows(95, 40, 60)), ["Session", "Week", "Week (Fable)"]);
-});
-
-test("a limit's short name is the model it is for, or its period without the length", () => {
-  assert.equal(shortOf({ id: "seven_day", label: "Semana" }), "Semana");
-  assert.equal(shortOf({ id: "seven_day_fable", label: "Semana (Fable)" }), "Fable");
-  assert.equal(shortOf({ id: "five_hour", label: "Sessão (5 h)" }), "Sessão");
-});
-
-test("a plan without a weekly limit of its own for a model shows only its fullest window", () => {
-  assert.deepEqual(shownOf(undefined), []);
-  const plain = [{ id: "primary", label: "Session", used: 12 }, { id: "secondary", label: "Week", used: 62 }];
-  assert.deepEqual(shownOf(plain).map((each) => each.label), ["Week"]);
-  assert.deepEqual(shownOf([{ id: "seven_day", label: "Week", used: 5 }]).map((each) => each.label), ["Week"]);
 });
 
 test("the GitHub row cancels a sign-in under way, disconnects one's own and connects only who may", () => {
@@ -250,4 +214,3 @@ test("what the server keeps off is said in a line, and nothing when all is allow
   assert.match(ownNotes({ tools: false, sandboxed: true })[0], /^Connectors: off/);
   assert.match(ownNotes({ sandboxed: false })[0], /sandbox/);
 });
-

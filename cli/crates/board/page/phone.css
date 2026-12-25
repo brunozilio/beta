@@ -163,8 +163,6 @@
   .us-cols { padding: 0 12px; }
   .us-stat { padding: 14px 12px; }
   .set-detail { padding: 4px 12px 14px; }
-  .set-use.whole { grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 12px; }
-  .set-use.whole > span { grid-column: 1 / -1; }
   .set-scope button { min-height: 38px; }
   .pro-line, .pro > .rules { grid-template-columns: minmax(0, 1fr); gap: 12px; min-height: 0; }
   .au-bar { padding-top: 0; }

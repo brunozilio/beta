@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { joined } from "../page/accountview.js";
-import { inOf } from "../page/figures.js";
 import { foundIn } from "../page/settingsfind.js";
 
 const ALL = { drive: true, manage: true };
@@ -19,9 +18,4 @@ test("the settings are found by a page's name, by its address and by an option i
 test("an account the person and everyone have is one row with both origins", () => {
   const row = (who, id) => ({ kind: "tool", who, id });
   assert.deepEqual(joined([row("own", "a"), row("own", "b"), row("server", "a")]).map((group) => group.map((each) => each.who + each.id)), [["owna", "servera"], ["ownb"]]);
-});
-
-test("what renews says in how long, never less than a minute", () => {
-  const now = 1_800_000_000_000;
-  assert.deepEqual([inOf(now + 2 * 86_400_000, now), inOf(now + 5 * 3_600_000, now), inOf(now + 1000, now), inOf("soon", now)], ["in 2 days", "in 5 hours", "in 1 minute", "soon"]);
 });

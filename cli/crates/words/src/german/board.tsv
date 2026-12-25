@@ -1,4 +1,3 @@
-30 days: {}	30 Tage: {}
 Action	Aktion
 Actions	Aktionen
 Add comment	Kommentar hinzufügen
@@ -35,7 +34,6 @@ Code	Code
 Commands	Befehle
 Comments ({})	Kommentare ({})
 Connect	Verbinden
-Connect their own tools	Eigene Werkzeuge verbinden
 Console	Konsole
 Containers could not be read	Container nicht lesbar
 Context	Kontext
@@ -104,7 +102,6 @@ From the server	Vom Server
 Getting the link…	Link wird geholt…
 Has a question	Hat eine Frage
 High	Hoch
-Install	Installieren
 Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
@@ -134,7 +131,6 @@ None	Keins
 None connected	Nichts verbunden
 Not answered	Nicht beantwortet
 Not found	Nicht gefunden
-Not used in 30 days	Seit 30 Tagen nicht genutzt
 On this computer	Auf diesem Computer
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
@@ -690,7 +686,6 @@ Connect again	Erneut verbinden
 Connect for everyone	Für alle verbinden
 Day	Tag
 Everyone	Alle
-Everyone may	Alle dürfen
 How people sign in	Wie sich Personen anmelden
 Install extension	Erweiterung installieren
 Kind	Art
@@ -698,7 +693,6 @@ MCP server	MCP-Server
 Needs attention	Braucht Aufmerksamkeit
 Nothing with these filters	Nichts mit diesen Filtern
 Only me	Nur ich
-Overview	Übersicht
 Password	Passwort
 Photo	Foto
 Profile	Profil
@@ -971,10 +965,6 @@ reopened a review	hat ein Review wieder geöffnet
 Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen
-View tasks	Aufgaben ansehen
-Work on tasks	An Aufgaben arbeiten
-Approve and deliver	Genehmigen und ausliefern
-Manage the server	Den Server verwalten
 connected an app	hat eine App verbunden
 disconnected an app	hat eine App getrennt
 Review|verb	Prüfen
@@ -1060,7 +1050,6 @@ Same error {} times	Gleicher Fehler {} Mal
 Task	Aufgabe
 {} not found	{} nicht gefunden
 Conversations	Gespräche
-Use everyone's tools	Die Werkzeuge für alle nutzen
 Only {} may change this task	Nur {} kann diese Aufgabe ändern
 Take over task	Aufgabe übernehmen
 took over the task	hat die Aufgabe übernommen
@@ -1233,8 +1222,6 @@ Tasks at the same time	Aufgaben gleichzeitig
 Search settings	Einstellungen durchsuchen
 AI models	KI-Modelle
 Tools	Tools
-Needs the sandbox, which is off	Braucht die Sandbox, die aus ist
-Needs the sandbox, which is on	Braucht die Sandbox, die an ist
 Change password	Passwort ändern
 Current password	Aktuelles Passwort
 New password, 10 characters or more	Neues Passwort, mindestens 10 Zeichen
