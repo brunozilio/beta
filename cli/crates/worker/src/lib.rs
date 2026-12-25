@@ -1,4 +1,6 @@
 mod archive;
+#[cfg(any(test, feature = "testing"))]
+pub mod bridge;
 pub mod errand;
 mod frames;
 pub mod hub;

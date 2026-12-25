@@ -162,7 +162,7 @@ impl Flow {
             return self.replied(by, &card, (ask, given));
         }
         let goes_on = || self.replied(by, &card, (ask, given.clone()));
-        let went = match self.hands_over(&card) {
+        let went = match self.hands_over(&card) || self.starts_over(&card) {
             true => None,
             false => self.builds_now(id, goes_on),
         };

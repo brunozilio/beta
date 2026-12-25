@@ -3,6 +3,9 @@ name = "worker"
 version.workspace = true
 edition.workspace = true
 
+[features]
+testing = []
+
 [dependencies]
 encoding = { workspace = true }
 json = { workspace = true }

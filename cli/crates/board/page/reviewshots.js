@@ -5,12 +5,12 @@ import { glyph } from "./glyphs.js";
 import { openBox } from "./lightbox.js";
 import { spoke, t } from "./words.js";
 
-const SIDES = { before: () => t("Before"), after: () => t("After") };
+const SIDES = { before: () => t("Before"), picked: () => t("Prototype"), after: () => t("After") };
 
 export function picturesOf(cluster) {
   const all = [];
   cluster.captures.forEach((capture, index) => {
-    for (const side of ["before", "after"]) if (capture[side]) all.push({ index, side, name: capture[side], caption: capture.caption || "" });
+    for (const side of ["before", "picked", "after"]) if (capture[side]) all.push({ index, side, name: capture[side], caption: capture.caption || "" });
   });
   return all;
 }
@@ -56,7 +56,7 @@ function lightbox(id, pictures, at, start) {
         ? h(
             "div.rv-tabs",
             { role: "tablist", "aria-label": t("Capture") },
-            pair.map((each) => h(`button.rv-tab${each === picture ? ".on" : ""}`, { type: "button", role: "tab", "aria-selected": String(each === picture), "data-keys": each.side === "before" ? "←" : "→", onclick: () => ((shown = pictures.indexOf(each)), paint()) }, SIDES[each.side]())),
+            pair.map((each) => h(`button.rv-tab${each === picture ? ".on" : ""}`, { type: "button", role: "tab", "aria-selected": String(each === picture), "data-keys": each === pair[0] ? "←" : each === pair.at(-1) ? "→" : null, onclick: () => ((shown = pictures.indexOf(each)), paint()) }, SIDES[each.side]())),
           )
         : null,
       picture.caption ? h("span.rv-box-caption", {}, picture.caption) : null,
@@ -82,7 +82,7 @@ export function shotsView(id, cluster, at) {
         {},
         capture.caption ? h("h3.rv-shot-title", {}, capture.caption) : null,
         h(
-          `div.rv-pair${mine.length > 1 ? "" : ".alone"}`,
+          `div.rv-pair${["", ".alone", "", ".three"][mine.length]}`,
           {},
           mine.map((picture) =>
             h(

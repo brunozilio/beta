@@ -1,11 +1,12 @@
 use super::{Errand, Stop, last};
+use crate::bridge::bridged;
 use crate::hub::Hub;
 use crate::laying::Place;
 use crate::program::{Access, Worker};
 use crate::relay::listen;
 use crate::spec::Spec;
 use crate::spec::tests::spec;
-use crate::testing::{Folder, bridged, task};
+use crate::testing::{Folder, task};
 use local::capture::Shot;
 use local::sandbox::Posture;
 use std::fs;
@@ -60,7 +61,7 @@ fn said(stop: Stop) -> String {
 fn connected(hub: &Hub, home: &Folder, id: &str) -> thread::JoinHandle<Result<(), String>> {
     listen(hub, &home.0).unwrap();
     let worker = Worker {
-        address: bridged(hub),
+        address: bridged(hub).unwrap(),
         id: id.to_string(),
         name: "Mac".to_string(),
         runtime: "docker".to_string(),

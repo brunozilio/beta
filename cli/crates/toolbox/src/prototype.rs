@@ -28,6 +28,7 @@ impl Choice {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
+    pub repository: String,
     pub switch: String,
     pub width: usize,
     pub height: usize,
@@ -155,6 +156,7 @@ impl Shown {
         let (width, height) = size(value)?;
         let files = list(value, "shots").iter();
         let shown = Shown {
+            repository: text(value, "repository").to_string(),
             switch: text(value, "switch").to_string(),
             width,
             height,
@@ -192,6 +194,7 @@ impl Shown {
             ])
         };
         object(vec![
+            ("repository", string(&self.repository)),
             ("switch", string(&self.switch)),
             ("width", number(self.width)),
             ("height", number(self.height)),

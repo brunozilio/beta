@@ -1,9 +1,11 @@
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, whole, within};
+pub use grafting::{ungrafted, untold};
 use json::Value;
 pub use sealing::{fits, sealed, unsealed};
 use toolbox::{drawing, prototype};
 
+mod grafting;
 mod keeping;
 mod prototyped;
 mod sealing;
@@ -261,6 +263,16 @@ fn unpick(item: &mut Value, (at, option): (usize, usize), before: Option<usize>)
         picks[at] = before;
         keep(item, &picks);
     }
+}
+
+pub fn picture(card: &Card) -> Option<String> {
+    let item =
+        latest(card).filter(|item| text(item, "name") == prototype::TOOL && complete(item))?;
+    let sizes = input(item, "decisions").iter().zip(picks(item));
+    let at = sizes.fold(0, |at, (decision, pick)| {
+        at * list(decision, "options").len() + pick.unwrap_or(0)
+    });
+    crate::images::names(item).get(at).cloned()
 }
 
 fn numbered(body: &Value, name: &str) -> Option<usize> {

@@ -56,8 +56,8 @@ case "$prompt" in
     mkdir -p .agents/shown .agents/prototype/api
     for at in 0 1; do printf '\211PNG\r\n\032\n%s' "$at" > .agents/shown/$at.png; done
     case "$prompt" in *broken*) echo text > .agents/shown/1.png ;; esac
-    printf 'diff --git a/a b/a\n' > .agents/shown/changes.diff
-    said '{"type":"prototype","shown":{"switch":"prototype_1a2b3c4d","width":1280,"height":800,"decisions":[{"name":"List","options":["Table","By day"]}],"shots":["0.png","1.png"],"patch":"changes.diff"}}'
+    cp "$LOG.diff" .agents/shown/changes.diff 2>/dev/null || printf 'diff --git a/a b/a\n' > .agents/shown/changes.diff
+    said '{"type":"prototype","shown":{"repository":"api","switch":"prototype_1a2b3c4d","width":1280,"height":800,"decisions":[{"name":"List","options":["Table","By day"]}],"shots":["0.png","1.png"],"patch":"changes.diff"}}'
     said '{"type":"question","id":5,"tool":"Prototype","questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false}]}' ;;
   *redrawn*)
     drawing=d2
@@ -320,6 +320,10 @@ fn addresses_lead_to_their_routes_and_nothing_else_does() {
 }
 
 fn started(folder: &Scratch, board: &Board) -> String {
+    started_as(folder, board, "Ship it")
+}
+
+fn started_as(folder: &Scratch, board: &Board, title: &str) -> String {
     repository(&folder.0.join("repos/api"));
     let origin = folder.0.join("origin").to_string_lossy().into_owned();
     for line in [
@@ -334,7 +338,7 @@ fn started(folder: &Scratch, board: &Board) -> String {
     let (status, project) = call(board, &admin(), ("POST /api/projects", &body));
     assert_eq!(status, 200, "{}", project.to_json());
     let body = format!(
-        r#"{{"title":"Ship it","project":"{}","effort":"low","start":true}}"#,
+        r#"{{"title":"{title}","project":"{}","effort":"low","start":true}}"#,
         text(&project, "id")
     );
     let (_, made) = call(board, &admin(), ("POST /api/cards", &body));

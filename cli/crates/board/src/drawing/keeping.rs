@@ -1,8 +1,9 @@
+use super::grafting::grafted;
 use super::{ASKS, FILE, input, is, keep, latest, picks, summed};
 use crate::card::Card;
 use crate::flow::Flow;
 use crate::images::shelf;
-use crate::prompts::{pictured, prototyped};
+use crate::prompts::pictured;
 use crate::store::{private_folder, write_whole};
 use crate::value::{object, set, string, text};
 use json::Value;
@@ -98,18 +99,21 @@ impl Flow {
         Ok(item.get("input").cloned().unwrap_or(Value::Null))
     }
 
-    pub(crate) fn drawn(&self, card: &Card) -> String {
+    pub(crate) fn drawn(&self, card: &Card) -> (String, Vec<String>) {
         let Some(item) = latest(card).filter(|item| super::complete(item)) else {
-            return String::new();
+            return Default::default();
         };
         let Some(drawing) = of(&self.data, card, item) else {
-            return String::new();
+            return Default::default();
         };
         let picks: Vec<usize> = picks(item).into_iter().flatten().collect();
         let said = super::lines(item).join("\n");
         match drawing {
-            Kept::Drawn(drawing) => pictured(&said, (drawing.width, &drawing.composed(&picks))),
-            Kept::Shown(_) => prototyped(&said),
+            Kept::Drawn(drawing) => {
+                let page = drawing.composed(&picks);
+                (pictured(&said, (drawing.width, &page)), Vec::new())
+            }
+            Kept::Shown(shown) => grafted(card, (&said, &shown.switch)),
         }
     }
 }

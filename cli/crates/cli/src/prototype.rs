@@ -179,7 +179,9 @@ impl Prototype {
         let decisions = decided(&asked.decisions);
         settles(ctx.front, &decisions)?;
         let taken = self.taken(ctx, (place, &asked))?;
+        let name = place.tree.file_name().unwrap_or_default();
         let shown = Shown {
+            repository: name.to_string_lossy().into_owned(),
             switch: place.switch.clone(),
             width: asked.size.0,
             height: asked.size.1,

@@ -103,8 +103,8 @@ fn each_pick_is_kept_and_the_last_one_answers_the_agent() {
     waited(|| folder.read("log").contains("Filter: Search"));
     assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,1]");
     let built = board.flow.drawn(&board.flow.card(&id).unwrap());
-    assert!(built.contains("List: By day\nFilter: Search"));
-    assert!(built.contains("<main><b></b><ol></ol></main>"));
+    assert!(built.0.contains("List: By day\nFilter: Search"));
+    assert!(built.0.contains("<main><b></b><ol></ol></main>"));
     board.stop();
 }
 
