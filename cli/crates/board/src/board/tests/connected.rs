@@ -173,3 +173,19 @@ fn a_task_an_app_creates_is_worked_on_in_the_person_s_language() {
     assert_eq!(make(), "pt");
     board.stop();
 }
+
+#[test]
+fn an_administrator_reads_what_the_agents_did_with_the_usage_when_they_ask_for_it() {
+    let Bench {
+        board,
+        folder: _kept,
+    } = bench("work");
+    let read = |given: &str| {
+        let asked = format!(r#"{{"name":"get_usage","arguments":{given}}}"#);
+        used(&board, &scope(&GROUPS, None), ("read_action", &asked)).unwrap()
+    };
+    let told = read(r#"{"work":"1"}"#);
+    let total = told.get("work").and_then(|work| work.get("total"));
+    assert_eq!(total.unwrap().get("calls"), Some(&Value::Number(0.0)));
+    assert!(read("{}").get("work").is_none());
+}
