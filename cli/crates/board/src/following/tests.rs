@@ -52,3 +52,15 @@ fn nothing_is_asked_about_a_closed_pull_request() {
     assert!(!followed(&card(r#"{"state":"CLOSED"}"#)));
     assert!(!followed(&card("null")));
 }
+
+#[test]
+fn a_task_shipped_by_hand_keeps_its_open_pull_request_followed() {
+    let shipped = |pull: &str| {
+        let mut card = card(pull);
+        card.say("column", "done");
+        card
+    };
+    assert!(followed(&shipped(OPEN)));
+    assert!(!followed(&shipped(r#"{"state":"MERGED"}"#)));
+    assert!(!followed(&shipped(r#"{"state":"CLOSED"}"#)));
+}

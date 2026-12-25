@@ -105,9 +105,10 @@ pub fn followed(card: &Card) -> bool {
         .filter_map(|tree| tree.get("pull"))
         .filter(|pull| **pull != Value::Null)
         .collect();
-    let any =
-        !pulls.is_empty() && (pulls.iter().any(|pull| open(pull)) || pulls.iter().all(merged));
-    any && !card.is("column", "done") && !card.text("worktree").is_empty()
+    let awaited = pulls.iter().any(|pull| open(pull));
+    let landed = !pulls.is_empty() && pulls.iter().all(merged);
+    let any = awaited || (landed && !card.is("column", "done"));
+    any && !card.text("worktree").is_empty()
 }
 
 #[cfg(test)]
