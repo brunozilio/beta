@@ -379,14 +379,37 @@ published() {
   root systemctl restart caddy
 }
 
-up() {
+answers() {
   tries=0
-  while [ "$tries" -lt 30 ]; do
-    if curl -fs -o /dev/null --max-time 2 "http://$door/"; then return; fi
+  while [ "$tries" -lt "$1" ]; do
+    if curl -fs -o /dev/null --max-time 2 "http://$door/" &&
+      curl -fs -o /dev/null --max-time 5 "http://$door/api/me"; then return; fi
     tries=$((tries + 1))
     sleep 1
   done
-  fail "the server did not start; see: journalctl -u $name"
+  return 1
+}
+
+up() {
+  answers 30 || fail "the server did not start; see: journalctl -u $name"
+}
+
+works() {
+  answers 60 || return 1
+  found=$(as "$person" "/usr/local/bin/$name" daemon check </dev/null 2>/dev/null) || return 0
+  case "$found" in wrong:*) return 1 ;; esac
+}
+
+kept="/usr/local/bin/.$name.old"
+trying="/usr/local/bin/.$name.trying"
+
+undone() {
+  why="$name $version does not work on this server"
+  [ -f "$kept" ] || fail "$why and there is no earlier program to go back to; see: journalctl -u $name"
+  root mv -f "$kept" "/usr/local/bin/$name"
+  root rm -f "$trying"
+  { root systemctl restart "$name" && answers 60; } || fail "$why, and neither does the earlier one, which is back; see: journalctl -u $name"
+  fail "$why, so the earlier program is back and running; see: journalctl -u $name"
 }
 
 entrance() {
@@ -581,7 +604,7 @@ settled() {
 }
 
 current() {
-  cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
+  [ ! -e "$trying" ] && cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
 }
 
 replaced() {
@@ -590,9 +613,14 @@ replaced() {
   if current; then return; fi
   trap '' HUP INT TERM
   if [ "$(tells installing)" = cancelled ]; then fail "$cancelled"; fi
+  if [ -f "/usr/local/bin/$name" ] && { [ ! -e "$trying" ] || [ ! -f "$kept" ]; }; then
+    root cp -p "/usr/local/bin/$name" "$kept.new"
+    root mv -f "$kept.new" "$kept"
+  fi
+  root touch "$trying"
   placed
-  root systemctl restart "$name"
-  up
+  { root systemctl restart "$name" && works; } || undone
+  root rm -f "$trying"
 }
 
 strays() (
@@ -659,7 +687,7 @@ uninstall_server() {
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
   (set +e; unasked) >/dev/null 2>&1 || true
   if has docker; then (set +e; unguarded) >/dev/null 2>&1 || true; fi
-  root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
+  root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board" "$kept" "$trying"
   root systemctl daemon-reload
   if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
     root systemctl disable --now caddy >/dev/null 2>&1 || true

@@ -21,7 +21,14 @@ fn help() -> String {
 }
 
 fn named(args: &[String]) -> Option<String> {
-    let asks = |word: &String| [crate::service::BUSY, crate::service::UPDATE].contains(&&**word);
+    let asks = |word: &String| {
+        [
+            crate::service::BUSY,
+            crate::service::CHECK,
+            crate::service::UPDATE,
+        ]
+        .contains(&&**word)
+    };
     if args.first().is_some_and(|first| first == DAEMON) && args.get(1).is_some_and(asks) {
         return None;
     }
