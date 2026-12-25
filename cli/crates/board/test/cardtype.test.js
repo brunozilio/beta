@@ -130,6 +130,32 @@ test("the buttons to move to the front and to resume stand before the type and t
   }
 });
 
+const HIDES = /(?<![\w-])(?:opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)%?\s*(?=[;!]|$)|visibility\s*:\s*(?:hidden|collapse)\b|display\s*:\s*none\b)/;
+const hidingPriority = (sheet) => [...sheet.matchAll(/([^{}]*\.(?:card-)?prio(?![\w-])[^{}]*)\{([^{}]*)\}/g)].filter(([, , rules]) => HIDES.test(rules)).map(([rule]) => rule.trim());
+
+test("a rule that hides the priority is told from one that shows it, with or without spaces", () => {
+  for (const rules of ["display:none", "display : none;", "visibility:hidden", "visibility: collapse;", "opacity:0", "opacity: 0;", "opacity: 0.0 !important", "opacity: .0", "opacity: 0%", "color: red; opacity: 0; "])
+    assert.equal(hidingPriority(`.card .prio.none {${rules}}`).length, 1, rules);
+  for (const rules of ["display: grid", "visibility: visible", "opacity: 1", "opacity:0.5;", "opacity: .3", "transition: opacity 0s"])
+    assert.deepEqual(hidingPriority(`.card-prio{${rules}}`), [], rules);
+  assert.equal(hidingPriority("@media (hover: hover) { .card:not(:hover) .card-prio .prio.none { opacity: 0; } }").length, 1);
+  assert.deepEqual(hidingPriority(".card-type { opacity: 0; }"), []);
+});
+
+test("a card always shows the mark of its priority beside the type, and keeps the place empty until it is told one", () => {
+  for (const [priority, marks] of [["urgent", 1], ["high", 1], ["medium", 1], ["low", 1], ["", 0]]) {
+    drawn({ priority }, (tile) => {
+      const [type, prio] = tile.children.filter((each) => each.matches(".card-prop"));
+      assert.ok(type.matches(".card-type") && prio.matches(".card-prio"));
+      assert.equal(prio.querySelectorAll(".prio").length, marks, priority);
+    });
+  }
+  for (const name of ["board", "phone"]) {
+    const sheet = readFileSync(new URL(`../page/${name}.css`, import.meta.url), "utf8");
+    assert.deepEqual(hidingPriority(sheet), [], `${name}.css`);
+  }
+});
+
 test("a type that comes from the server redraws the card", () => {
   state.cards = [card()];
   const board = mountBoard(body);
