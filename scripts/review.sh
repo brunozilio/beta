@@ -36,7 +36,7 @@ if [ -f "$log" ] && awk -F '\t' -v head="$head" '$3 == head && $4 == "clean" { f
 git fetch -q origin main 2>/dev/null || true
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-git diff origin/main...HEAD -- . ':(exclude)*.lock' ':(exclude)*package-lock.json' ':(exclude)*/vendor/*' >"$work/diff"
+git diff origin/main...HEAD -- . ':(exclude)*.lock' ':(exclude)*package-lock.json' ':(exclude,glob)**/vendor/**' >"$work/diff"
 if [ ! -s "$work/diff" ]; then exit 0; fi
 if [ "$(wc -c <"$work/diff")" -gt "$most" ]; then skipped "the change is over $most bytes; split it to have it read" large; fi
 
@@ -49,13 +49,15 @@ if [ "$(wc -c <"$work/diff")" -gt "$most" ]; then skipped "the change is over $m
 } >"$work/asked"
 
 began=$(date +%s)
+set -m
 sh -c "exec $reader" <"$work/asked" >"$work/answer" 2>"$work/errors" &
 reading=$!
+set +m
 while kill -0 "$reading" 2>/dev/null; do
   if [ $(($(date +%s) - began)) -ge "$wait_seconds" ]; then
-    kill "$reading" 2>/dev/null || true
+    kill -- "-$reading" 2>/dev/null || true
     sleep 1
-    kill -9 "$reading" 2>/dev/null || true
+    kill -9 -- "-$reading" 2>/dev/null || true
     wait "$reading" 2>/dev/null || true
     skipped "the reader took more than $wait_seconds seconds" late
   fi
@@ -65,6 +67,11 @@ wait "$reading" || skipped "the reader failed: $(tail -n 1 "$work/errors")" fail
 
 found='select(type == "object") | .findings | select(type == "array" and all(.[]; type == "object" and (.title | type == "string") and (.serious | type == "boolean")))'
 jq -ces "last | $found" "$work/answer" >"$work/findings" 2>/dev/null || skipped "the reader's answer could not be read" unread
+
+if [ "$(git rev-parse HEAD)" != "$head" ]; then
+  say "$branch got a commit while it was read; run make deliver again" >&2
+  exit 1
+fi
 
 serious=$(jq '[.[] | select(.serious)] | length' "$work/findings")
 minor=$(jq '[.[] | select(.serious | not)] | length' "$work/findings")

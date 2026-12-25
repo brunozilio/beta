@@ -10,6 +10,7 @@ const HOUR = 3600;
 const WINDOW = 24 * HOUR;
 const LEAST = 20;
 const CODE = ["*.rs", "*.js", "*.mjs", "*.ts", "*.css", "*.sh"];
+const MADE = /^[0-9a-f]+\|(chore\(release\)|chore: merge |Merge )/;
 const TESTS = /(^|\/)(tests?|testing)(\.rs|\/)|_tests\.rs|\.test\./;
 
 if (!(days > 1)) {
@@ -18,7 +19,7 @@ if (!(days > 1)) {
 }
 
 const git = async (...args) => {
-  const { stdout } = await run("git", args, { maxBuffer: 1 << 28 });
+  const { stdout } = await run("git", ["-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", ...args], { maxBuffer: 1 << 28 });
   return stdout.split("\n").filter(Boolean);
 };
 
@@ -54,7 +55,9 @@ const merges = listed.map((line) => {
 const from = new Map();
 await each(merges, async (merge) => {
   merge.commits = await git("log", "--no-merges", "--format=%H|%s", `${merge.id}^1..${merge.id}`);
-  merge.read = (await git("rev-list", `${merge.id}^1..${merge.id}`)).some((id) => read.has(id));
+  const brought = await git("log", "--format=%H|%s", `${merge.id}^1..${merge.id}^2`);
+  const last = brought.find((line) => read.has(line.split("|")[0]) || !MADE.test(line));
+  merge.read = last !== undefined && read.has(last.split("|")[0]);
   const counted = await git("diff", "--numstat", `${merge.id}^1`, merge.id, "--", ...CODE);
   for (const line of counted) {
     const [added, , file] = line.split("\t");

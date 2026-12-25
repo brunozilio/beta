@@ -151,6 +151,39 @@ mod tests {
     }
 
     #[test]
+    fn a_commit_made_while_it_is_read_has_to_be_read_too() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("moved");
+        std::fs::write(change.folder.join("answer"), CLEAN).unwrap();
+        let folder = change.folder.to_string_lossy();
+        let reader = format!(
+            "sh -c 'cat >/dev/null; git commit -q --allow-empty -m late; cat \"{folder}/answer\"'"
+        );
+        change.git("tree", &["config", "deliver.reviewer", &reader]);
+        let done = change.read_with(&[]);
+        assert!(!done.status.success());
+        assert!(String::from_utf8_lossy(&done.stderr).contains("while it was read"));
+        assert!(change.outcomes().is_empty());
+    }
+
+    #[test]
+    fn a_reader_past_its_time_is_ended_with_what_it_started() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("children");
+        let folder = change.folder.to_string_lossy();
+        let reader = format!("sh -c 'sleep 60 & echo $! >\"{folder}/child\"; wait'");
+        change.git("tree", &["config", "deliver.reviewer", &reader]);
+        assert!(change.read_with(&[("REVIEW_WAIT", "2")]).status.success());
+        let child = std::fs::read_to_string(change.folder.join("child")).unwrap();
+        let alive = Command::new("kill").args(["-0", child.trim()]).output();
+        assert!(!alive.unwrap().status.success());
+    }
+
+    #[test]
     fn a_reader_that_is_missing_fails_babbles_or_hangs_never_holds_a_delivery() {
         if !has_jq() {
             return;
