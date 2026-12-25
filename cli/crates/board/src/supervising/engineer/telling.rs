@@ -1,4 +1,5 @@
 use super::cases::{CARD, phase};
+use super::misses::failing;
 use crate::card::Card;
 use crate::concluding::EMPTY;
 use crate::value::{cut, holds, object, set, string, text};
@@ -26,7 +27,7 @@ Only when you changed nothing and nobody has to decide or do anything, the last 
 
 fn call(item: &Value) -> String {
     let input = item.get("input").map_or(String::new(), Value::to_json);
-    let output = text(item, "output").trim();
+    let output = failing(text(item, "output"));
     format!(
         "called with {}\nanswered {}",
         cut(&input, CALL),

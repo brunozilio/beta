@@ -62,6 +62,26 @@ fn a_tool_that_failed_and_a_call_in_a_loop_are_seen() {
 }
 
 #[test]
+fn a_batch_tells_the_step_that_failed_and_not_the_ones_before_it() {
+    let done = "x".repeat(700);
+    let output = format!(
+        "[1/3] navigate: Navigated to https://a.test {done}\n[2/3] computer: No tab\nOpen one first.\nBatch stopped at action 2 of 3; the remaining 1 action(s) did not run."
+    );
+    let card = holding(vec![failed("1", "browser_batch", &output, "")]);
+    let miss = all(std::slice::from_ref(&card), NOW).remove(0);
+    assert_eq!(miss.cause, "computer: no tab");
+    assert!(
+        miss.why
+            .starts_with("[2/3] computer: No tab\nOpen one first.")
+    );
+    let told = brief(&card, "browser_batch");
+    assert!(told.contains("answered [2/3] computer: No tab") && !told.contains("xxx"));
+    let cut = "[1/3] navigate: fine\nBatch stopped at action";
+    let miss = all(&[holding(vec![failed("1", "browser_batch", cut, "")])], NOW).remove(0);
+    assert_eq!(miss.why, cut);
+}
+
+#[test]
 fn what_is_no_failure_of_a_tool_is_left_alone() {
     let found = seen(vec![
         failed("1", "Write", "blocked by the sandbox guardrail: /tmp/a", ""),
