@@ -25,6 +25,7 @@ const REASONS = [
 const rules = new Map();
 const catches = new Map();
 const tops = new Map();
+const mains = new Map();
 const recent = new Map();
 let counter = 0;
 
@@ -167,14 +168,19 @@ async function apply(tabId) {
   await send(tabId, "Fetch.enable", { patterns });
 }
 
+function siteOf(tabId, params) {
+  const opening = params.resourceType === "Document" && params.frameId === mains.get(tabId);
+  return opening ? hostOf(params.request?.url || "") : tops.get(tabId);
+}
+
 function matching(tabId, params, stage) {
-  const top = tops.get(tabId);
+  const site = siteOf(tabId, params);
   const url = params.request?.url || "";
   const type = String(params.resourceType || "").toLowerCase();
   return (rules.get(tabId) || []).find(
     (rule) =>
       rule.stage === stage &&
-      (!top || top === rule.host) &&
+      (!rule.host || rule.host === site) &&
       rule.matcher.test(url) &&
       (!rule.method || rule.method === params.request?.method) &&
       (!rule.resourceType || rule.resourceType === type),
@@ -284,13 +290,15 @@ async function paused(tabId, params) {
   logged(tabId, rule, params, outcome);
 }
 
-function moved(tabId, host) {
+function moved(tabId, frame) {
+  const host = hostOf(frame?.url || "");
+  mains.set(tabId, frame?.id);
   tops.set(tabId, host);
   for (const rule of rules.get(tabId) || []) rule.host ||= host;
 }
 
 onEvent((tabId, method, params) => {
-  if (method === "Page.frameNavigated" && !params.frame?.parentId) moved(tabId, hostOf(params.frame?.url || ""));
+  if (method === "Page.frameNavigated" && !params.frame?.parentId) moved(tabId, params.frame);
   if (method === "Fetch.requestPaused") paused(tabId, params).catch(() => resume(tabId, params.requestId));
 });
 
@@ -300,6 +308,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   rules.delete(tabId);
   catches.delete(tabId);
   tops.delete(tabId);
+  mains.delete(tabId);
   recent.delete(tabId);
 });
 
@@ -313,6 +322,7 @@ async function add(tab, input) {
   rules.set(tab.id, [...list, rule]);
   if (!host || !tops.has(tab.id)) tops.set(tab.id, host);
   try {
+    mains.set(tab.id, (await send(tab.id, "Page.getFrameTree")).frameTree.frame.id);
     await apply(tab.id);
   } catch (error) {
     rules.set(tab.id, list);

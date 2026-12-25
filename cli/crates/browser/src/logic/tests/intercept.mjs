@@ -23,11 +23,19 @@ function opened(url) {
   return tab;
 }
 
-function request(tabId, url, resourceType) {
-  if (!attached.has(tabId) || !patterns.has(tabId)) return "network";
+const mainFrame = (tabId) => `main-${tabId}`;
+
+function fits(pattern, url) {
+  const parts = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${parts.join(".*")}$`).test(url);
+}
+
+function request(tabId, url, resourceType, frameId = mainFrame(tabId)) {
+  const asked = (patterns.get(tabId) || []).some((each) => each.requestStage === "Request" && fits(each.urlPattern, url));
+  if (!attached.has(tabId) || !asked) return "network";
   return new Promise((done) => {
     paused.set(`${tabId} ${url}`, done);
-    tell(tabId, "Fetch.requestPaused", { requestId: `${tabId} ${url}`, request: { url, method: "GET", headers: {} }, resourceType });
+    tell(tabId, "Fetch.requestPaused", { requestId: `${tabId} ${url}`, request: { url, method: "GET", headers: {} }, resourceType, frameId });
   });
 }
 
@@ -38,6 +46,7 @@ const settled = (requestId, how) => {
 };
 
 const commands = {
+  "Page.getFrameTree": (tabId) => ({ frameTree: { frame: { id: mainFrame(tabId) } } }),
   "Fetch.enable": (tabId, params) => patterns.set(tabId, params.patterns),
   "Fetch.disable": (tabId) => patterns.delete(tabId),
   "Fetch.continueRequest": (_tabId, { requestId }) => settled(requestId, "network"),
@@ -48,7 +57,7 @@ async function went(tab, url) {
   tab.status = "loading";
   tab.answer = /^https?:/.test(url) ? await request(tab.id, url, "Document") : "";
   tab.url = url;
-  if (attached.has(tab.id)) tell(tab.id, "Page.frameNavigated", { frame: { url } });
+  if (attached.has(tab.id)) tell(tab.id, "Page.frameNavigated", { frame: { id: mainFrame(tab.id), url } });
   tab.status = "complete";
 }
 
@@ -127,6 +136,26 @@ const cases = {
     assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "network");
     await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
     assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "from the rule");
+  },
+  async "a wide rule answers no page of another site but still a frame of its own"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+    assert.equal(tab.answer, "from the rule");
+    assert.equal(await request(tab.id, "https://other.test/frame", "Document", "child"), "from the rule");
+    await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
+    assert.equal(tab.answer, "network");
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+    assert.equal(tab.answer, "from the rule");
+  },
+  async "on an empty tab a rule of an earlier site rests and the new one acts"() {
+    const tab = await fresh("https://example.com/");
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*", respond: { body: "from the old rule" } });
+    await worked("navigate", { tabId: tab.id, url: "about:blank" });
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
+    assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "from the rule");
+    await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
+    assert.equal(tab.answer, "from the rule");
   },
   async "several rules added on a new tab all act"() {
     const tab = await fresh(NEW_TAB);
