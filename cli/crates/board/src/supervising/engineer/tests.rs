@@ -175,6 +175,19 @@ fn the_agent_gets_the_last_failed_calls_of_the_tool_with_what_was_asked() {
     assert_eq!(told.matches("```").count(), 2);
 }
 
+#[test]
+fn a_long_answer_reaches_the_agent_with_the_reason_at_its_end() {
+    let steps: String = (1..=40).map(|at| format!("[{at}/41] é done\n")).collect();
+    let output = format!("{steps}[41/41] find: no such tab\nBatch stopped at action 41 of 41.");
+    let told = brief(
+        &holding(vec![failed("1", "browser_batch", &output, "")]),
+        "browser_batch",
+    );
+    assert!(told.contains("answered [1/41] é done"));
+    assert!(told.contains("[41/41] find: no such tab\nBatch stopped at action 41 of 41."));
+    assert!(told.contains("characters left out") && !told.contains("[15/41]"));
+}
+
 fn fails(board: &Board, tool: &str, output: &str) -> String {
     let id = task(board, "hold");
     let at = crate::machine::now();
