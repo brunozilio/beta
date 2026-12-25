@@ -1,6 +1,7 @@
-use crate::spec::Spec;
+use crate::spec::{DRAFT, Spec};
 use crate::value::{figure, object, string};
 use json::Value;
+use local::sandbox::Posture;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -25,6 +26,13 @@ pub struct Seen {
     pub processor: u64,
     pub used: u64,
     pub lacks: String,
+    pub knows: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Closed {
+    Gone,
+    Old(String),
 }
 
 struct Link {
@@ -119,11 +127,19 @@ impl Hub {
         self.wake();
     }
 
-    pub fn open(&self, worker: &str, spec: &Spec) -> Option<Handle> {
+    pub fn open(&self, worker: &str, spec: &Spec) -> Result<Handle, Closed> {
         let mut held = self.held();
         held.count += 1;
         let id = held.count.to_string();
-        let link = held.links.get_mut(worker).filter(|link| link.alive())?;
+        let link = held.links.get_mut(worker).filter(|link| link.alive());
+        let link = link.ok_or(Closed::Gone)?;
+        let knows = link.seen.knows.iter().any(|each| each == DRAFT);
+        if spec.posture == Posture::Draft && !knows {
+            return Err(Closed::Old(format!(
+                "{} runs an older version of the program, which cannot run a prototype; update it on that machine and connect it again",
+                link.seen.name
+            )));
+        }
         link.order(object(vec![
             ("do", string("run")),
             ("run", string(&id)),
@@ -131,7 +147,7 @@ impl Hub {
         ]));
         held.runs.insert(id.clone(), Run::of(worker));
         self.wake();
-        Some(Handle {
+        Ok(Handle {
             hub: self.clone(),
             id,
         })

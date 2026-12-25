@@ -1,5 +1,5 @@
-use crate::frames::{CLOSED, ENDED, INPUT, LOST, OUTPUT, read, send};
-use crate::hub::{End, Handle, Hub, Said};
+use crate::frames::{CLOSED, ENDED, INPUT, LOST, OUTPUT, REFUSED, read, send};
+use crate::hub::{Closed, End, Handle, Hub, Said};
 use crate::spec::Spec;
 use crate::value::{number, object, string, text};
 use encoding::sha256::sha256_hex;
@@ -88,9 +88,11 @@ fn serve(hub: &Hub, secret: &str, mut socket: TcpStream) -> io::Result<()> {
     socket.set_read_timeout(None)?;
     let spec = hello.get("spec").map(Spec::read);
     let spec = spec.and_then(Result::ok);
-    let handle = spec.and_then(|spec| hub.open(&text(&hello, "worker"), &spec));
-    let Some(handle) = handle else {
-        return send(&mut socket, LOST, &[]);
+    let opened = spec.map(|spec| hub.open(&text(&hello, "worker"), &spec));
+    let handle = match opened.unwrap_or(Err(Closed::Gone)) {
+        Ok(handle) => handle,
+        Err(Closed::Gone) => return send(&mut socket, LOST, &[]),
+        Err(Closed::Old(why)) => return send(&mut socket, REFUSED, why.as_bytes()),
     };
     let handle = Arc::new(handle);
     let (feeding, reading) = (Arc::clone(&handle), socket.try_clone()?);

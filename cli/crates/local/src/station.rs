@@ -87,7 +87,7 @@ fn quiet(runtime: &str, arguments: &[&str]) -> Result<bool, String> {
         .map_err(|error| format!("{runtime} could not start ({error})"))
 }
 
-fn image() -> String {
+pub(crate) fn image() -> String {
     let mut hasher = DefaultHasher::new();
     DOCKERFILE.hash(&mut hasher);
     let mark = hasher.finish();
@@ -131,7 +131,7 @@ fn stale(built: &str, now: u64) -> bool {
     built.map_or(true, |built| now.saturating_sub(built) >= FRESH)
 }
 
-fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+pub(crate) fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
     let label = format!("{{{{.Id}}}} {{{{index .Config.Labels \"{BUILT}\"}}}}");
     let found = Command::new(runtime)

@@ -5,6 +5,7 @@ pub const BOARD: &str = "board";
 pub const FOLDER: &str = "tasks";
 pub const REVIEWED: &str = "reviewed";
 pub const LOGS: &str = "logs";
+const PROTOTYPE: &str = "prototype";
 
 pub fn variable() -> String {
     sys::brand::variable("TASK")
@@ -12,6 +13,14 @@ pub fn variable() -> String {
 
 pub fn frozen() -> String {
     sys::brand::variable("FROZEN")
+}
+
+pub fn draft() -> String {
+    sys::brand::variable("DRAFT")
+}
+
+pub fn prototype(root: &Path) -> PathBuf {
+    root.join(crate::brand::folder()).join(PROTOTYPE)
 }
 
 pub fn repositories(home: &Path, root: &Path) -> Vec<String> {

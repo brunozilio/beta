@@ -1,7 +1,7 @@
-use super::Sandbox;
-use super::frozen::shut;
 use super::linked::worktrees;
 use super::places::{bound, hidden, under};
+use super::posture::{shut, written};
+use super::{Posture, Sandbox};
 use std::fs;
 use std::path::{Path, PathBuf};
 use toolbox::worktree::linked;
@@ -55,11 +55,14 @@ impl Sandbox {
             mounts.push(bound(&found.common.to_string_lossy(), false)?);
         }
         mounts.extend(self.masks(task.is_some())?);
-        for folder in &self.settings.mounts {
+        for folder in self.brought() {
             mounts.push(bound(folder, true)?);
         }
-        if self.frozen {
+        if self.posture != Posture::Open {
             mounts = mounts.into_iter().map(shut).collect();
+        }
+        if self.posture == Posture::Draft {
+            mounts.push(written(root)?);
         }
         Ok((mounts, shared))
     }

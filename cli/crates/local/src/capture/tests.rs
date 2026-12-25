@@ -1,0 +1,130 @@
+use super::{NEEDED, SIGNATURE, Shot, command, image, picture, roomy};
+use crate::sandbox::network::Network;
+use crate::sandbox::{Sandbox, Settings};
+use crate::shell::Shell;
+use sdk::ports::Shell as _;
+use std::fs;
+use std::time::{Duration, Instant};
+
+fn shot(path: &str) -> Shot {
+    Shot {
+        port: 5173,
+        path: path.to_string(),
+        width: 800,
+        height: 300,
+    }
+}
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = [SIGNATURE, b"\0\0\0\rIHDR"].concat();
+    bytes.extend(width.to_be_bytes());
+    bytes.extend(height.to_be_bytes());
+    bytes
+}
+
+#[test]
+fn a_shot_names_only_a_page_of_the_container() {
+    assert!(shot("/a?p=List:0,Filter:1").checked().is_ok());
+    for path in ["", "@evil.example/", "http://x", "/a b", "/\n", "/é"] {
+        assert!(shot(path).checked().is_err(), "{path:?}");
+    }
+    let odd: [fn(&mut Shot); 3] = [
+        |shot| shot.port = 0,
+        |shot| shot.width = 9_000,
+        |shot| shot.height = 1,
+    ];
+    for change in odd {
+        let mut asked = shot("/");
+        change(&mut asked);
+        assert!(command(("docker", "box"), ("1:1", &[]), &asked).is_err());
+    }
+}
+
+#[test]
+fn the_browser_joins_the_draft_and_holds_nothing() {
+    let marks = ["x.task=t1".to_string()];
+    let (line, _) = command(("docker", "box"), ("7:8", &marks), &shot("/a")).unwrap();
+    let words: Vec<String> = line
+        .get_args()
+        .map(|word| word.to_string_lossy().into_owned())
+        .collect();
+    let has = |wanted: &str| words.iter().any(|word| word == wanted);
+    for wanted in ["container:box", "7:8", "--rm", "ALL", "no-new-privileges"] {
+        assert!(has(wanted), "{wanted}: {words:?}");
+    }
+    assert!(has("x.task=t1") && has(&image()) && !has("--mount") && !has("-v"));
+    assert_eq!(words[words.len() - 3..], ["5173", "/a", "800,300"]);
+}
+
+#[test]
+fn an_answer_is_a_picture_of_the_size_asked_or_the_reason() {
+    let asked = shot("/");
+    assert_eq!(picture((true, png(800, 300)), &asked), Ok(png(800, 300)));
+    assert!(picture((true, png(801, 300)), &asked).is_err());
+    assert!(picture((true, b"<html>".to_vec()), &asked).is_err());
+    let told = picture((false, b"the page is blank\n".to_vec()), &asked);
+    assert_eq!(told, Err("the page is blank".to_string()));
+    assert!(picture((false, Vec::new()), &asked).is_err());
+}
+
+#[test]
+fn a_server_short_of_memory_takes_no_picture() {
+    assert!(roomy(Some(NEEDED - 1)).unwrap_err().contains("memory"));
+    assert!(roomy(Some(NEEDED)).is_ok() && roomy(None).is_ok());
+}
+
+#[test]
+fn a_page_served_in_the_draft_is_captured() {
+    let Ok(named) = std::env::var(sys::brand::variable("DOCKER_IMAGE")) else {
+        return;
+    };
+    let home = std::env::var("HOME").unwrap();
+    let root = format!("{home}/.cache/sandbox-tests/capture-{}", std::process::id());
+    let prototype = format!("{root}/.agents/prototype");
+    fs::create_dir_all(&prototype).unwrap();
+    fs::write(format!("{root}/kept"), "task").unwrap();
+    let settings = Settings {
+        runtime: "docker".to_string(),
+        image: named,
+        network: Network::Shared,
+        memory: "512m".to_string(),
+        cpus: String::new(),
+        mounts: Vec::new(),
+        variables: vec![("TOKEN".to_string(), "secret".to_string())],
+    };
+    let shell = Shell::new(Vec::new()).confined(Sandbox::new(settings, &root));
+    let mark = toolbox::tasks::draft();
+    let ran = |line: &str| {
+        let ran = shell.run_with(line, &root, 60_000, &[(&mark, "1")]);
+        ran.unwrap()
+    };
+    assert_ne!(ran("echo no > kept").status, 0);
+    assert_eq!(ran("echo \"[$TOKEN]\"").text, "[]\n");
+    let page = "<body><script>setTimeout(()=>fetch('/d.json').then(r=>r.json()).then(d=>document.body.textContent=location.search+d.n),1500)</script>";
+    fs::write(format!("{prototype}/index.html"), page).unwrap();
+    fs::write(format!("{prototype}/flat.html"), "<body bgcolor=navy>").unwrap();
+    assert_eq!(
+        ran("echo '{\"n\":\"Ana\"}' > .agents/prototype/d.json").status,
+        0
+    );
+    let draft = shell.draft().unwrap();
+    let nobody = draft.captured(&shot("/"), &|| false).unwrap_err();
+    assert!(nobody.contains("port 5173"), "{nobody}");
+    let serve = "cd .agents/prototype && exec python3 -m http.server 5173 --bind 127.0.0.1";
+    let job = shell.start_with(serve, &root, &[(&mark, "1")]).unwrap();
+    let since = Instant::now();
+    let first = loop {
+        match draft.captured(&shot("/?o=A"), &|| false) {
+            Ok(first) => break first,
+            Err(why) => assert!(since.elapsed() < Duration::from_secs(30), "{why}"),
+        }
+    };
+    let second = draft.captured(&shot("/?o=B"), &|| false).unwrap();
+    assert_ne!(first, second);
+    let flat = draft.captured(&shot("/flat.html"), &|| false).unwrap_err();
+    assert!(flat.contains("blank"), "{flat}");
+    shell.stop(&job).unwrap();
+    assert_eq!(fs::read_to_string(format!("{root}/kept")).unwrap(), "task");
+    drop((shell, draft));
+    let _ = fs::remove_dir_all(&root);
+}

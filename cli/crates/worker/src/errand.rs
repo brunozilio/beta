@@ -1,11 +1,12 @@
 use crate::archive::end;
-use crate::frames::{CLOSED, ENDED, INPUT, LOST, OUTPUT, read, send};
+use crate::frames::{CLOSED, ENDED, INPUT, LOST, OUTPUT, REFUSED, read, send};
 use crate::laying::bringing::brought;
 use crate::laying::kept::{Kept, Shelf};
 use crate::laying::{Listed, Place, shown};
 use crate::relay::{dial, random};
-use crate::scripts::{STALE, STATE, brings, lays};
+use crate::scripts::{LARGE, STALE, STATE, brings, lays};
 use crate::spec::Spec;
+use local::sandbox::Posture;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ mod packing;
 use packing::{GONE, Staged, headed, last, packed};
 
 const PIECE: usize = 64 * 1024;
+const MOST: u64 = 20 * 1024 * 1024;
 const RUN: &str = "exec 2>&1; eval \"$1\"";
 const BRINGS: &str = "eval \"$1\"";
 
@@ -81,6 +83,9 @@ impl Errand {
                     let status: Option<[u8; 4]> = status.try_into().ok();
                     return Ok(status.map_or(-1, i32::from_be_bytes));
                 }
+                Ok((REFUSED, why)) => {
+                    return Err(Stop::Failed(String::from_utf8_lossy(&why).into_owned()));
+                }
                 Ok((LOST, _)) | Err(_) => return Err(Stop::Lost),
                 Ok(_) => {}
             }
@@ -94,6 +99,12 @@ impl Errand {
             ("LOOSE", place.loose().map(shown).unwrap_or_default()),
             ("GITS", place.gits().join("\n")),
             ("FOLDERS", place.folders().join("\n")),
+            (
+                "PROTOTYPE",
+                place
+                    .prototype()
+                    .map_or_else(String::new, |each| shown(&each)),
+            ),
         ];
         env.extend(more);
         let env = env.into_iter();
@@ -102,7 +113,9 @@ impl Errand {
             script: RUN.to_string(),
             command: script,
             env: env.map(|(name, value)| (name.to_string(), value)).collect(),
-            frozen: false,
+            posture: Posture::Open,
+            shot: None,
+            folders: place.folders(),
             ..self.spec.clone()
         }
     }
@@ -180,16 +193,29 @@ impl Errand {
             .spawn()
             .map_err(failed)?;
         let mut into = tar.stdin.take().ok_or(Stop::Lost)?;
+        let most = (self.spec.posture == Posture::Draft).then_some(MOST);
         let more = vec![
             ("COMMIT", u8::from(kept.brought).to_string()),
             ("GENERATION", kept.generation.clone()),
+            (
+                "MOST",
+                most.map_or_else(String::new, |most| most.to_string()),
+            ),
         ];
         let mut spec = self.syncing(place, brings(), more);
         spec.script = BRINGS.to_string();
         let status = self.carried(&spec, io::empty(), &mut into);
         drop(into);
         let whole = tar.wait().is_ok_and(|status| status.success());
-        if status? != 0 || !whole {
+        let status = status?;
+        if status == LARGE {
+            return Err(Stop::Failed(format!(
+                "the prototype changed more than {} MB of files that its .gitignore does not name, so they stayed on {}; name what is installed or built there and run the command again",
+                MOST / 1024 / 1024,
+                self.name
+            )));
+        }
+        if status != 0 || !whole {
             return Err(Stop::Failed(format!(
                 "what the command changed on {} could not be brought back",
                 self.name
@@ -209,8 +235,12 @@ impl Errand {
     fn done(&self) -> Done<i32> {
         let place = Place::of(&self.root, self.brought.clone());
         let file = self.file();
+        let own = match self.spec.posture {
+            Posture::Draft => Place::of(&self.root, Vec::new()).folders(),
+            _ => place.folders(),
+        };
         let spec = Spec {
-            folders: place.folders(),
+            folders: own,
             ..self.spec.clone()
         };
         let errand = Errand {
@@ -221,9 +251,12 @@ impl Errand {
             brought: self.brought.clone(),
             spec,
         };
+        if errand.spec.shot.is_some() {
+            return errand.carried(&errand.spec, io::empty(), &mut io::stdout());
+        }
         errand.laid(&place, &Shelf::open(&file).map_err(Stop::Failed)?, false)?;
         let status = errand.carried(&errand.spec, io::stdin(), &mut io::stdout())?;
-        if !self.spec.frozen {
+        if self.spec.posture != Posture::Frozen {
             errand.brings(&place, &Shelf::open(&file).map_err(Stop::Failed)?)?;
         }
         Ok(status)

@@ -49,6 +49,16 @@ impl DerefMut for Started {
     }
 }
 
+pub(crate) fn timed_out(timeout_ms: u64, text: &str) -> String {
+    let said = format!(
+        "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
+    );
+    if text.trim().is_empty() {
+        return said;
+    }
+    format!("{said}; it printed this before:\n{text}")
+}
+
 fn kill(group: &str) -> bool {
     Command::new("kill")
         .args(["-KILL", "--", group])

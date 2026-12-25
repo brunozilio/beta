@@ -1,4 +1,4 @@
-use crate::spec::Spec;
+use crate::spec::{DRAFT, Spec};
 use crate::value::{figure, number, object, string, text};
 use houses::Houses;
 use json::Value;
@@ -11,6 +11,7 @@ use std::time::Duration;
 mod gauge;
 mod houses;
 mod line;
+mod mounting;
 mod running;
 mod stock;
 
@@ -104,6 +105,7 @@ impl Worker {
                 ("used", figure(used)),
                 ("heard", figure(heard)),
                 ("lacks", string(&houses.stock.lacking())),
+                ("knows", Value::Array(vec![string(DRAFT)])),
             ]);
             match line.ask("next", &asked) {
                 Ok(told) => {

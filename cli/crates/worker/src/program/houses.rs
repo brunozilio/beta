@@ -1,8 +1,8 @@
+use super::mounting::{mounts, prepared};
 use super::stock::Stock;
 use crate::scripts::STATE;
 use crate::spec::Spec;
-use encoding::sha256::sha256_hex;
-use local::sandbox::{PROCESSES, groups, network, people};
+use local::sandbox::{PROCESSES, Posture, groups, network, people};
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -22,7 +22,7 @@ struct House {
 
 #[derive(Default)]
 struct Held {
-    houses: HashMap<(String, bool), House>,
+    houses: HashMap<(String, Posture), House>,
     busy: HashMap<String, usize>,
 }
 
@@ -73,26 +73,6 @@ pub fn runtime() -> Result<String, String> {
     Err(format!(
         "a worker runs the tasks' commands in containers, so it needs Docker or Podman running on this machine; install or start one and connect again ({problem})"
     ))
-}
-
-fn volume(task: &str, folder: &str) -> String {
-    let short = sha256_hex(folder.as_bytes());
-    format!(
-        "{}-{task}-{}",
-        sys::brand::name(),
-        short.get(..12).unwrap_or(&short)
-    )
-}
-
-fn mounts(spec: &Spec, label: &str) -> Vec<String> {
-    let folders = spec.folders.iter().map(String::as_str).chain([STATE]);
-    let end = if spec.frozen { ",readonly" } else { "" };
-    let each = |folder: &str| {
-        let source = volume(&spec.task, folder);
-        let task = &spec.task;
-        format!("type=volume,source={source},target={folder},volume-label={label}={task}{end}")
-    };
-    folders.map(each).collect()
 }
 
 fn held(kept: &Mutex<Held>) -> MutexGuard<'_, Held> {
@@ -169,7 +149,7 @@ impl Houses {
     }
 
     fn standing(&self, spec: &Spec, made: &str) -> Option<String> {
-        let key = (spec.task.clone(), spec.frozen);
+        let key = (spec.task.clone(), spec.posture);
         let name = {
             let mut held = held(&self.held);
             let house = held
@@ -194,24 +174,31 @@ impl Houses {
         if let Some(name) = self.standing(spec, &made) {
             return Ok(name);
         }
-        let kind = if spec.frozen { "plan" } else { "work" };
+        let kind = match spec.posture {
+            Posture::Open => "work",
+            Posture::Frozen => "plan",
+            Posture::Draft => "draft",
+        };
         let name = format!("{}-{}-{kind}", sys::brand::name(), spec.task);
         let _ = ran(&self.runtime, &["rm", "-f", &name]);
         self.owned(spec)?;
+        if spec.posture == Posture::Draft {
+            prepared((&self.runtime, &self.label), spec)?;
+        }
         self.built(spec, &name)?;
         let house = House {
             name: name.clone(),
             made,
             used: Instant::now(),
         };
-        let key = (spec.task.clone(), spec.frozen);
+        let key = (spec.task.clone(), spec.posture);
         held(&self.held).houses.insert(key, house);
         Ok(name)
     }
 
     fn owned(&self, spec: &Spec) -> Result<(), String> {
         let open = Spec {
-            frozen: false,
+            posture: Posture::Open,
             ..spec.clone()
         };
         let mounts = mounts(&open, &self.label);
@@ -226,7 +213,7 @@ impl Houses {
     }
 
     fn built(&self, spec: &Spec, name: &str) -> Result<(), String> {
-        let network = match spec.frozen || spec.offline {
+        let network = match spec.posture == Posture::Frozen || spec.offline {
             true => "none".to_string(),
             false if self.runtime == RUNTIMES[0] => network::own(&self.runtime)?,
             false => "private".to_string(),
