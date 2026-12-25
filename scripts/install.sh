@@ -407,8 +407,8 @@ undone() {
   why="$name $version does not work on this server"
   [ -f "$kept" ] || fail "$why and there is no earlier program to go back to; see: journalctl -u $name"
   root mv -f "$kept" "/usr/local/bin/$name"
-  root rm -f "$trying"
   { root systemctl restart "$name" && answers 60; } || fail "$why, and neither does the earlier one, which is back; see: journalctl -u $name"
+  root rm -f "$trying"
   fail "$why, so the earlier program is back and running; see: journalctl -u $name"
 }
 
