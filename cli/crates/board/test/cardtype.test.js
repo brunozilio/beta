@@ -37,8 +37,8 @@ function answers(url, options = {}) {
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, updatedAt: Date.now() - 480000, owner: { id: "ana" }, ...more });
 const settle = () => new Promise((done) => setImmediate(done));
 
-function drawn(more, look = (tile) => tile) {
-  state.cards = [card(more)];
+function drawn(more, look = (tile) => tile, others = []) {
+  state.cards = [card(more), ...others];
   const board = mountBoard(body);
   board.update();
   const found = look(body.querySelector(".card"));
@@ -113,27 +113,47 @@ test("a type that comes from the server redraws the card", () => {
   body.querySelector(".board").remove();
 });
 
-test("a card whose agent works shows the time and the dots, and says the state only to a screen reader", () => {
+test("a card whose agent works shows the dots alone, and says the state only to a screen reader", () => {
   for (const [more, word] of [
     [{ state: "running" }, "Working"],
     [{ state: "running", making: "image" }, "Creating"],
   ]) {
     drawn(more, (tile) => {
-      assert.equal(tile.querySelector(".lead"), null);
-      assert.equal(tile.querySelector(".sep"), null);
-      assert.equal(tile.querySelector(".card-meta").textContent, "8m");
-      assert.ok(tile.querySelector(".when").matches(".alone"));
+      assert.equal(tile.querySelector(".card-meta").children.length, 0);
       assert.ok(tile.querySelector(".card-work"));
-      assert.equal(tile.querySelector(".card-open").getAttribute("aria-label"), `Fix the form, ${word}, 8m`);
+      assert.equal(tile.querySelector(".card-open").getAttribute("aria-label"), `Fix the form, ${word}`);
     });
   }
 });
 
-test("a state that says more than working keeps its words", () => {
-  drawn({ column: "planning" }, (tile) => {
+test("a card says neither how long ago it changed nor how many pictures it has", () => {
+  const images = ["first.png"];
+  const items = [{ kind: "user", images: ["a.png", "b.png"] }];
+  for (const updatedAt of [Date.now(), Date.now() - 480000]) {
+    drawn({ state: "running", images, items, updatedAt }, (tile) => assert.equal(tile.querySelector(".card-meta").children.length, 0));
+    drawn({ column: "planning", images, items, updatedAt }, (tile) => {
+      assert.equal(tile.querySelector(".card-meta").textContent, "Paused");
+      assert.equal(tile.querySelector(".card-meta").children.length, 1);
+      assert.equal(tile.querySelector(".card-open").getAttribute("aria-label"), "Fix the form, Paused");
+    });
+  }
+});
+
+test("a card idle for longer than usual says for how long beside its state", () => {
+  const hour = 3600000;
+  const now = Date.now();
+  const passes = [10, 20, 30, 40, 50].map((minutes) => card({ id: `p${minutes}`, column: "done", stays: [{ column: "planning", at: now - 24 * hour - minutes * 60000, left: now - 24 * hour }] }));
+  const look = (tile) => {
     assert.equal(tile.querySelector(".lead").textContent, "Paused");
     assert.ok(tile.querySelector(".sep"));
-  });
+    assert.equal(tile.querySelector(".time").textContent, "3h");
+    assert.equal(tile.querySelector(".card-open").getAttribute("aria-label"), "Fix the form, Paused, Idle for 3h");
+  };
+  drawn({ column: "planning", stays: [{ column: "planning", at: now - 3 * hour }] }, look, passes);
+});
+
+test("a state that says more than working keeps its words", () => {
+  drawn({ column: "planning" }, (tile) => assert.equal(tile.querySelector(".lead").textContent, "Paused"));
   drawn({ column: "review", opinion: { state: "running" } }, (tile) => assert.equal(tile.querySelector(".lead").textContent, "Reading the changes…"));
 });
 
