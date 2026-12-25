@@ -1,4 +1,3 @@
-use crate::own::device;
 use crate::site::{Site, entry, object, refuse, reply};
 use httpd::{Request, Responder};
 use json::Value;
@@ -9,9 +8,7 @@ pub(crate) const SLOW: Duration = Duration::from_millis(400);
 const LONGEST_BODY: usize = 4_096;
 
 impl Site {
-    pub(crate) fn seat(&self, entry: &str, request: &Request) -> String {
-        let device = device(request.header("User-Agent").unwrap_or(""));
-        self.door.held().entries.on(entry, &device);
+    pub(crate) fn seat(&self, entry: &str) -> String {
         self.cookie(entry, self.door.left(entry))
     }
 
@@ -21,24 +18,12 @@ impl Site {
         }
         match entry(request).filter(|entry| self.door.stay(entry)) {
             Some(entry) => {
-                let cookie = self.seat(entry, request);
+                let cookie = self.seat(entry);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }
             None => refuse(responder, 401, "enter first"),
         }
-    }
-
-    pub(crate) fn alone(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
-        if !self.ours(request) {
-            return refuse(responder, 403, "ask from the server's own page");
-        }
-        let Some((person, ended)) = entry(request).and_then(|entry| self.door.alone(entry)) else {
-            return refuse(responder, 401, "enter first");
-        };
-        (self.noted)(Some(&person), "leave others");
-        let told = object(vec![("ended", Value::Number(ended as f64))]);
-        reply(responder, 200, &[], &told)
     }
 
     pub(crate) fn enter(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
@@ -60,7 +45,7 @@ impl Site {
             }
             Ok(Some(entry)) => {
                 (self.noted)(self.door.inside(&entry).as_ref(), "enter");
-                let cookie = self.seat(&entry, request);
+                let cookie = self.seat(&entry);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }

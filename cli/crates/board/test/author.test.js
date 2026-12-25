@@ -39,7 +39,10 @@ async function opened(ask = async () => null) {
   const asks = (method, path, given) => (sent.push([method, path, given]), ask(given));
   const pane = mountAccounts(box, { ask: asks, pulse, visit() {}, back() {} });
   await settled();
-  const open = () => box.querySelector(".set-open").click();
+  const open = () => {
+    box.querySelectorAll(".icon-btn").find((each) => each.getAttribute("data-keep") === "hub").click();
+    body.querySelectorAll(".sel-row").find((each) => each.textContent === "Commit author").click();
+  };
   const fields = () => box.querySelectorAll(".input");
   const write = async (at, text) => {
     fields()[at].value = text;
@@ -56,7 +59,7 @@ beforeEach(() => {
   state.allowed = { providers: true, tools: true, own: true };
 });
 
-test("the row of GitHub opens to the name and the email of the commits, already filled in", async () => {
+test("the menu of GitHub opens the name and the email of the commits, already filled in", async () => {
   const { box, pane, open, fields } = await opened();
   assert.equal(fields().length, 0);
   open();

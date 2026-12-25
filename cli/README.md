@@ -163,10 +163,7 @@ Com `/watch`, o agente acompanha alertas e eventos e investiga cada um sozinho, 
 ## No navegador
 `<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. Uma tarefa também pode pedir um post, um vídeo ou um documento: o resultado aparece pronto ao lado da conversa, para aprovar e baixar em PNG, MP4 (sem som) ou PDF. No servidor, entra-se com usuário e senha, e cada um faz o que o papel permite: `viewer` acompanha, `approver` também aprova planos e responde perguntas das tarefas sem dono, `operator` cria e conduz as próprias tarefas, e `admin` também cuida dos projetos, dos conectores e do console. Com `"sessions": "own"` em `server` (o padrão com login da empresa), cada pessoa vê só as próprias tarefas e as que ainda não têm dono. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
 
-O idioma escolhido na tela de login vale também no quadro e em **Sua conta**. Para trocar depois, clique no seu nome no rodapé da lista de tarefas: a tela muda na hora, sem perder o que você digitou. Cada pessoa usa o seu; sem escolha, vale o do navegador.
-
-### Entrar com passkey
-Entre uma vez com a senha, clique no seu nome no rodapé da lista de tarefas, em **Sua conta** e em **Adicionar uma passkey**. Da próxima vez, toque em **Passkey** na tela de login e use a digital, o rosto ou o código do aparelho, sem usuário nem senha. Precisa do endereço `https` do servidor (ou de `localhost`). Em **Sua conta** você também remove uma passkey, e o que ela tinha aberto é fechado na hora; quem cuida do servidor faz o mesmo com `<name> access passkeys <nome> remove <passkey>` (ou `all`). Quem entra com a conta da empresa usa as passkeys dela.
+O idioma escolhido na tela de login vale também no quadro. Para trocar depois, clique no seu nome no rodapé da lista de tarefas: a tela muda na hora, sem perder o que você digitou. Cada pessoa usa o seu; sem escolha, vale o do navegador.
 
 Para ter isso em um servidor, veja [Em um servidor](#em-um-servidor-vps-amazon-lightsail-ec2).
 

@@ -97,11 +97,6 @@
 .up-news { padding: 14px 16px; }
 .up-news strong { font-size: var(--type-ui); font-weight: 500; }
 .up-news ul { display: grid; gap: 4px; margin: 6px 0 0; padding-left: 18px; font-size: var(--type-meta); line-height: 18px; color: var(--text-2); }
-.dv { margin-bottom: 14px; }
-.dv > ul { margin: 0; padding: 0; list-style: none; }
-.dv .set-item + .set-item { border-top: 0; }
-.dv .set-line { min-height: 52px; padding: 4px 0; }
-.dv .set-line > .icon { flex: none; width: 20px; height: 20px; color: var(--text-3); }
 .pw-form { display: grid; gap: 10px; max-width: 360px; }
 .pro-line[hidden] { display: none; }
 .pw-form .set-doing .btn.ghost:last-child { margin-left: 0; }

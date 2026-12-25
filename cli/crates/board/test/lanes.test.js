@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { busySaid, frontable, lineOf, pausedSaid, placeSaid, placeShort, resumed, stepped, whyWaits } from "../page/lanes.js";
+import { crewOf, frontable, lineOf, pausedSaid, placeSaid, placeShort, resumed, roomOf, stepped, whyWaits } from "../page/lanes.js";
 
 test("the limit goes from one to eight and then to none, and stops at both ends", () => {
   const up = [1];
@@ -43,8 +43,17 @@ test("a card in the queue says its place and what it waits for", () => {
   assert.deepEqual([frontable(card), frontable({ lane: { place: 1 } }), frontable({})], [true, false, false]);
 });
 
-test("the queue is in the order it starts, and a limit under what runs says when it holds again", () => {
-  const card = (id, place, at) => ({ id, lane: { place, at } });
-  assert.deepEqual(lineOf([card("c", 2, 5), { id: "x" }, card("b", 1, 9), card("a", 1, 3)]).map((each) => each.id), ["a", "b", "c"]);
-  assert.deepEqual([{ limit: 2, busy: 2 }, { limit: 2, busy: 3 }, { limit: 1, busy: 3 }, { busy: 5 }, {}].map(busySaid), ["2 now", "3 now, back to 2 once one finishes", "3 now, back to 1 once some finish", "5 now", "0 now"]);
+test("the room is the sum of the workers, and a task waits when either its stage or every worker is full", () => {
+  const workers = [{ id: "server", limit: 2, busy: 2, online: true }, { id: "a", limit: 6, busy: 6, online: true }, { id: "b", limit: 4, busy: 0, online: false }];
+  assert.equal(roomOf({ workers }), 12);
+  assert.equal(roomOf({}), 8);
+  assert.deepEqual(crewOf({ workers }), { limit: 8, busy: 8 });
+  const card = { lane: { name: "working", place: 1 } };
+  assert.equal(whyWaits(card, { working: { limit: 3, busy: 3 }, workers: [] }), "Waiting for room: 3 of 3 in use");
+  assert.equal(whyWaits(card, { working: { limit: null, busy: 3 }, workers }), "Waiting for room: 8 of 8 in use");
+  assert.equal(whyWaits(card, { working: { limit: null, busy: 3 }, workers: [{ limit: null, busy: 9, online: true }] }), "");
+});
+
+test("a stage's limit stops at the room there is, even when it was above it", () => {
+  assert.deepEqual([stepped(6, 1, 6), stepped(0, -1, 6), stepped(9, -1, 6), stepped(9, 1, 6)], [0, 6, 6, 0]);
 });

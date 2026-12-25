@@ -2,7 +2,7 @@ import { pagesOf } from "./settingspages.js";
 import { t } from "./words.js";
 
 const OPTIONS = {
-  profile: () => [t("Photo"), t("Name"), t("Email"), t("Language"), t("Theme"), t("Passkeys"), t("Devices")],
+  profile: () => [t("Photo"), t("Name"), t("Email"), t("Language"), t("Theme"), t("Password")],
   alerts: () => [t("Browser notification"), t("Sound"), t("Count on the tab")],
   accounts: () => [t("Connect provider"), t("Connect tool"), t("MCP server"), "Claude", "ChatGPT", "GitHub"],
   keys: () => ["API", "MCP"],

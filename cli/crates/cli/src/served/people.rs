@@ -22,7 +22,6 @@ impl Roll {
 fn member(person: people::Person) -> Member {
     Member {
         password: person.enters(),
-        passkeys: person.passkeys.len(),
         active: !person.off,
         role: person.role,
         name: person.name,

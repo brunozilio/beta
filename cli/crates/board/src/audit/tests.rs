@@ -127,6 +127,36 @@ fn old_and_new_lines_are_read_together_and_filtered_alike() {
 }
 
 #[test]
+fn what_an_older_version_kept_of_passkeys_is_still_read_and_found() {
+    let folder = Scratch::new("audit-passkeys");
+    let line = |class: &str, did: &str| {
+        format!(
+            r#"{{"resourceLogs":[{{"scopeLogs":[{{"logRecords":[{{"timeUnixNano":"1700000000000000000","body":{{"kvlistValue":{{"values":[{{"key":"class_name","value":{{"stringValue":"{class}"}}}},{{"key":"message","value":{{"stringValue":"{did}"}}}}]}}}}}}]}}]}}]}}"#
+        )
+    };
+    let kept = [
+        r#"{"id":"ana","name":"Ana","did":"passkey refused"}"#.to_string(),
+        line("User Management", "passkey added"),
+        line("Authentication", "enter with a passkey"),
+    ];
+    folder.write("audit.jsonl", &format!("{}\n", kept.join("\n")));
+    let file = folder.0.join("audit.jsonl");
+    let found = |query: &str| -> Vec<String> {
+        let page = page(&file, None, &filter(query)).unwrap();
+        let lines = list(&page, "lines");
+        lines
+            .iter()
+            .map(|line| text(line, "did").to_string())
+            .collect()
+    };
+    assert_eq!(
+        found(""),
+        ["enter with a passkey", "passkey added", "passkey"]
+    );
+    assert_eq!(found("did=passkey+added"), ["passkey added"]);
+}
+
+#[test]
 fn a_filter_few_records_hold_finds_them_all_in_one_page() {
     let folder = Scratch::new("audit");
     let line = |at: usize| {

@@ -45,15 +45,15 @@ function mounted(allowed) {
   return { root, view };
 }
 
-const names = (root) => root.querySelectorAll(".set-open").map((each) => each.getAttribute("data-keep") || each.dataset.keep);
-const button = (root) => root.querySelectorAll(".btn").find((each) => each.textContent === "Connect account");
+const names = (root) => root.querySelectorAll(".set-item").map((each) => each.querySelector(".set-two").textContent);
+const button = (root) => root.querySelectorAll(".btn").find((each) => each.textContent === "Connect tool");
 
 test("the accounts opened by a refresh may be added to once the permissions arrive", async () => {
   const { root, view } = mounted({ tools: false, shared: true, sandboxed: true, own: true });
   state.may = { ...state.may, manage: false };
   view.update();
   await settled();
-  assert.deepEqual(names(root), ["server:ai:claude"]);
+  assert.deepEqual(names(root), ["Claude"]);
   assert.equal(button(root), undefined);
   state.allowed = { tools: true, shared: true, sandboxed: true, own: true };
   view.update();
@@ -69,7 +69,7 @@ test("the accounts opened before the server said whose they are become everyone'
   state.allowed = { ...state.allowed, own: false };
   view.update();
   await settled();
-  assert.deepEqual(names(root), ["server:ai:claude"]);
+  assert.deepEqual(names(root), ["Claude"]);
   view.destroy();
 });
 
@@ -82,6 +82,6 @@ test("opening the accounts takes what the server kept, for the person and for ev
   assert.ok(about.some((path) => path.includes("of=server&listed=1")));
   assert.ok(about.some((path) => path.startsWith("/api/accounts?of=server&language")));
   assert.ok(!about.some((path) => path.includes("fresh")), about.join(" "));
-  assert.deepEqual(names(root), ["server:ai:claude"]);
+  assert.deepEqual(names(root), ["Claude"]);
   view.destroy();
 });

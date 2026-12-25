@@ -117,7 +117,6 @@ impl Folk {
             role: *role,
             active: true,
             password: true,
-            passkeys: 0,
         };
         Folk(
             std::sync::Mutex::new(people.iter().map(each).collect()),

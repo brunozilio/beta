@@ -4,7 +4,7 @@ import { cropOf, personOf, pictureOf } from "../page/avatar.js";
 import { ROLES, roleName } from "../page/people.js";
 import { leaders, menuOf, shownName, whyAccess, whyRole } from "../page/users.js";
 
-const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
+const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], you: false, ...fields });
 
 test("only the four roles a person may be given are offered, the highest first", () => {
   assert.deepEqual(ROLES, ["admin", "operator", "approver", "viewer"]);
@@ -68,14 +68,14 @@ test("a photo is cut to the square in its middle", () => {
   assert.deepEqual(cropOf(100, 300), { x: 0, y: 100, side: 100 });
 });
 
-const offers = (person, people, change = () => {}) => menuOf(person, people, change).flatMap((group) => group.items);
+const offers = (person, people, change = () => {}, remove = () => {}) => menuOf(person, people, change, remove).flatMap((group) => group.items);
 const labels = (person, people) => offers(person, people).map((item) => item.label);
 
-test("a row's menu gives the four roles and the access, and a company account only the access", () => {
+test("a row's menu gives the four roles the block and the delete, and a company account no role", () => {
   const people = [person("ana", { role: "admin" }), person("bia")];
-  assert.deepEqual(labels(people[1], people), ["Administrator", "Operator", "Approver", "Viewer", "Remove access"]);
-  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null }), people), ["Remove access"]);
-  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null, active: false }), people), ["Restore access"]);
+  assert.deepEqual(labels(people[1], people), ["Administrator", "Operator", "Approver", "Viewer", "Block access", "Delete user"]);
+  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null }), people), ["Block access", "Delete user"]);
+  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null, active: false }), people), ["Unblock access", "Delete user"]);
 });
 
 test("there is no menu for you, the owner and the last administrator", () => {
@@ -85,14 +85,15 @@ test("there is no menu for you, the owner and the last administrator", () => {
   assert.deepEqual(menuOf(person("owner", { from: "owner", role: "owner" }), [ana]), []);
 });
 
-test("removing the access asks once more and restoring it does not", () => {
+test("blocking and deleting ask once more, and unblocking does not", () => {
   const asked = [];
   const people = [person("ana", { role: "admin" })];
-  const [remove] = offers(person("sso:1", { from: "sso", role: null }), people, (wanted) => asked.push(wanted));
-  const [restore] = offers(person("sso:1", { from: "sso", role: null, active: false }), people, (wanted) => asked.push(wanted));
-  assert.equal(remove.sure, "Confirm");
-  assert.equal(restore.sure, undefined);
+  const change = (wanted) => asked.push(wanted);
+  const [block, remove] = offers(person("sso:1", { from: "sso", role: null }), people, change, () => asked.push("delete"));
+  const [restore] = offers(person("sso:1", { from: "sso", role: null, active: false }), people, change);
+  assert.deepEqual([block.sure, remove.sure, restore.sure], ["Confirm", "Confirm", undefined]);
+  block.run();
   remove.run();
   restore.run();
-  assert.deepEqual(asked, [{ active: false }, { active: true }]);
+  assert.deepEqual(asked, [{ active: false }, "delete", { active: true }]);
 });

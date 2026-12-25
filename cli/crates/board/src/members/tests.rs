@@ -99,8 +99,12 @@ fn nobody_changes_their_own_the_owner_or_the_role_of_a_company_account() {
         &parsed(r#"{"name":"ana","active":false}"#),
     );
     assert_eq!(status(own), 403);
+    let met = [Known {
+        id: "sso:x1".to_string(),
+        name: "cid@acme.com".to_string(),
+    }];
     let company = changed(
-        (&folk, &[]),
+        (&folk, &met),
         &ana,
         &parsed(r#"{"name":"sso:x1","role":"viewer"}"#),
     );

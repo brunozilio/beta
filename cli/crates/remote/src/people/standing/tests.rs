@@ -1,7 +1,7 @@
 use super::super::{Keyed, add, all, password};
 use super::{admit, assign};
 use crate::people::marks;
-use access::{Identity, Passkeys, Role};
+use access::{Identity, Role};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
@@ -37,25 +37,6 @@ fn a_deactivated_person_cannot_enter_until_reactivated_and_keeps_the_role() {
     assert_eq!(identity.identify(&key).unwrap().role, Role::Operator);
     assert!(marks::find(&home, &mark).is_some());
     assert!(identity.signed("ana", "a long password").is_some());
-}
-
-#[test]
-fn a_deactivated_person_keeps_their_passkeys_but_none_opens() {
-    let home = scratch("passkeys");
-    let identity = Keyed { home: home.clone() };
-    add(&home, "ana", Role::Viewer).unwrap();
-    let passkey = access::Passkey {
-        id: "key-1".to_string(),
-        key: vec![1, 2, 3],
-        name: "Mac".to_string(),
-        count: 0,
-        added: 1,
-        used: 0,
-    };
-    identity.keep("ana", passkey).unwrap();
-    admit(&home, "ana", false).unwrap();
-    assert_eq!(identity.find("key-1"), None);
-    assert_eq!(identity.of("ana").len(), 1);
 }
 
 #[test]

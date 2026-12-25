@@ -69,20 +69,6 @@ fn a_lasting_entry_ends_at_once_with_the_password_the_key_the_role_or_the_person
     assert!(!door.stay(&new));
     people::admit(&home, "ana", true).unwrap();
     assert!(door.inside(&new).is_none());
-    let keyed = people::Keyed { home: home.clone() };
-    let passkey = access::Passkey {
-        id: "phone".to_string(),
-        name: "phone".to_string(),
-        key: vec![1; 64],
-        count: 0,
-        added: 1,
-        used: 0,
-    };
-    access::Passkeys::keep(&keyed, "ana", passkey).unwrap();
-    let credential = access::Passkeys::used(&keyed, "phone", 1, 2).unwrap();
-    let by_passkey = entered(door, &credential);
-    access::Passkeys::forget(&keyed, "ana", "phone").unwrap();
-    assert!(!door.stay(&by_passkey) && door.inside(&by_passkey).is_none());
     let by_key = entered(door, &key);
     people::remove(&home, "ana").unwrap();
     assert!(!door.stay(&by_key) && door.inside(&by_key).is_none());

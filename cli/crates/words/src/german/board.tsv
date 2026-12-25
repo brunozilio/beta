@@ -161,7 +161,6 @@ Remove the comment	Kommentar entfernen
 Remove this folder	Diesen Ordner entfernen
 Remove {}	{} entfernen
 Repositories	Repositorys
-Resets {}	Zurückgesetzt: {}
 Resize the task list	Größe der Aufgabenliste ändern
 Review|column	Review
 Revised	Überarbeitet
@@ -237,7 +236,6 @@ open|pull	offen
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe
 {} new tasks	{} neue Aufgaben
-{} now	{} gerade
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} tokens	{} Tokens
@@ -329,8 +327,6 @@ Only administrators manage squads	Nur Administratoren verwalten Squads
 Search repositories…	Repositories suchen…
 Search…	Suchen…
 Set by the company account	Vom Firmenkonto festgelegt
-Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
-Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
 Approver	Genehmiger
 Dark	Dunkel
@@ -341,20 +337,17 @@ Light	Hell
 My account	Mein Konto
 Operator	Operator
 Owner	Eigentümer
-Passkeys	Passkeys
 Role	Rolle
 Role of {}	Rolle von {}
 The last administrator stays active	Der letzte Administrator bleibt aktiv
 The last administrator stays an administrator	Der letzte Administrator bleibt Administrator
 The owner always has access	Der Eigentümer hat immer Zugang
-The owner keeps no passkeys	Der Besitzer hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
 Viewer	Betrachter
 You	Du
 You cannot change your own role	Du kannst deine eigene Rolle nicht ändern
 You cannot deactivate yourself	Du kannst dich nicht selbst deaktivieren
-The company account keeps no passkeys	Das Firmenkonto hat keine Passkeys
 Password of {}, shown only now	Passwort von {}, wird nur jetzt angezeigt
 Resize the stages	Größe der Phasen anpassen
 System	System
@@ -504,13 +497,7 @@ What should change, and why?	Was soll sich ändern, und warum?
 Resize the squads	Squads anpassen
 Add person…	Person hinzufügen…
 People	Personen
-Add	Hinzufügen
-Add a passkey	Passkey hinzufügen
 Email	E-Mail
-Name of the passkey	Name des Passkeys
-Passkey added	Passkey hinzugefügt
-Passkey removed	Passkey entfernt
-Your password	Ihr Passwort
 {} deleted	{} gelöscht
 Squad actions	Aktionen der Squad
 Delete squad	Squad löschen
@@ -699,47 +686,30 @@ Change photo	Foto ändern
 Chrome disconnected	Chrome getrennt
 Clear filters	Filter löschen
 Company account	Firmenkonto
-Connect account	Konto verbinden
 Connect again	Erneut verbinden
-Connect another account	Weiteres Konto verbinden
 Connect for everyone	Für alle verbinden
-Create passkey	Passkey erstellen
 Day	Tag
 Everyone	Alle
 Everyone may	Alle dürfen
-For everyone	Für alle
-For you	Für dich
 How people sign in	Wie sich Personen anmelden
 Install extension	Erweiterung installieren
 Kind	Art
-Let {} test screens in Chrome	Lass {} Bildschirme in Chrome testen
 MCP server	MCP-Server
 Needs attention	Braucht Aufmerksamkeit
-No AI connected	Keine KI verbunden
-Not now	Nicht jetzt
-Nothing to solve	Nichts zu erledigen
 Nothing with these filters	Nichts mit diesen Filtern
 Only me	Nur ich
 Overview	Übersicht
 Password	Passwort
-Password or passkey	Passwort oder Passkey
-People with a passkey	Personen mit Passkey
 Photo	Foto
 Profile	Profil
-Remove access	Zugang entziehen
-Restore access	Zugang wiederherstellen
 {} can enter again	{} kann wieder eintreten
 {} has no access	{} hat keinen Zugang
 Save anyway	Trotzdem speichern
 Saved	Gespeichert
 Search the activity	Aktivität durchsuchen
-Sign in without a password	Ohne Passwort anmelden
 Sign-in|page	Anmeldung
 Test and save	Testen und speichern
-The Chrome extension has an update	Update für die Chrome-Erweiterung verfügbar
 Turn off company sign-in	Firmenanmeldung ausschalten
-Which service?	Welcher Dienst?
-Who may use it	Wer es nutzen darf
 Whole record	Ganzer Eintrag
 Yesterday	Gestern
 You add each person	Du fügst jede Person hinzu
@@ -748,19 +718,11 @@ Your profile did not load	Dein Profil wurde nicht geladen
 {} action	{} Aktion
 {} actions	{} Aktionen
 {} can use your Chrome	{} kann dein Chrome nutzen
-{} is near its limit	{} ist nahe am Limit
-{} needs attention	{} braucht Aufmerksamkeit
 {} not done	{} nicht ausgeführt
-{} of {}	{} von {}
-{} reached its limit	{} hat das Limit erreicht
-{} thing to solve	{} Sache zu erledigen
-{} things to solve	{} Dinge zu erledigen
 Details	Details
 signed in	hat sich angemeldet
-signed in with a passkey	hat sich mit Passkey angemeldet
 signed out	hat sich abgemeldet
 confirmed the password	hat das Passwort bestätigt
-used a passkey	hat einen Passkey verwendet
 called the company directory	hat das Firmenverzeichnis aufgerufen
 connected|act	hat verbunden
 disconnected|act	hat getrennt
@@ -772,11 +734,8 @@ restored the access of	hat den Zugang wiederhergestellt von
 removed the access of	hat den Zugang entzogen von
 changed the role of	hat die Rolle geändert von
 made a new password for	hat ein neues Passwort erstellt für
-removed the passkeys of	hat die Passkeys entfernt von
 removed the person	hat die Person entfernt
 changed what everyone may do	hat geändert, was alle dürfen
-added a passkey	hat einen Passkey hinzugefügt
-removed a passkey	hat einen Passkey entfernt
 changed their name	hat den eigenen Namen geändert
 changed their email	hat die eigene E-Mail geändert
 changed their photo	hat das eigene Foto geändert
@@ -935,12 +894,6 @@ the base	der Basis
 {} checks passed	{} Checks bestanden
 asked to fix the pull request	hat die Korrektur des Pull Requests verlangt
 Answer the agent first	Antworte zuerst dem Agenten
-Sign out of other devices	Auf anderen Geräten abmelden
-Devices	Geräte
-Signed out of {} other device	Auf {} anderem Gerät abgemeldet
-Signed out of {} other devices	Auf {} anderen Geräten abgemeldet
-No other device was signed in	Kein anderes Gerät war angemeldet
-signed out of their other devices	hat sich auf den anderen Geräten abgemeldet
 Back to delivery	Zurück zur Auslieferung
 went back to the delivery	kehrte zur Auslieferung zurück
 Read the output of	Ausgabe gelesen von
@@ -1018,11 +971,6 @@ reopened a review	hat ein Review wieder geöffnet
 Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen
-Connected apps	Verbundene Apps
-No app is connected yet	Noch keine App verbunden
-Your connected apps did not load	Deine verbundenen Apps wurden nicht geladen
-{} disconnected	{} getrennt
-Disconnect {}	{} trennen
 View tasks	Aufgaben ansehen
 Work on tasks	An Aufgaben arbeiten
 Approve and deliver	Genehmigen und ausliefern
@@ -1040,21 +988,14 @@ Squad|one	Squad
 Account	Konto
 Not recorded	Nicht erfasst
 Model not recorded	Modell nicht erfasst
-Account not recorded	Konto nicht erfasst
 No squad	Ohne Squad
 Deleted squad	Gelöschte Squad
 Nothing used yet	Noch keine Nutzung
 Cost per day	Kosten pro Tag
 Estimated cost over time	Geschätzte Kosten im Zeitverlauf
 Tokens over time	Tokens im Zeitverlauf
-Tasks that used most	Aufgaben mit der meisten Nutzung
-Squad {}	Squad {}
 Per task	Pro Aufgabe
 Untitled	Ohne Titel
-Deleted tasks	Gelöschte Aufgaben
-Their sessions are kept, their names are not	Ihre Sitzungen bleiben erhalten, ihre Namen nicht
-Outside a task	Außerhalb einer Aufgabe
-The settings and other sessions	Die Einstellungen und andere Sitzungen
 Show more	Mehr anzeigen
 The oldest usage was not read	Die älteste Nutzung wurde nicht gelesen
 Usage	Nutzung
@@ -1198,25 +1139,17 @@ Waiting for the queue	Wartet auf die Warteschlange
 Queue paused by the update	Warteschlange durch das Update angehalten
 Queue paused	Warteschlange angehalten
 Waiting for room: {} of {} in use	Wartet auf Platz: {} von {} belegt
-{} now, back to {} once one finishes	{} jetzt, wieder {}, sobald eine endet
-{} now, back to {} once some finish	{} jetzt, wieder {}, sobald einige enden
 Moved to the front of the queue	An den Anfang der Warteschlange gestellt
 Taken out of the queue	Aus der Warteschlange genommen
 Take out of the queue	Aus der Warteschlange nehmen
 Resume the queue	Warteschlange fortsetzen
 Pause the queue	Warteschlange anhalten
 Resume	Fortsetzen
-Running|queue	Läuft
 Paused|queue	Angehalten
-The next one starts when there is room	Die nächste startet, sobald Platz ist
 Paused by the update	Durch das Update angehalten
-It resumes by itself after the update	Läuft nach dem Update von selbst weiter
 Move to front	Nach vorn stellen
-No tasks waiting	Keine wartenden Aufgaben
 Queue|page	Warteschlange
-State	Status
 At the same time	Gleichzeitig
-Waiting|queue	Wartend
 When nothing runs	Wenn nichts läuft
 {} task is running	{} Aufgabe läuft
 {} tasks are running	{} Aufgaben laufen
@@ -1227,7 +1160,6 @@ Wait and update	Warten und aktualisieren
 paused the queue	hat die Warteschlange angehalten
 resumed the queue	hat die Warteschlange fortgesetzt
 moved to the front of the queue	hat an den Anfang der Warteschlange gestellt
-Only what already runs goes on	Nur was bereits läuft, geht weiter
 Click again: loses {} line	Noch einmal klicken: {} Zeile geht verloren
 Click again: loses {} lines	Noch einmal klicken: {} Zeilen gehen verloren
 Click again: stops the agent, loses {} line	Noch einmal klicken: stoppt den Agenten, verliert {} Zeile
@@ -1278,18 +1210,11 @@ How	Wie
 Workers	Worker
 Central server	Zentraler Server
 No connection	Keine Verbindung
-Processor – {} cores	Prozessor – {} Kerne
-Memory – {}	Arbeitsspeicher – {}
-Processor: {}	Prozessor: {}
 Connect worker	Worker verbinden
 Create an API key	Einen API-Schlüssel erstellen
 API keys	API-Schlüssel
-What it is for	Wofür er ist
 Name of the key	Name des Schlüssels
-Create key	Schlüssel erstellen
-Copy it now; it is not shown again	Jetzt kopieren; er wird nicht noch einmal gezeigt
 Copy the key	Den Schlüssel kopieren
-Created on {}	Erstellt am {}
 No API key yet	Noch kein API-Schlüssel
 Your API keys did not load	Deine API-Schlüssel wurden nicht geladen
 {} lost its connection	{} hat die Verbindung verloren
@@ -1300,42 +1225,22 @@ disconnected a worker	hat einen Worker getrennt
 created an API key	hat einen API-Schlüssel erstellt
 deleted an API key	hat einen API-Schlüssel gelöscht
 Delete	Löschen
-Delete {}	{} löschen
 Run it on the other computer	Auf dem anderen Computer ausführen
 With no browser	Ohne Browser
 Needs Docker or Podman	Benötigt Docker oder Podman
-Connects workers and apps with no browser	Verbindet Worker und Apps ohne Browser
 Moves by itself after 15 minutes	Wechselt nach 15 Minuten von selbst
 Tasks at the same time	Aufgaben gleichzeitig
 Search settings	Einstellungen durchsuchen
 AI models	KI-Modelle
 Tools	Tools
-Resets {}|soon	Erneuert sich {}
 Needs the sandbox, which is off	Braucht die Sandbox, die aus ist
 Needs the sandbox, which is on	Braucht die Sandbox, die an ist
-Sees	Sieht
-The tabs it opens, signed in as you	Die Tabs, die er öffnet, mit deiner Anmeldung
-Never touches	Berührt nie
-Your other tabs	Deine anderen Tabs
-Follow and run tasks from another AI app	Aufgaben aus einer anderen KI-App steuern
-Open the app's connector settings	Öffne die Konnektoren in den App-Einstellungen
-Add a custom connector	Füge einen eigenen Konnektor hinzu
-Paste this address	Füge diese Adresse ein
-Run in the terminal	Im Terminal ausführen
-Connected|apps	Verbunden
-This device	Dieses Gerät
-Last used {}	Zuletzt genutzt: {}
-Unknown device	Unbekanntes Gerät
-Signed out	Abgemeldet
 Change password	Passwort ändern
 Current password	Aktuelles Passwort
 New password, 10 characters or more	Neues Passwort, mindestens 10 Zeichen
 Password changed; other devices signed out	Passwort geändert; andere Geräte abgemeldet
-Last access {}	Letzter Zugriff {}
-No recent access	Kein Zugriff in letzter Zeit
 Address people open	Adresse, die alle öffnen
 New in {}	Neu in {}
-signed out of a device	hat sich auf einem Gerät abgemeldet
 changed their password	hat das Passwort geändert
 Resumed	Fortgesetzt
 Move to	Verschieben nach
@@ -1373,3 +1278,21 @@ paused the engineer	hat den Ingenieur pausiert
 resumed the engineer	hat den Ingenieur fortgesetzt
 put a case of the engineer first	hat einen Fall des Ingenieurs vorgezogen
 dismissed a case of the engineer	hat einen Fall des Ingenieurs verworfen
+Block access	Zugriff sperren
+Blocked	Gesperrt
+Commit author	Autor der Commits
+Connect provider	Anbieter verbinden
+Connect tool	Tool verbinden
+Connections	Verbindungen
+Created|key	Erstellt
+Delete user	Benutzer löschen
+Keys	Schlüssel
+MCP address	MCP-Adresse
+New key	Neuer Schlüssel
+Personal	Persönlich
+Production	Produktion
+Team	Team
+Unblock access	Zugriff entsperren
+{} task	{} Aufgabe
+{} tasks	{} Aufgaben
+{} was deleted	{} wurde gelöscht

@@ -8,7 +8,6 @@ fn member(name: &str, active: bool) -> Member {
         role: Role::Viewer,
         active,
         password: true,
-        passkeys: 0,
     }
 }
 

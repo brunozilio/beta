@@ -1,14 +1,7 @@
-import { missing } from "/own/passkey.js";
 import { api, state } from "./app.js";
-import { language, spoke } from "./words.js";
+import { spoke } from "./words.js";
 
 const OFF = { allowed: false, browsers: [] };
-
-async function keys() {
-  const [account, answer] = await Promise.all([api("GET", "/api/account"), fetch(`/api/me?language=${encodeURIComponent(language())}`)]);
-  const me = await answer.json();
-  return { passkeys: account.passkeys, me, owner: state.role === "owner", why: missing(me) };
-}
 
 async function chrome() {
   const answer = await fetch(spoke("/api/browser"));
@@ -16,8 +9,6 @@ async function chrome() {
   if (!answer.ok) throw new Error((await answer.json().catch(() => ({}))).error);
   return answer.json();
 }
-
-const SOURCES = { keys, chrome };
 
 const told = (asking) => asking.then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
 
@@ -41,7 +32,7 @@ export function createPulse() {
   const held = {};
   const heard = new Set();
   const asked = {};
-  const wanted = () => (state.may.drive ? ["keys", "chrome", "accounts"] : ["keys"]);
+  const wanted = () => (state.may.drive ? ["chrome", "accounts"] : []);
 
   function keep(name, found) {
     held[name] = found;
@@ -56,7 +47,7 @@ export function createPulse() {
   async function load(name) {
     const ticket = (asked[name] = (asked[name] || 0) + 1);
     const last = () => ticket === asked[name];
-    const found = await (name === "accounts" ? accounts(last) : told(SOURCES[name]()));
+    const found = await (name === "accounts" ? accounts(last) : told(chrome()));
     if (last()) keep(name, found);
   }
 

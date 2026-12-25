@@ -1,15 +1,14 @@
 import { keep, LANGUAGES, translated } from "/own/language.js";
 import { learnMe, respoken, setTheme, state, THEMES } from "./app.js";
 import { avatar, keepPicture, pictureOf, squarePhoto } from "./avatar.js";
-import { devicesField, passwordField } from "./devices.js";
 import { h, replace } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
-import { passkeysField } from "./passkeys.js";
+import { passwordField } from "./password.js";
 import { dataOf } from "./pictures.js";
 import { rulesField } from "./rules.js";
 import { broken, kept, pageHead, radios, savedMark } from "./setkit.js";
-import { language, many, t } from "./words.js";
+import { language, t } from "./words.js";
 
 const LOOKS = { light: () => t("Light"), dark: () => t("Dark"), system: () => t("System") };
 
@@ -31,7 +30,6 @@ function looks() {
 
 export function mountProfile(box, ctx) {
   const saved = savedMark();
-  const keys = passkeysField(() => ctx.pulse.load("keys"));
   const picker = h("input.us-file", { type: "file", accept: "image/png,image/jpeg,image/webp", tabindex: "-1", "aria-hidden": "true", onchange: take });
   const photo = h("div.pro-photo");
   const name = kept(t("Name"), { autocomplete: "name", most: 64, save: (text) => store("PUT", "/api/profile", { name: text === mine.given ? "" : text }) });
@@ -67,6 +65,7 @@ export function mountProfile(box, ctx) {
     name.input.placeholder = told.given;
     name.learn(told.display || told.given);
     email.learn(told.email || "");
+    secret.hidden = !told.password;
     const known = state.people.find((each) => each.id === told.id);
     if (known) Object.assign(known, { name: told.name, photo: told.photo });
     learnMe(told);
@@ -107,16 +106,6 @@ export function mountProfile(box, ctx) {
     if (made !== picture) portray(made, "PUT");
   }
 
-  function paintKeys() {
-    const { value, problem } = ctx.pulse.of("keys");
-    secret.hidden = !value || Boolean(value.owner) || value.passkeys === null;
-    if (problem) return keys.note(broken(problem, () => ctx.pulse.load("keys")));
-    if (!value) return;
-    if (value.owner) return keys.note(t("The owner keeps no passkeys"));
-    if (value.passkeys === null) return keys.note(t("The company account keeps no passkeys"));
-    keys.show(value, value.me);
-  }
-
   async function load() {
     const told = await ctx.api("GET", "/api/profile").catch(() => null);
     if (!told) return replace(fields, broken(t("Your profile did not load"), load));
@@ -125,29 +114,14 @@ export function mountProfile(box, ctx) {
     replace(fields, line(t("Photo"), photo), line(t("Name"), name.input), line(t("Email"), email.input));
   }
 
-  async function others(event) {
-    const button = event.currentTarget;
-    button.disabled = true;
-    const told = await ctx.ask("POST", "/api/leave/others");
-    button.disabled = false;
-    if (told) signed.load();
-    if (told) ctx.toast(told.ended ? many("Signed out of {} other device", "Signed out of {} other devices", told.ended) : t("No other device was signed in"));
-  }
-
-  const signed = devicesField();
-  const secret = line(t("Password"), passwordField(signed.load));
+  const secret = line(t("Password"), passwordField());
   secret.hidden = true;
-  const devices = [signed.element, h("button.btn", { type: "button", onclick: others }, t("Sign out of other devices"))];
   spoken.textContent = LANGUAGES[language()] || language();
   spoken.setAttribute("aria-label", `${t("Language")}: ${spoken.textContent}`);
   const rules = state.may.drive && !state.may.manage ? rulesField() : null;
-  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), secret, line(t("Passkeys"), keys.element), line(t("Devices"), devices), rules));
+  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), secret, rules));
   load();
-  paintKeys();
-  if (ctx.act === "passkey") keys.add();
-  const quiet = ctx.pulse.hear((which) => which === "keys" && paintKeys());
   return {
-    destroy: quiet,
     keep: () => "language",
     take: () => (saved.say(), spoken.focus({ preventScroll: true })),
   };

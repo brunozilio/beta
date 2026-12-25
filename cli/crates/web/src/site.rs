@@ -6,7 +6,7 @@ use crate::door::Door;
 use crate::keys;
 use crate::mcp::Calls;
 use crate::oauth::{self, Documents};
-use crate::{pages, passkeys, wording};
+use crate::{pages, wording};
 use access::{People, Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
@@ -19,13 +19,11 @@ const HELD: &str = "the server is about to update; nothing can be changed for no
 const UPDATE: &str = "/api/server/update";
 const APPS: &str = "/oauth/";
 pub(crate) const CREW: &str = "/api/worker/";
-const SIGNS: [&str; 7] = [
+const SIGNS: [&str; 5] = [
     "/api/enter",
     "/api/leave",
     "/api/stay",
     "/api/sso/saml",
-    "/api/passkey/ask",
-    "/api/passkey/enter",
     "/api/oauth/approve",
 ];
 const COOKIE: &str = "entry";
@@ -56,7 +54,7 @@ pub struct Site {
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
 
-pub fn serve(mut site: Site) -> Result<Server, String> {
+pub fn serve(site: Site) -> Result<Server, String> {
     let ready: Arc<OnceLock<Site>> = Arc::default();
     let serving = Arc::clone(&ready);
     let handler: Handler = Arc::new(move |request, responder| match serving.get() {
@@ -64,18 +62,8 @@ pub fn serve(mut site: Site) -> Result<Server, String> {
         None => refuse(responder, 503, "the server is starting; try again"),
     });
     let server = httpd::serve(&site.address, WORKERS, handler)?;
-    let host = site.address.rsplit_once(':').map_or("", |(host, _)| host);
-    site.address = format!("{host}:{}", server.port);
     let _ = ready.set(site);
     Ok(server)
-}
-
-pub(crate) fn port(host: &str) -> &str {
-    let rest = match host.strip_prefix('[') {
-        Some(rest) => rest.split_once(']').map_or("", |(_, rest)| rest),
-        None => host.split_once(':').map_or("", |(_, rest)| rest),
-    };
-    rest.strip_prefix(':').unwrap_or(rest)
 }
 
 pub(crate) fn bare(host: &str) -> &str {
@@ -221,17 +209,13 @@ impl Site {
             ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
-            ("GET", "/api/me/devices") => self.devices(request, responder),
-            ("POST", "/api/leave/device") => self.ends(request, responder),
             ("POST", "/api/me/password") => self.repassword(request, responder),
-            ("POST", "/api/leave/others") => self.alone(request, responder),
             ("POST", "/api/stay") => self.stay(request, responder),
             (_, oauth::RESOURCE) => self.mcp(request, responder),
             ("POST", path) if path.starts_with(CREW) => self.worker(request, responder),
             (_, path) if keys::takes(path) => self.keys(request, responder),
             (_, path) if oauth::takes(path) => self.oauth(request, responder),
             (_, path) if browsers::takes(path) => self.browser(request, responder),
-            (_, path) if passkeys::takes(path) => self.passkey(request, responder),
             (_, path) if self.boards(path, request) => self.relay(request, responder),
             ("GET", path) => match pages::page(path) {
                 Some(page) => {
@@ -266,7 +250,6 @@ impl Site {
             ("id", id.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("sso", Value::Bool(self.sign_on.is_some())),
-            ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),
             ("language", Value::String(language.to_string())),
             ("saved", Value::Bool(saved.is_some())),

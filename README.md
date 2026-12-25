@@ -57,7 +57,7 @@ O quadro mostra cada tarefa em sua etapa: Briefing, Plano, Construção, Revisã
 | **[Aplicativos conectados](cli/README.md#aplicativos-conectados-mcp)** | O servidor também é um servidor MCP: de um cliente como o Claude ou o ChatGPT você abre tarefas, aprova planos e cuida do quadro. |
 | **[Workers](cli/README.md#trabalhadores)** | Outras máquinas compilam e testam no lugar do servidor. Em cada uma, `beta worker connect <endereço do servidor>`. |
 | **Browser** | Com a extensão instalada, o agente confere telas no seu Chrome. |
-| **Acesso do time** | Usuário e senha, passkey ou a conta da empresa (OpenID Connect ou SAML), com os papéis `viewer`, `approver`, `operator` e `admin`. |
+| **Acesso do time** | Usuário e senha ou a conta da empresa (OpenID Connect ou SAML), com os papéis `viewer`, `approver`, `operator` e `admin`. |
 | **Memória e habilidades** | O agente lembra das suas preferências e segue as skills guardadas no repositório. |
 | **[Sandbox](cli/README.md#sandbox)** | Os comandos rodam num contêiner que só enxerga a pasta do projeto; a rede do contêiner vem ligada. `beta server`, usado na instalação em servidor, liga o Docker se o `config.json` não disser outra coisa. Com `beta web`, no seu computador, o sandbox vem desligado e os comandos rodam direto na máquina: para ligar, ponha `"sandbox": "docker"` (ou `"podman"`) no `config.json`. |
 | **Vigias, custos e métricas** | `/watch` investiga alertas e eventos, `/status` mostra o custo e `/metrics` soma o uso e as entregas. |

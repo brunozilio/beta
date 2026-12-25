@@ -2,7 +2,6 @@ import { drawing, el, field, logo, post } from "./dom.js";
 import { watchFocus } from "./focus.js";
 import { endedNote } from "./kept.js";
 import { settle, speaking, wanted } from "./language.js";
-import { recognized } from "./passkey.js";
 import { NEXT, enterBoard, keepPlace, remember } from "./place.js";
 import { asksAccess, permitting } from "./authorize.js";
 
@@ -32,25 +31,11 @@ async function begin(step = entering) {
   else opening(me);
 }
 
-function others(me) {
-  const { words, sso } = me;
-  const said = el("p", { class: "said", role: "status" });
-  const passkey = async () => {
-    said.textContent = "";
-    const why = await recognized(me);
-    if (why === null) begin();
-    else said.textContent = why;
-  };
-  const tile = (name, icon, given) => el(given.href ? "a" : "button", { class: "tile", type: given.href ? null : "button", ...given }, drawing(icon), name);
+function others({ words, sso }) {
+  if (!sso) return null;
   return [
     el("p", { class: "or" }, el("span", {}, words.or)),
-    el(
-      "div",
-      { class: sso ? "tiles" : "tiles one" },
-      tile("Passkey", "passkey", { onclick: passkey }),
-      sso ? tile("SSO", "company", { href: "/api/sso", title: words.sso, onclick: () => keepPlace() }) : null,
-    ),
-    said,
+    el("a", { class: "tile", href: "/api/sso", title: words.sso, onclick: () => keepPlace() }, drawing("company"), "SSO"),
   ];
 }
 

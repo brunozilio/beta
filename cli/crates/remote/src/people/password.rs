@@ -80,7 +80,6 @@ pub fn set(home: &Path, name: &str, role: Option<Role>, password: &str) -> Resul
                     .ok_or_else(|| format!("nobody named {name} has access; say the role too"))?,
                 digest: String::new(),
                 password: kept,
-                passkeys: Vec::new(),
                 off: false,
             }),
         }

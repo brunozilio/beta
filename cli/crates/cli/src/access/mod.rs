@@ -6,7 +6,6 @@ use std::path::Path;
 use words::tr;
 
 const ACCESS: &str = "access";
-const ALL: &str = "all";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
@@ -14,13 +13,11 @@ pub enum Asked {
     Add(String, Role),
     Remove(String),
     Password(String, Option<Role>),
-    Passkeys(String),
-    NoPasskey(String, Option<String>),
 }
 
 fn help() -> String {
     tr!(
-        "{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.",
+        "{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input.",
         sys::brand::name()
     )
 }
@@ -52,12 +49,6 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
             (*name).to_string(),
             Role::named(role),
         ))),
-        ["passkeys", name] => Ok(Some(Asked::Passkeys((*name).to_string()))),
-        ["passkeys", name, "remove", passkey @ ..] if !passkey.is_empty() => {
-            let passkey = passkey.join(" ");
-            let one = (passkey != ALL).then_some(passkey);
-            Ok(Some(Asked::NoPasskey((*name).to_string(), one)))
-        }
         ["remove", name] => Ok(Some(Asked::Remove((*name).to_string()))),
         _ => Err(help()),
     }
@@ -86,13 +77,7 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
             if people.is_empty() {
                 return Ok(tr!("Only you have access.").to_string());
             }
-            let line = |each: &people::Person| {
-                let passkeys = match each.passkeys.len() {
-                    0 => String::new(),
-                    count => format!("  {}", tr!("passkeys: {}", count)),
-                };
-                format!("{}  {}{passkeys}", each.name, each.role.name())
-            };
+            let line = |each: &people::Person| format!("{}  {}", each.name, each.role.name());
             Ok(people.iter().map(line).collect::<Vec<_>>().join("\n"))
         }
         Asked::Add(name, role) => {
@@ -109,21 +94,6 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
             let role = role.map_or("", Role::name);
             by_hand(home, "access password", &[("person", name), ("as", role)]);
             Ok(tr!("{} signs in with the new password.", name))
-        }
-        Asked::Passkeys(name) => {
-            let people = people::all(home);
-            let found = people.iter().find(|each| each.name == *name);
-            let found = found.ok_or_else(|| format!("nobody named {name} has access"))?;
-            if found.passkeys.is_empty() {
-                return Ok(tr!("{} has no passkeys.", name));
-            }
-            let names = found.passkeys.iter().map(|each| each.name.as_str());
-            Ok(names.collect::<Vec<_>>().join("\n"))
-        }
-        Asked::NoPasskey(name, passkey) => {
-            people::drop_named(home, name, passkey.as_deref())?;
-            by_hand(home, "access passkey remove", &[("person", name)]);
-            Ok(tr!("That no longer opens this server for {}.", name))
         }
         Asked::Remove(name) => {
             people::remove(home, name)?;

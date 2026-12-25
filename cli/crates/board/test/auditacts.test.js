@@ -47,7 +47,7 @@ test("every kind of act the audit keeps has a phrase of its own", () => {
   const found = kinds();
   assert.deepEqual([...found].filter((did) => !knownAct(did)), []);
   assert.ok(found.size > 100, String(found.size));
-  for (const known of ["session start", "server start", "thread reopen", "second opinion", "plan accept", "browser install", "enter with a passkey", "watch pause", "tool", "session end"]) assert.ok(found.has(known), known);
+  for (const known of ["session start", "server start", "thread reopen", "second opinion", "plan accept", "browser install", "watch pause", "tool", "session end"]) assert.ok(found.has(known), known);
   assert.deepEqual([...found].filter((did) => !knownAct(did)), []);
 });
 
@@ -60,6 +60,16 @@ test("an act with changing parts is known by its first word, and one a plugin br
   assert.equal(actName("sparkle add"), "Sparkle add");
   assert.equal(wayName("terminal"), "Terminal");
   assert.equal(wayName("pager"), "pager");
+});
+
+test("an act an older version kept and this one no longer does is still told by its own name", () => {
+  const older = ["enter with a passkey", "passkey added", "passkey removed", "leave device", "leave others"].map((did, at) => ({ own: false, who: "ana", did, at: at + 1, outcome: "done", class: "Authentication", fields: [] }));
+  assert.deepEqual(older.map((entry) => actName(entry.did)), ["Enter with a passkey", "Passkey added", "Passkey removed", "Leave device", "Leave others"]);
+  for (const entry of older) assert.deepEqual(aboutOf(entry, summaryOf(entry)), []);
+  const taken = { class: "API Activity", did: "access passkey remove", fields: [["unmapped.person", "ana"]], links: {} };
+  assert.equal(actName(taken.did), "Access passkey remove");
+  assert.deepEqual(aboutOf(taken, summaryOf(taken)), ["ana"]);
+  assert.equal(groupText(older.slice(0, 2)), "enter with a passkey · passkey added");
 });
 
 test("the program, the owner and nobody known are named for a person to read", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers } from "../page/accountview.js";
-import { hush, hushed, todosOf } from "../page/homeview.js";
+import { needing } from "../page/needs.js";
 import { nearLimit, stepOf } from "../page/setkit.js";
 import { groupsOf, pageAt, readSettings, settingsHash } from "../page/settingspages.js";
 import { fullest, inOrder, shortOf, shownOf } from "../page/providers.js";
@@ -162,16 +162,17 @@ test("the GitHub row cancels a sign-in under way, disconnects one's own and conn
 const ALL = { approve: true, drive: true, manage: true };
 const pages = (may) => groupsOf(may).map((group) => group.pages.map((page) => page.id));
 
-test("the menu has a part for you and one for everyone, which only an administrator sees", () => {
-  assert.deepEqual(pages(ALL), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "keys", "browser"], ["people", "signin", "queue", "server", "activity"]]);
-  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "keys", "browser"]]);
-  assert.deepEqual(pages({}), [["home"], ["profile", "alerts", "usage", "apps", "keys"]]);
+test("the menu goes by subject and shows each person only the pages they may open", () => {
+  assert.deepEqual(groupsOf(ALL).map((group) => group.name), ["Personal", "Connections", "Team", "Production"]);
+  assert.deepEqual(pages(ALL), [["profile", "alerts"], ["accounts", "keys", "browser"], ["people", "signin", "activity"], ["queue", "usage", "server"]]);
+  assert.deepEqual(pages({ drive: true }), [["profile", "alerts"], ["accounts", "keys", "browser"], ["usage"]]);
+  assert.deepEqual(pages({}), [["profile", "alerts"], ["keys"], ["usage"]]);
 });
 
-test("every address Settings ever had opens the page that holds it now, or the overview", () => {
-  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "server", users: "people", permissions: "people", audit: "activity", activity: "activity", gone: "home", "": "home" };
+test("every address Settings ever had opens the page that holds it now, or the profile", () => {
+  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "server", users: "people", permissions: "people", audit: "activity", activity: "activity", apps: "keys", home: "profile", gone: "profile", "": "profile" };
   for (const [old, now] of Object.entries(moved)) assert.equal(pageAt(ALL, old).id, now, old);
-  assert.equal(pageAt({ drive: true }, "audit").id, "home");
+  assert.equal(pageAt({ drive: true }, "audit").id, "profile");
   assert.deepEqual(readSettings("#/settings/activity?who=ana"), ["activity"]);
   assert.deepEqual(readSettings("#/settings").map(String), ["undefined"]);
   assert.equal(readSettings("#/settingsx"), null);
@@ -185,41 +186,18 @@ test("the arrows go around a row of choices and nothing else moves them", () => 
 
 const window = (used) => [{ id: "seven_day", label: "Week", used, resets: null }];
 const account = (id, more = {}) => ({ id, label: id, connected: true, from: "own", windows: window(10), ...more });
-const now = { may: ALL, allowed: { own: true, tools: true, sandboxed: true } };
-const todo = (told, more = {}, quiet = []) => todosOf(told, { ...now, ...more }, quiet).map((each) => each.id);
-
-test("the overview says only what the data shows: a broken account, a limit at hand, no passkey, no extension", () => {
-  const told = {
-    accounts: { accounts: [account("claude", { windows: window(93) }), account("grok", { error: "expired" }), account("openai")] },
-    keys: { passkeys: [], owner: false, why: null },
-    chrome: { allowed: true, paused: false, browsers: [] },
-  };
-  assert.deepEqual(todo(told), ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]);
-  assert.deepEqual(todo(told, {}, ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]), ["broken:grok"]);
-  assert.deepEqual(todo({}), []);
+test("a page asks for attention only for what its person can mend", () => {
+  const found = (accounts) => ({ accounts: { accounts } });
+  assert.deepEqual(needing(found([account("claude"), account("openai")]), ALL), []);
+  assert.deepEqual(needing(found([account("claude", { windows: window(93) })]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([account("grok", { error: "expired" })]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([]), { drive: true }), []);
+  assert.deepEqual(needing({}, ALL), []);
+  const chrome = (more) => ({ chrome: { allowed: true, browsers: [{ outdated: true }], ...more } });
+  assert.deepEqual(needing(chrome({}), { drive: true }), ["browser"]);
+  assert.deepEqual(needing(chrome({ paused: true }), { drive: true }), []);
   assert.equal(nearLimit(89), false);
-});
-
-test("nobody is asked for what they cannot do", () => {
-  const accounts = { accounts: [account("claude", { from: "server", error: "expired", windows: window(99) })] };
-  const operator = { may: { drive: true }, allowed: { own: true } };
-  assert.deepEqual(todo({ accounts }, operator), []);
-  assert.deepEqual(todo({ accounts: { accounts: [] } }, operator), []);
-  assert.deepEqual(todo({ accounts: { accounts: [] } }), ["none"]);
-  assert.deepEqual(todo({ keys: { passkeys: null } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], owner: true } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], why: "no https" } }), []);
-  assert.deepEqual(todo({ chrome: { allowed: true, paused: true, browsers: [] } }), []);
-  assert.deepEqual(todo({ chrome: { allowed: true, browsers: [{ outdated: true }] } }), ["chrome:old"]);
-});
-
-test("what was put off is remembered, and a broken memory is an empty one", () => {
-  const kept = {};
-  const store = { getItem: (name) => kept[name] ?? null, setItem: (name, value) => (kept[name] = value) };
-  hush("passkey", store);
-  hush("passkey", store);
-  assert.deepEqual(hushed(store), ["passkey"]);
-  assert.deepEqual(hushed({ getItem: () => "{" }), []);
 });
 
 const own = {
