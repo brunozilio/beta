@@ -8,6 +8,7 @@ pub use ledger::Ledger;
 pub use tally::{Spans, counts};
 
 use crate::board::Board;
+use crate::people::Person;
 use crate::routes::{Call, Told, refuse};
 use crate::value::{figure, object};
 use crate::web::asked;
@@ -15,7 +16,7 @@ use json::Value;
 use ledger::Kept;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Error, Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tally::Wanted;
 use view::{Entry, entry};
 
@@ -119,9 +120,28 @@ pub fn page(
     Ok(object(vec![("lines", Value::Array(lines)), ("next", next)]))
 }
 
+fn path(home: &Path) -> PathBuf {
+    home.join("logs").join("audit.jsonl")
+}
+
+pub fn recorded(home: &Path, did: &str, (task, pull): (&str, &str)) -> bool {
+    let filter = Filter {
+        words: pull.to_lowercase(),
+        who: Person::server().id,
+        did: did.to_string(),
+        ..Filter::default()
+    };
+    let (lines, _) = read(&path(home), None, &filter).unwrap_or_default();
+    let mut found = lines
+        .iter()
+        .filter_map(|line| entry(line.get("record")?.clone()));
+    let about = |found: &Entry| found.links.contains(&("task", task.to_string()));
+    !pull.is_empty() && found.any(|found| about(&found) && found.field("pull") == pull)
+}
+
 impl Board {
     pub(crate) fn audited(&self, call: &Call) -> Told {
-        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+        let file = path(&self.flow.delivery.home);
         let filter = Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
         if asked(call.query, "counts").is_some() {
             let spans = Spans::asked(call.query).map_err(|why| refuse(400, &why))?;

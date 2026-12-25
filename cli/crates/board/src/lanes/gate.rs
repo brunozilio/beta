@@ -82,6 +82,18 @@ impl Flow {
     }
 
     pub(crate) fn begins(&self, id: &str, kind: Kind, make: impl FnOnce(&mut Card) -> Work) {
+        self.begins_if(id, kind, (|_: &mut Card| true, make));
+    }
+
+    pub(crate) fn begins_if(
+        &self,
+        id: &str,
+        kind: Kind,
+        (may, make): (
+            impl FnOnce(&mut Card) -> bool,
+            impl FnOnce(&mut Card) -> Work,
+        ),
+    ) {
         let places = self.places();
         let mut held = self.lanes.held();
         held.full = self.tidy.short(held.full);
@@ -91,6 +103,9 @@ impl Flow {
         let others = self.store.light();
         let by = self.runner.person(id);
         let work = self.store.change(id, |card| {
+            if !may(card) {
+                return None;
+            }
             let own = placed(card);
             let at = since(card).unwrap_or((now() as i64).max(last.unwrap_or(0) + 1));
             let answers = answering(card);

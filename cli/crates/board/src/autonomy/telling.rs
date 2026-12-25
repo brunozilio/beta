@@ -1,5 +1,6 @@
 use super::{FAIL, MERGES, PULL, named, noted, own};
 use crate::acts::MERGE;
+use crate::audit::recorded;
 use crate::card::Card;
 use crate::due::{ASKED, claim, landing};
 use crate::flow::Flow;
@@ -88,7 +89,7 @@ impl Flow {
         self.tells_pull(id, (&name(each), &words), object(taken));
     }
 
-    pub(super) fn asks(&self, id: &str, each: &Open, method: &str) {
+    pub(super) fn asks(&self, id: &str, each: &Open, method: &str) -> Result<(), String> {
         let asked = object(vec![
             ("pull", string(name(each))),
             ("number", string(each.place().1)),
@@ -100,7 +101,7 @@ impl Flow {
                 set(due, ASKED, asked);
             }
         });
-        self.store.save();
+        self.store.save()
     }
 
     pub(crate) fn tells_cut(&self, id: &str, asked: &Value) {
@@ -153,7 +154,9 @@ impl Flow {
 
     fn records(&self, id: &str, told: &Told, (method, line): (&str, &str)) {
         let fields = [("method", method), ("pull", told.url), ("risk", line)];
-        self.did(id, MERGE, &fields);
+        if !recorded(&self.delivery.home, MERGE, (id, told.url)) {
+            self.did(id, MERGE, &fields);
+        }
         let number = told.number;
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");

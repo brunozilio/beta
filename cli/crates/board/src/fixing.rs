@@ -1,4 +1,4 @@
-use crate::begins::Work;
+use crate::begins::{Kind, Work};
 use crate::board::Board;
 use crate::card::{Card, item_id};
 use crate::fixing::prompts::{repairing, resolving, was};
@@ -199,16 +199,22 @@ impl Flow {
         let Some((bad, words)) = known(what) else {
             return;
         };
-        let begun = self.store.change(id, |card| {
-            let begun = needed(card, bad) && !active(card) && may(card);
-            if begun {
+        let may = |card: &mut Card| {
+            let may = needed(card, bad) && !active(card) && may(card);
+            if may {
                 card.set(FIXING, marked(what, true));
             }
-            begun.then(|| card.text("effort").to_string())
-        });
-        if let Some(effort) = begun.flatten() {
-            self.speak(id, (words, Vec::new()), (&effort, None), 0);
-        }
+            may
+        };
+        let make = |card: &mut Card| {
+            let (text, images) = starting::joined(card, (words.to_string(), Vec::new()));
+            Work {
+                images,
+                fix: attempt(card, &text).to_string(),
+                ..Work::new(Kind::Say, text)
+            }
+        };
+        self.begins_if(id, Kind::Say, (may, make));
     }
 }
 

@@ -8,7 +8,7 @@ use crate::queue::Waiting;
 use crate::routes::{Call, Refused};
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::trouble::{CHECKS, CONFLICT, noticed};
-use crate::value::{list, set, string, text, within};
+use crate::value::{list, object, set, string, text, within};
 use crate::{Asked, Board, Opening, Person, syncing, tasks};
 use access::Role;
 use json::Value;
@@ -77,6 +77,8 @@ done
 const LOW: &str = r#"{"needs":false,"line":"C1 I1 R1 K1 = 4, autonomous"}"#;
 const HIGH: &str = r#"{"needs":true,"line":"C1 I1 R2 K1 = 5, guided"}"#;
 
+const AUDIT: &str = "home/logs/audit.jsonl";
+
 struct Ids;
 
 impl sdk::ports::Random for Ids {
@@ -94,6 +96,13 @@ struct Bench {
     board: Arc<Board>,
 }
 
+fn appended(path: &Path, line: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut options = fs::OpenOptions::new();
+    let mut file = options.append(true).create(true).open(path).unwrap();
+    writeln!(file, "{line}").unwrap();
+}
+
 fn opened(folder: &Scratch) -> Arc<Board> {
     for (name, script) in [("bin/gh", GH), ("bin/agent", AGENT)] {
         folder.write(name, script);
@@ -103,12 +112,13 @@ fn opened(folder: &Scratch) -> Arc<Board> {
     let path = format!("{}/bin:{}", folder.text(), environment[0].1);
     environment.push(("PATH".to_string(), path));
     environment.push(("DIR".to_string(), folder.text()));
-    let path = folder.0.join("acts");
+    let (path, audit) = (folder.0.join("acts"), folder.0.join(AUDIT));
     let noted = move |person: &crate::Person, did: &str, fields: &[(&str, &str)]| {
-        let mut options = fs::OpenOptions::new();
-        let mut file = options.append(true).create(true).open(&path).unwrap();
+        let mut line = vec![("id", string(&person.id)), ("did", string(did))];
+        line.extend(fields.iter().map(|(name, value)| (*name, string(*value))));
+        appended(&audit, &object(line).to_json());
         let fields: Vec<String> = fields.iter().map(|(n, v)| format!(" {n}={v}")).collect();
-        writeln!(file, "{} {did}{}", person.id, fields.concat()).unwrap();
+        appended(&path, &format!("{} {did}{}", person.id, fields.concat()));
     };
     Board::open(Opening {
         home: folder.0.join("home"),
@@ -1735,6 +1745,7 @@ fn a_merge_github_took_right_before_a_restart_is_still_told_as_the_server_s() {
         bench.held(hook, || bench.looks(), || cut = Some(bench.card()));
         bench.rests();
         bench.folder.write("acts", "");
+        bench.folder.write(AUDIT, "");
         flow.store.change(ID, |card| *card = cut.unwrap());
         flow.recover();
         bench.rests();
@@ -1794,6 +1805,93 @@ fn what_a_person_does_while_the_try_is_kept_on_disk_still_stops_the_merge() {
         bench.rests();
         assert_eq!(bench.merges(), 0, "{name}");
         assert!(bench.notes(MERGES).is_empty(), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_try_that_could_not_be_kept_on_disk_never_reaches_github() {
+    let bench = bench("alone-kept-full", MERGES, LOW);
+    let draft = bench.board.flow.data.join("cards.json.new");
+    waited(|| bench.board.flow.data.join("cards.json").exists());
+    fs::create_dir(&draft).unwrap();
+    for _ in 0..2 {
+        bench.looks();
+        bench.rests();
+    }
+    assert_eq!(bench.merges(), 0);
+    let notes = bench.notes(MERGES);
+    let why = "The merge waits for you, it failed on its own: cannot write";
+    assert!(notes.len() == 1 && notes[0].starts_with(why), "{notes:?}");
+    fs::remove_dir(&draft).unwrap();
+    assert_eq!(bench.clicks_merge(), 200);
+    assert_eq!(bench.merges(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_of_its_own_is_never_kept_without_the_work_it_waits_for() {
+    for (name, full) in [("alone-kept-room", false), ("alone-kept-line", true)] {
+        let bench = bench(name, FIXES, HIGH);
+        let holder = full.then(|| crowded(&bench.board));
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        let changes = bench.board.listeners.listen();
+        bench.looks();
+        if let Some(holder) = holder {
+            assert!(crate::lanes::queued(&bench.card()), "{name}");
+            emptied(&bench.board, &holder);
+        }
+        bench.hears(&["pull request fail."]);
+        bench.rests();
+        let all = changes.try_iter().map(|each| Card((*each).clone()));
+        let own = all.filter(|card| card.id() == ID && crate::fixing::alone(card));
+        let waits = |card: &Card| crate::starting::starts(card) || crate::lanes::queued(card);
+        let kept: Vec<bool> = own
+            .map(|card| waits(&card) || crate::fixing::has_begun(&card))
+            .collect();
+        assert!(!kept.is_empty() && kept.iter().all(|kept| *kept), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_merge_told_right_before_a_restart_is_not_told_twice() {
+    for (name, queue) in [("alone-twice-in", false), ("alone-twice-queue", true)] {
+        let bench = bench(name, MERGES, LOW);
+        let flow = &bench.board.flow;
+        if queue {
+            bench.folder.write("queue", "");
+        }
+        let changes = bench.board.listeners.listen();
+        bench.looks();
+        bench.rests();
+        bench.folder.write("state.7", "MERGED");
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.acts("task merge").len(), 1, "{name}");
+        let held = |value: Option<&Value>| value.is_some_and(|value| *value != Value::Null);
+        let waits = |card: &Card| {
+            let mut items = card.items().iter();
+            held(card.0.get("due").and_then(|due| due.get("asked")))
+                || items.any(|item| held(item.get("taken")))
+        };
+        let all = changes.try_iter().map(|each| Card((*each).clone()));
+        let cut = all.filter(|card| card.id() == ID && waits(card)).last();
+        flow.store.change(ID, |card| *card = cut.unwrap());
+        flow.recover();
+        bench.rests();
+        for _ in 0..2 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), 1, "{name}");
+        assert_eq!(bench.acts("task merge").len(), 1, "{name}");
+        assert!(!waits(&bench.card()), "{name}");
+        let notes = bench.notes(MERGES);
+        let last = notes.last().unwrap();
+        assert!(last.contains("merged without a review"), "{name} {last}");
         bench.board.stop();
     }
 }

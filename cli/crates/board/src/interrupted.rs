@@ -218,7 +218,7 @@ impl Flow {
             true => card.set(PARKED, Value::Null),
             false => marked(card),
         });
-        self.store.save();
+        let _ = self.store.save();
         self.runner.acting(id, &by);
         let after = if *wait == 0 { 0 } else { now() + wait };
         if unstarted(&card) {

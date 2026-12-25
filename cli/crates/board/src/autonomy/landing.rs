@@ -99,7 +99,10 @@ impl Flow {
             }
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
-            self.asks(id, each, method);
+            if let Err(why) = self.asks(id, each, method) {
+                self.tells_failed(id, each, &why);
+                return Err(Held::Waits);
+            }
             if !self.allows(id) {
                 return Err(Held::Waits);
             }
