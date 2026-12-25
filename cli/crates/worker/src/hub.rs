@@ -136,7 +136,7 @@ impl Hub {
         let knows = link.seen.knows.iter().any(|each| each == DRAFT);
         if spec.posture == Posture::Draft && !knows {
             return Err(Closed::Old(format!(
-                "{} runs an older version of the program, which cannot run a prototype; update it on that machine and connect it again",
+                "{} cannot run a prototype: it runs an older version of the program, or its Docker is older than 26; update them on that machine and connect it again",
                 link.seen.name
             )));
         }

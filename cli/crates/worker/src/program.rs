@@ -91,6 +91,8 @@ impl Worker {
             houses: Arc::clone(&houses),
             runs: Runs::default(),
         };
+        let drafts = mounting::parts((&self.runtime, &houses.label));
+        let knows: Vec<Value> = drafts.then(|| string(DRAFT)).into_iter().collect();
         let boot = crate::relay::random()?;
         let (mut heard, mut reached) = (0, None);
         loop {
@@ -105,7 +107,7 @@ impl Worker {
                 ("used", figure(used)),
                 ("heard", figure(heard)),
                 ("lacks", string(&houses.stock.lacking())),
-                ("knows", Value::Array(vec![string(DRAFT)])),
+                ("knows", Value::Array(knows.clone())),
             ]);
             match line.ask("next", &asked) {
                 Ok(told) => {

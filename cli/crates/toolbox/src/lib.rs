@@ -4,6 +4,7 @@ pub mod calendar;
 pub mod diff;
 pub mod drawing;
 pub mod figures;
+pub mod held;
 pub mod line;
 pub mod pieces;
 pub mod preview;

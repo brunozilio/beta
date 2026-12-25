@@ -7,11 +7,11 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
+use toolbox::prototype::PICTURE;
 
 const WIDE: (u32, u32) = (320, 1600);
 const TALL: (u32, u32) = (200, 2400);
 const LONGEST: usize = 2_000;
-const MOST: u64 = 20 * 1024 * 1024;
 const NEEDED: u64 = 700 * 1024 * 1024;
 const LOOK: Duration = Duration::from_millis(50);
 const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -123,8 +123,8 @@ fn picture((taken, said): (bool, Vec<u8>), shot: &Shot) -> Result<Vec<u8>, Strin
     }
     let sides = (side(&said, SIDES), side(&said, SIDES + 4));
     match said.starts_with(SIGNATURE) && sides == (Some(shot.width), Some(shot.height)) {
-        true if said.len() as u64 <= MOST => Ok(said),
-        true => Err("the picture is over 20 MB; make the screen smaller".to_string()),
+        true if said.len() as u64 <= PICTURE => Ok(said),
+        true => Err("the picture is over 5 MB, more than the board keeps; make the screen smaller or use lighter images".to_string()),
         false => Err("the browser answered something that is not the picture asked".to_string()),
     }
 }
@@ -156,7 +156,7 @@ fn answered(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, Vec
     let reading = thread::spawn(move || {
         let mut said = Vec::new();
         if let Some(output) = output {
-            let _ = output.take(MOST + 1).read_to_end(&mut said);
+            let _ = output.take(PICTURE + 1).read_to_end(&mut said);
         }
         said
     });

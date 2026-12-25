@@ -1,4 +1,5 @@
 use super::keeping::Kept;
+use super::prompts::{MOVED, NOT_SHOWN};
 use super::{ASKS, is, keep, runs, summed};
 use crate::card::Card;
 use crate::flow::Flow;
@@ -12,6 +13,7 @@ use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use toolbox::prototype::{CHANGES, PATCH, Shown, TOOL};
+use toolbox::tasks::ANSWER;
 
 const PICTURE: &str = ".png";
 
@@ -28,6 +30,12 @@ fn written(file: &Path, bytes: &[u8]) -> Result<(), String> {
     let opened = options.write(true).create_new(true).mode(0o600).open(file);
     let written = opened.and_then(|mut opened| opened.write_all(bytes));
     written.map_err(|error| format!("cannot write {}: {error}", file.display()))
+}
+
+fn answered(folder: &Path, why: &str) -> std::io::Result<()> {
+    let draft = folder.join(format!("{ANSWER}.new"));
+    fs::write(&draft, why)?;
+    fs::rename(&draft, folder.join(ANSWER))
 }
 
 fn waiting(item: &Value) -> bool {
@@ -47,27 +55,26 @@ fn placed(card: &mut Card, (input, images): (Value, Value)) -> bool {
 
 impl Flow {
     pub(crate) fn prototyped(&self, id: &str, event: &Value) {
-        let Ok(card) = self.card(id) else {
+        let Some(card) = self
+            .store
+            .get(id)
+            .filter(|card| !card.text("worktree").is_empty())
+        else {
             return;
         };
-        let worktree = card.text("worktree").to_string();
-        if worktree.is_empty() || !card.items().iter().any(waiting) {
-            return;
-        }
-        let folder = toolbox::tasks::shown(Path::new(&worktree));
-        let told = self.pictures((id, &folder), event.get("shown").unwrap_or(&Value::Null));
-        let _ = fs::remove_dir_all(&folder);
-        match told {
-            Ok(told) => {
-                self.store.changed((id, false), |card| {
-                    placed(card, told);
-                });
-            }
-            Err(why) => self.note(
-                id,
-                &format!("The pictures of the prototype were left out: {why}"),
-            ),
-        }
+        let folder = toolbox::tasks::shown(&self.data, Path::new(card.text("worktree")));
+        let shown = event.get("shown").unwrap_or(&Value::Null);
+        let told = match card.items().iter().any(waiting) {
+            true => self.pictures((id, &folder), shown),
+            false => Err(NOT_SHOWN.to_string()),
+        };
+        let told = told.and_then(|told| {
+            let done = self.store.changed((id, false), |card| placed(card, told));
+            done.filter(|done| *done)
+                .map(drop)
+                .ok_or_else(|| MOVED.to_string())
+        });
+        let _ = answered(&folder, told.err().as_deref().unwrap_or(""));
     }
 
     fn pictures(
@@ -116,10 +123,20 @@ impl Flow {
         let Ok(card) = self.card(id) else {
             return;
         };
-        let worktree = card.text("worktree");
-        if worktree.is_empty() || card.is("planState", "pending") {
+        let worktree = Path::new(card.text("worktree"));
+        if worktree.as_os_str().is_empty() || card.is("planState", "pending") {
             return;
         }
-        let _ = fs::remove_dir_all(toolbox::tasks::prototype(Path::new(worktree)));
+        let copy = toolbox::tasks::prototype(worktree);
+        if copy.parent().is_some_and(toolbox::worktree::plain) {
+            let _ = fs::remove_dir_all(copy);
+        }
+        self.unkept(worktree);
+    }
+
+    pub(crate) fn unkept(&self, worktree: &Path) {
+        if worktree.file_name().is_some() {
+            let _ = fs::remove_dir_all(toolbox::tasks::prototypes(&self.data, worktree));
+        }
     }
 }

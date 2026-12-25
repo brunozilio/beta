@@ -87,10 +87,10 @@ A failure in `show` answers with the end of the log, so the agent can fix it and
 
 ### 6. Build starts from the picked code
 
-- `show` also keeps the difference between the copy and the worktree as a patch, without the folder of mocks, 1 MB at most.
+- `show` also keeps the difference between the copy and the worktree as it was at `prepare` as a patch, without the folder of mocks, 1 MB at most.
 - When Build begins, the board applies the patch to the worktree, uncommitted. When it does not apply, the worktree is left untouched and the agent gets the patch to read.
 - The prompt names the picks, gives the screenshot of the picked mix, and asks to keep the picked options, remove the others with the switch, and connect the real data.
-- Before the task goes to review, the board looks for the switch's name in the added lines and file names. When it is there, the task goes back to the agent with what was found, twice at most; after that it stops for the person, who sees what is left.
+- Before the task goes to review, the board looks for the switch's name in the files of the worktree and in their names. When it is there, the task goes back to the agent with what was found, twice at most; after that it stops for the person, who sees what is left.
 - The review map shows the picked screenshot beside the agent's capture of the finished screen, or alone when there is none. Capturing the finished screen on a worker is left for later.
 
 ### 7. Limits

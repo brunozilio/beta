@@ -337,8 +337,9 @@ name the message with letters, digits and hyphens	benennen Sie die Nachricht mit
 Find out why {} fails	Herausfinden, warum {} fehlschlägt
 Find out why {} repeats	Herausfinden, warum sich {} wiederholt
 Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Die Ursache nachweisen, sie mit einem Test beheben, der vorher fehlschlug, und auf die Freigabe einer Person warten.
-The pictures of the prototype were left out: {}	Die Bilder des Prototyps wurden weggelassen: {}
 it names other files	er nennt andere Dateien
 its changes are over 1 MB	seine Änderungen sind größer als 1 MB
 {} is not a PNG picture	{} ist kein PNG-Bild
 The prototype is still in the changes: {}	Der Prototyp steckt noch in den Änderungen: {}
+The prototype's code was not left to read: {}	Der Code des Prototyps wurde nicht zum Lesen abgelegt: {}
+The changes could not be searched for what is left of the prototype; send a message to try again	Die Änderungen konnten nicht nach Resten des Prototyps durchsucht werden; sende eine Nachricht, um es erneut zu versuchen

@@ -32,17 +32,29 @@ fn a_patch_never_goes_through_a_link_nor_out_of_the_worktree() {
 }
 
 #[test]
-fn only_added_lines_and_names_are_what_is_left() {
-    let diff = format!(
-        "{}diff --git a/api/b.ts b/api/b.ts\n--- a/api/b.ts\n+++ b/api/b.ts\n@@ -1,2 +1,2 @@\n-{SWITCH}\n {SWITCH}\n+HTMLElement.prototype\ndiff --git a/api/c.ts b/api/c.ts\n@@ -1 +1,2 @@\n+one {SWITCH}\n+two {SWITCH}\n",
-        adds(&format!("api/{SWITCH}/api.ts"))
-    );
-    let found = left(&diff, SWITCH);
-    assert_eq!(
-        found,
-        [format!("api/{SWITCH}/api.ts"), "api/c.ts".to_string()]
-    );
-    assert!(left("", SWITCH).is_empty());
+fn what_is_left_is_any_file_that_holds_or_bears_the_switch() {
+    let folder = Scratch::new("leftover");
+    let tree = folder.0.join("api");
+    repository(&tree);
+    let search = || left(&programs(), &tree, SWITCH);
+    folder.write("api/b.js", "HTMLElement.prototype");
+    folder.write("api/.gitignore", "out\n");
+    folder.write("api/out/x.js", SWITCH);
+    assert_eq!(search().unwrap(), [""; 0]);
+    folder.write(&format!("api/{SWITCH}/mock.js"), "mock");
+    folder.write("api/a.ts", SWITCH);
+    let own = format!("{SWITCH}/mock.js");
+    assert_eq!(search().unwrap(), ["a.ts", own.as_str()]);
     let many: Vec<String> = (0..7).map(|at| at.to_string()).collect();
     assert_eq!(listed(&many), "0, 1, 2, 3, 4 (+2)");
+}
+
+#[test]
+fn a_search_that_could_not_be_made_is_not_clean() {
+    let folder = Scratch::new("unread");
+    let tree = folder.0.join("api");
+    repository(&tree);
+    folder.write("api/.git/index", "broken");
+    assert!(left(&programs(), &tree, SWITCH).is_err());
+    assert!(left(&programs(), &folder.0.join("none"), SWITCH).is_err());
 }

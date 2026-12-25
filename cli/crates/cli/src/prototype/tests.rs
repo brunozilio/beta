@@ -2,6 +2,8 @@ use super::*;
 use local::sandbox::network::Network;
 use local::sandbox::{Sandbox, Settings};
 use local::shell::Shell;
+use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 use testkit::{Rig, args};
 
@@ -42,17 +44,34 @@ fn sandbox(root: &str, image: &str, network: Network) -> Sandbox {
     Sandbox::new(settings, root)
 }
 
-fn tool(draft: Sandbox, home: &Path, mode: &str) -> (Prototype, Arc<Mutex<Vec<Value>>>) {
+type Told = Arc<Mutex<Vec<(Value, Vec<Vec<u8>>)>>>;
+
+fn kept(board: &Path, event: &Value) -> Vec<Vec<u8>> {
+    let mut tasks = fs::read_dir(board.join("prototypes")).unwrap();
+    let folder = tasks.next().unwrap().unwrap().path().join("shown");
+    let shown = Shown::read(event.get("shown").unwrap()).unwrap();
+    let names = shown.shots.iter().chain([&shown.patch]);
+    let taken = names.map(|name| fs::read(folder.join(name)).unwrap());
+    let taken = taken.collect();
+    fs::write(folder.join(toolbox::tasks::ANSWER), "").unwrap();
+    taken
+}
+
+fn tool(draft: Sandbox, home: &Path, mode: &str) -> (Prototype, Told) {
     let current = Current::default();
     current.set(builtin::modes::named(mode).unwrap());
     let told = Arc::new(Mutex::new(Vec::new()));
     let heard = Arc::clone(&told);
+    let board = home.join(BOARD);
     let tool = Prototype {
         draft,
         home: home.to_path_buf(),
         mode: current,
         tries: Mutex::default(),
-        tell: Box::new(move |event| heard.lock().unwrap().push(event)),
+        tell: Box::new(move |event| {
+            let taken = kept(&board, &event);
+            heard.lock().unwrap().push((event, taken));
+        }),
     };
     (tool, told)
 }
@@ -116,9 +135,8 @@ fn projected(home: &Path, task: &str, files: &[(&str, &str)]) -> (PathBuf, PathB
     (root, tree)
 }
 
-fn apart(folder: &Path, shown: &Shown) -> usize {
-    let read = |name: &String| fs::read(folder.join(name)).unwrap();
-    let mut shots: Vec<Vec<u8>> = shown.shots.iter().map(read).collect();
+fn apart(taken: &[Vec<u8>]) -> usize {
+    let mut shots = taken[..taken.len() - 1].to_vec();
     shots.sort();
     shots.dedup();
     shots.len()
@@ -153,6 +171,7 @@ fn two_decisions_of_two_options_give_four_pictures_and_a_patch_that_applies() {
     let said = tool.run(&ctx, &args(r#"{"action":"prepare"}"#)).unwrap();
     let (copy, switch) = (toolbox::tasks::prototype(&root).join("shop"), switch());
     assert!(said.contains(&switch) && said.contains(&*copy.to_string_lossy()));
+    fs::write(tree.join("serve.mjs"), format!("{SERVE}\n")).unwrap();
     let same = tool.run(&ctx, &args(SHOW)).unwrap_err();
     assert!(same.contains("same as the project"), "{same}");
     fs::create_dir(copy.join(&switch)).unwrap();
@@ -173,13 +192,14 @@ fn two_decisions_of_two_options_give_four_pictures_and_a_patch_that_applies() {
     );
 
     let told = told.lock().unwrap();
-    let shown = Shown::read(told[0].get("shown").unwrap()).unwrap();
-    let folder = toolbox::tasks::shown(&root);
-    assert_eq!((told.len(), apart(&folder, &shown)), (1, 4));
-    let patch = folder.join(CHANGES);
+    assert_eq!((told.len(), apart(&told[0].1)), (1, 4));
+    let patch = home.join("p.diff");
+    fs::write(&patch, told[0].1.last().unwrap()).unwrap();
     let held = fs::read_to_string(&patch).unwrap();
     assert!(
-        !held.contains("api.js b/") && !held.contains("node_modules"),
+        !held.contains("api.js b/")
+            && !held.contains("serve.mjs")
+            && !held.contains("node_modules"),
         "{held}"
     );
     assert_eq!(
@@ -249,13 +269,14 @@ fn vite_is_shown((home, sandbox): (&Path, Sandbox), (root, tree): (&Path, &Path)
     let answer = tool.run(&ctx, &args(SHOWN)).unwrap();
     assert!(answer.contains("Lista: Por dia\nFiltro: Busca"), "{answer}");
     let told = told.lock().unwrap();
-    let shown = Shown::read(told[0].get("shown").unwrap()).unwrap();
+    let shown = Shown::read(told[0].0.get("shown").unwrap()).unwrap();
     assert_eq!(shown.repository, "shop");
-    let folder = toolbox::tasks::shown(root);
-    assert_eq!(apart(&folder, &shown), 4);
+    assert_eq!(apart(&told[0].1), 4);
+    let patch = home.join("p.diff");
+    fs::write(&patch, told[0].1.last().unwrap()).unwrap();
     let away = tool.draft.elsewhere().is_some();
     assert_eq!(copy.join("node_modules").exists(), !away);
-    git(tree, &["apply", &folder.join(CHANGES).to_string_lossy()]);
+    git(tree, &["apply", &patch.to_string_lossy()]);
     let built = fs::read_to_string(tree.join("src/Orders.jsx")).unwrap();
     assert!(built.contains(&switch) && !tree.join("src").join(&switch).exists());
 }

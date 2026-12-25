@@ -2,6 +2,7 @@ use super::{Errand, Stop, last};
 use crate::bridge::bridged;
 use crate::hub::Hub;
 use crate::laying::Place;
+use crate::laying::kept::Shelf;
 use crate::program::{Access, Worker};
 use crate::relay::listen;
 use crate::spec::Spec;
@@ -141,6 +142,14 @@ impl Bench<'_> {
         assert_eq!(self.text(".agents/prototype/c"), "3\n");
     }
 
+    fn stands_after_everything_is_sent_again(&self) {
+        let file = self.asked(Posture::Draft, "").file();
+        Shelf::open(&file).unwrap().forget();
+        let again = "echo 4 > .agents/prototype/d";
+        assert_eq!(self.draft(again), Ok(0));
+        assert_eq!(self.text(".agents/prototype/d"), "4\n");
+    }
+
     fn is_captured(&self) {
         let serve = "cd .agents/prototype && (python3 -m http.server 5173 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 2";
         assert_eq!(self.draft(serve), Ok(0));
@@ -183,6 +192,7 @@ fn a_draft_on_a_worker_serves_a_page_and_is_captured() {
     };
     bench.writes_only_the_prototype();
     bench.brings_back_no_more_than_the_limit();
+    bench.stands_after_everything_is_sent_again();
     bench.is_captured();
     hub.dismiss(&bench.id);
     assert!(working.join().unwrap().is_err());

@@ -1,5 +1,6 @@
 mod copying;
 mod describing;
+mod handing;
 mod patching;
 mod showing;
 #[cfg(test)]
@@ -12,20 +13,23 @@ use builtin::modes::Current;
 use builtin::tools::draw_screen::{picked, settles};
 use describing::{ABOUT, schema};
 use encoding::sha256::sha256_hex;
+use handing::Handed;
 use json::Value;
 use json::schema::Schema;
 use local::sandbox::Sandbox;
+use patching::Kept;
 use sdk::{Tool, ToolCtx};
 use showing::{Asked, Stage, Taken, asked};
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 use toolbox::drawing::{Decision, Idea, OPTIONS};
 use toolbox::prototype::{CHANGES, Choice, Shown, TOOL};
+use toolbox::tasks::BOARD;
 use tries::{GIVE_UP, Tries};
 
 const PLAN: &str = "plan";
+const COPIES: &str = "copies";
 const HEX: usize = 8;
 const OVER: &str = "a prototype is made only while planning; the plan was approved, so build it";
 const OFFLINE: &str = "commands have no network here, so the project cannot be installed";
@@ -43,8 +47,9 @@ pub struct Prototype {
 }
 
 struct Place {
-    root: PathBuf,
     tree: PathBuf,
+    own: Kept,
+    shown: PathBuf,
     copy: PathBuf,
     switch: String,
 }
@@ -71,24 +76,6 @@ fn decided(choices: &[Choice]) -> Vec<Decision> {
     choices.iter().map(each).collect()
 }
 
-fn left(root: &Path, taken: &Taken) -> Result<Vec<String>, String> {
-    let folder = toolbox::tasks::shown(root);
-    let _ = fs::remove_dir_all(&folder);
-    let failed = |error| format!("cannot keep the pictures: {error}");
-    fs::create_dir(&folder).map_err(failed)?;
-    if !toolbox::worktree::plain(&folder) {
-        return Err("cannot keep the pictures: .agents is a link; remove it".to_string());
-    }
-    let mut names = Vec::new();
-    for (at, shot) in taken.shots.iter().enumerate() {
-        let name = format!("{at}.png");
-        fs::write(folder.join(&name), shot).map_err(failed)?;
-        names.push(name);
-    }
-    fs::write(folder.join(CHANGES), &taken.patch).map_err(failed)?;
-    Ok(names)
-}
-
 impl Prototype {
     fn place(&self, ctx: &ToolCtx, args: &Value) -> Result<Place, String> {
         let root = PathBuf::from(ctx.real_root());
@@ -111,18 +98,22 @@ impl Prototype {
                 all.join(", ")
             )
         })?;
+        let home = self.home.canonicalize();
+        let board = home.unwrap_or_else(|_| self.home.clone()).join(BOARD);
+        let own = toolbox::tasks::prototypes(&board, &root).join(COPIES);
         Ok(Place {
+            own: Kept::at(own.join(name(found))),
+            shown: toolbox::tasks::shown(&board, &root),
             copy: toolbox::tasks::prototype(&root).join(name(found)),
             tree: found.clone(),
             switch: switch(),
-            root,
         })
     }
 
     fn prepares(&self, place: &Place) -> Result<String, String> {
-        let kept = place.copy.is_dir();
+        let kept = place.own.stands(&place.copy);
         if !kept {
-            copying::copied(&place.tree, &place.copy)?;
+            place.own.begins(&place.tree, &place.copy)?;
         }
         let (copy, switch) = (place.copy.display(), &place.switch);
         let stands = if kept {
@@ -154,7 +145,7 @@ impl Prototype {
             shell: ctx.shell,
             draft: &self.draft,
             cancelled: &cancelled,
-            tree: &place.tree,
+            own: &place.own,
             copy: &place.copy,
             switch: &place.switch,
             until: since + tries.left().ok_or(GIVE_UP)?,
@@ -172,13 +163,14 @@ impl Prototype {
     }
 
     fn shows(&self, ctx: &ToolCtx, (place, args): (&Place, &Value)) -> Result<String, String> {
-        if !place.copy.is_dir() {
+        if !place.own.stands(&place.copy) {
             return Err("there is no copy yet; call prepare first".to_string());
         }
         let asked = asked(args)?;
         let decisions = decided(&asked.decisions);
         settles(ctx.front, &decisions)?;
         let taken = self.taken(ctx, (place, &asked))?;
+        let (handed, shots) = Handed::left(place.shown.clone(), &taken)?;
         let name = place.tree.file_name().unwrap_or_default();
         let shown = Shown {
             repository: name.to_string_lossy().into_owned(),
@@ -186,13 +178,14 @@ impl Prototype {
             width: asked.size.0,
             height: asked.size.1,
             decisions: asked.decisions,
-            shots: left(&place.root, &taken)?,
+            shots,
             patch: CHANGES.to_string(),
         };
         (self.tell)(object(vec![
             ("type", text("prototype")),
             ("shown", shown.value()),
         ]));
+        handed.taken(&|| ctx.front.cancelled())?;
         picked((ctx.front, TOOL), &decisions, (BUILD, REDRAW))
     }
 }

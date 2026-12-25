@@ -1,4 +1,4 @@
-use super::mounting::{mounts, prepared};
+use super::mounting::{lives, mounts, prepared};
 use super::stock::Stock;
 use crate::scripts::STATE;
 use crate::spec::Spec;
@@ -161,7 +161,8 @@ impl Houses {
         };
         let asked = ["inspect", "--format", "{{.State.Running}}", &name];
         let runs = ran(&self.runtime, &asked).is_ok_and(|told| told == "true");
-        runs.then_some(name)
+        let whole = spec.posture != Posture::Draft || lives((&self.runtime, &name), spec);
+        (runs && whole).then_some(name)
     }
 
     pub fn house(&self, spec: &Spec) -> Result<String, String> {

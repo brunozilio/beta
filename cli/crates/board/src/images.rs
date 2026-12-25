@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "images";
 const MOST: usize = 5;
-const LARGEST: usize = 5 * 1024 * 1024;
+const LARGEST: usize = toolbox::prototype::PICTURE as usize;
 const LONGEST: usize = 25 * 1024 * 1024;
 const ROUTE: &str = "/image";
 const KINDS: [(&str, &str); 6] = [

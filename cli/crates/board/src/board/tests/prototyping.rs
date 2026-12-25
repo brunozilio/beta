@@ -34,7 +34,6 @@ fn a_prototype_becomes_a_drawing_with_its_own_pictures_and_keeps_its_patch() {
     let shot = std::fs::read(shelf.join(list(&found, "shots")[1].as_str().unwrap())).unwrap();
     assert_eq!(shot, b"\x89PNG\r\n\x1a\n1");
     let task = std::path::PathBuf::from(text(&card, "worktree"));
-    assert!(!task.join(".agents/shown").exists());
     assert!(task.join(".agents/prototype/api").is_dir());
 
     let body = format!(
@@ -56,17 +55,19 @@ fn a_prototype_becomes_a_drawing_with_its_own_pictures_and_keeps_its_patch() {
 }
 
 #[test]
-fn what_is_no_picture_makes_no_drawing_and_the_question_still_waits() {
+fn what_is_no_picture_is_refused_and_the_person_is_never_asked() {
     let Bench { folder, board } = bench("unprototyped");
-    let id = asking(&board, "prototype broken");
-    let card = board.flow.card(&id).unwrap().0;
+    let body = r#"{"title":"prototype broken","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    let card = until(&board, &id, |card| {
+        let last = items(card).last().cloned();
+        last.is_some_and(|item| text(&item, "status") == "failed") && items(card).len() == 2
+    });
     let last = items(&card)[1].clone();
     assert_eq!(last.get("input").unwrap().to_json(), r#"{"action":"show"}"#);
-    let mut kinds = list(&card, "items").iter();
-    assert!(kinds.any(|item| text(item, "text").contains("pictures of the prototype")));
     let mut asks = list(&card, "items").iter();
-    let ask = asks.find(|item| text(item, "ask") == "question").unwrap();
-    assert_eq!(text(ask, "drawing"), "");
+    assert!(!asks.any(|item| text(item, "ask") == "question"));
     let shelf = folder.0.join("home/board/images").join(&id);
     assert!(!shelf.exists());
     board.stop();
@@ -76,6 +77,10 @@ const PATCH: &str = "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1,
 
 fn picked(folder: &Scratch, board: &Board) -> String {
     folder.write("log.diff", PATCH);
+    picked_with(folder, board)
+}
+
+fn picked_with(folder: &Scratch, board: &Board) -> String {
     let id = started_as(folder, board, "prototype it");
     until(board, &id, |card| text(card, "state") == "waiting");
     let card = board.flow.card(&id).unwrap().0;
@@ -163,5 +168,90 @@ fn a_patch_that_does_not_fit_changes_nothing_and_is_given_to_read() {
     let given = std::fs::read_to_string(root.join(".agents/prototype.diff"));
     assert_eq!(given.unwrap(), PATCH);
     assert!(folder.read("log").contains(".agents/prototype.diff"));
+    board.stop();
+}
+
+#[test]
+fn a_patch_put_there_before_a_crash_is_known_and_not_refused() {
+    let Bench { folder, board } = bench("crashed");
+    let id = picked(&folder, &board);
+    let file = worktree(&board, &id).join("api/a.ts");
+    std::fs::write(&file, "two\nread(\"prototype_1a2b3c4d\")\n").unwrap();
+    accepts(&board, &id);
+    waited(|| begun(&folder) == 1);
+    assert!(folder.read("log").contains("already in the worktree"));
+    board.stop();
+}
+
+#[test]
+fn a_refused_patch_that_cannot_be_left_is_not_promised() {
+    let Bench { folder, board } = bench("unleft");
+    let id = picked(&folder, &board);
+    let root = worktree(&board, &id);
+    std::fs::write(root.join("api/a.ts"), "else\n").unwrap();
+    std::fs::create_dir_all(root.join(".agents/prototype.diff/x")).unwrap();
+    accepts(&board, &id);
+    waited(|| begun(&folder) == 1);
+    let log = folder.read("log");
+    assert!(!log.contains(".agents/prototype.diff"), "{log}");
+    assert!(log.contains("could not be left"));
+    board.stop();
+}
+
+#[test]
+fn what_is_left_is_found_past_any_number_of_new_files() {
+    let Bench { folder, board } = bench("many");
+    folder.write("log.diff", &PATCH.replace("prototype_1a2b3c4d", "real"));
+    let id = picked_with(&folder, &board);
+    let tree = worktree(&board, &id).join("api");
+    for at in 0..250 {
+        std::fs::write(tree.join(format!("n{at}.txt")), "new\n").unwrap();
+    }
+    std::fs::create_dir(tree.join("z_prototype_1a2b3c4d")).unwrap();
+    std::fs::write(tree.join("z_prototype_1a2b3c4d/api.js"), "mock\n").unwrap();
+    accepts(&board, &id);
+    let card = until(&board, &id, |card| {
+        text(card, "state") == "failed" || text(card, "column") == "review"
+    });
+    let last = list(&card, "items").last().unwrap();
+    assert!(
+        text(last, "text").contains("z_prototype_1a2b3c4d/api.js"),
+        "{}",
+        card.to_json()
+    );
+    board.stop();
+}
+
+fn copies(folder: &Scratch, board: &Board, id: &str) -> [std::path::PathBuf; 2] {
+    let root = worktree(board, id);
+    let own = folder
+        .0
+        .join("home/board/prototypes")
+        .join(root.file_name().unwrap());
+    let both = [root.join(".agents/prototype"), own];
+    for each in &both {
+        std::fs::create_dir_all(each.join("api")).unwrap();
+    }
+    both
+}
+
+#[test]
+fn the_copy_goes_by_every_way_out_of_planning() {
+    let Bench { folder, board } = bench("leaving");
+    let gone = |both: &[std::path::PathBuf; 2]| waited(|| both.iter().all(|each| !each.exists()));
+    let id = picked(&folder, &board);
+    let both = copies(&folder, &board, &id);
+    let plan = format!("POST /api/cards/{id}/plan");
+    let (status, _) = call(&board, &admin(), (&plan, r#"{"choice":"dismiss"}"#));
+    assert_eq!(status, 200);
+    gone(&both);
+    let both = copies(&folder, &board, &id);
+    let moves = format!("POST /api/cards/{id}/move");
+    let (status, told) = call(&board, &admin(), (&moves, r#"{"column":"working"}"#));
+    assert_eq!(status, 200, "{}", told.to_json());
+    gone(&both);
+    let both = copies(&folder, &board, &id);
+    board.flow.turn(&id, "go".to_string(), &[]).unwrap();
+    gone(&both);
     board.stop();
 }

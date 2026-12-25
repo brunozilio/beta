@@ -4,7 +4,7 @@ mod issued;
 mod listed;
 mod made;
 mod real;
-mod walk;
+pub(crate) mod walk;
 mod whole;
 
 use sdk::ports::{self, Entry};

@@ -115,6 +115,7 @@ impl Flow {
         }
         self.runner.halt(id);
         self.store.change(id, back);
+        self.unprototyped(id);
         Ok(())
     }
 }

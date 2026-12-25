@@ -1,4 +1,4 @@
-use super::patching::{SCRIPT, patch};
+use super::patching::Kept;
 use json::Value;
 use local::capture::{Shot, blank, unanswered};
 use local::sandbox::Sandbox;
@@ -7,12 +7,11 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
-use toolbox::prototype::{CHANGES, Choice, address, mixes, opened, told};
+use toolbox::prototype::{Choice, address, mixes, opened, told};
 
 const PAUSE: Duration = Duration::from_millis(700);
 const BLANKS: usize = 3;
 const TAIL: usize = 3_000;
-const PATCHING: u64 = 60_000;
 
 pub struct Asked {
     pub install: String,
@@ -27,7 +26,7 @@ pub struct Stage<'a> {
     pub shell: &'a dyn Shell,
     pub draft: &'a Sandbox,
     pub cancelled: &'a (dyn Fn() -> bool + Sync),
-    pub tree: &'a Path,
+    pub own: &'a Kept,
     pub copy: &'a Path,
     pub switch: &'a str,
     pub until: Instant,
@@ -122,20 +121,6 @@ impl Stage<'_> {
         }
     }
 
-    fn patched(&self) -> Result<Vec<u8>, String> {
-        let file = self.copy.with_file_name(CHANGES);
-        let (tree, out) = (self.tree.to_string_lossy(), file.to_string_lossy());
-        let env: [(&str, &str); 3] = [("TREE", &tree), ("OUT", &out), ("SWITCH", self.switch)];
-        let ran = self.ran(SCRIPT, (PATCHING, &env), self.cancelled)?;
-        if ran.status != 0 {
-            return Err(logged(
-                "what the prototype changed could not be read.",
-                &ran.text,
-            ));
-        }
-        patch(&file)
-    }
-
     fn first(&self, shot: &Shot, ended: &dyn Fn() -> bool) -> Result<Vec<u8>, String> {
         let mut blanks = 0;
         loop {
@@ -197,7 +182,7 @@ impl Stage<'_> {
 
     pub fn taken(&self, asked: &Asked) -> Result<Taken, String> {
         self.installed(asked)?;
-        let patch = self.patched()?;
+        let patch = self.own.patch(self.copy, self.switch)?;
         let shots = self.served(asked)?;
         Ok(Taken { shots, patch })
     }

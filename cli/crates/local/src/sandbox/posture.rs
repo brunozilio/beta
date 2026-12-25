@@ -80,7 +80,10 @@ impl Sandbox {
         match posture {
             Posture::Open => {}
             Posture::Frozen => held.settings.network = Network::Off,
-            Posture::Draft => held.settings.variables.clear(),
+            Posture::Draft => {
+                held.settings.variables.clear();
+                held.beside = Some(Arc::clone(&self.running));
+            }
         }
         held
     }

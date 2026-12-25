@@ -140,3 +140,46 @@ fn a_page_served_in_the_draft_is_captured() {
     drop((shell, draft));
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_picture_the_board_would_not_keep_is_refused_with_the_reason() {
+    let mut said = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    said.extend(800u32.to_be_bytes());
+    said.extend(300u32.to_be_bytes());
+    assert!(picture((true, said.clone()), &shot("/")).is_ok());
+    said.resize(5 * 1024 * 1024 + 1, 0);
+    let why = picture((true, said), &shot("/")).unwrap_err();
+    assert!(why.contains("5 MB"), "{why}");
+}
+
+#[test]
+fn no_open_container_runs_while_the_draft_is_mounted() {
+    let Ok(named) = std::env::var(sys::brand::variable("DOCKER_IMAGE")) else {
+        return;
+    };
+    let home = std::env::var("HOME").unwrap();
+    let root = format!("{home}/.cache/sandbox-tests/opened-{}", std::process::id());
+    fs::create_dir_all(&root).unwrap();
+    let settings = Settings {
+        runtime: "docker".to_string(),
+        image: named,
+        network: Network::Shared,
+        memory: "512m".to_string(),
+        cpus: String::new(),
+        mounts: Vec::new(),
+        variables: Vec::new(),
+    };
+    let shell = Shell::new(Vec::new()).confined(Sandbox::new(settings, &root));
+    let mark = toolbox::tasks::draft();
+    let swaps = "touch /tmp/here; (while :; do date > beat; sleep 0.1; done) >/dev/null 2>&1 &";
+    assert_eq!(shell.run(swaps, &root, 60_000).unwrap().status, 0);
+    let draft = shell.run_with("echo 1", &root, 60_000, &[(&mark, "1")]);
+    assert_eq!(draft.unwrap().status, 0);
+    let beat = fs::read(format!("{root}/beat")).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    assert_eq!(fs::read(format!("{root}/beat")).unwrap(), beat);
+    let gone = shell.run("test -e /tmp/here", &root, 60_000).unwrap();
+    assert_ne!(gone.status, 0);
+    drop(shell);
+    let _ = fs::remove_dir_all(&root);
+}

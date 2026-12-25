@@ -56,6 +56,8 @@ struct Running {
     _open: Option<ChildStdin>,
 }
 
+type Held = Arc<Mutex<Option<Running>>>;
+
 #[derive(Clone)]
 pub struct Sandbox {
     settings: Settings,
@@ -64,7 +66,8 @@ pub struct Sandbox {
     block: Block,
     posture: Posture,
     away: Option<Away>,
-    running: Arc<Mutex<Option<Running>>>,
+    running: Held,
+    beside: Option<Held>,
     runs: Arc<AtomicU64>,
 }
 
@@ -78,6 +81,7 @@ impl Sandbox {
             posture: Posture::Open,
             away: None,
             running: Arc::default(),
+            beside: None,
             runs: Arc::default(),
         }
     }
@@ -195,6 +199,11 @@ impl Sandbox {
         {
             return Ok(kept.name.clone());
         }
+        let mut open = self.beside.as_ref().map(|open| {
+            let held = open.lock();
+            held.unwrap_or_else(PoisonError::into_inner)
+        });
+        drop(open.as_mut().and_then(|open| open.take()));
         let started = self.started()?;
         let name = started.name.clone();
         *running = Some(started);

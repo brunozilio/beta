@@ -7,6 +7,7 @@ use toolbox::{drawing, prototype};
 
 mod grafting;
 mod keeping;
+mod prompts;
 mod prototyped;
 mod sealing;
 mod serving;

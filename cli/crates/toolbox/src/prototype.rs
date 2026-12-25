@@ -3,6 +3,7 @@ use json::Value;
 
 pub const TOOL: &str = "Prototype";
 pub const DECISIONS: usize = 3;
+pub const PICTURE: u64 = 5 * 1024 * 1024;
 pub const PATCH: u64 = 1024 * 1024;
 pub const CHANGES: &str = "changes.diff";
 const SEVERAL: usize = 1;

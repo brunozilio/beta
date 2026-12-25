@@ -51,6 +51,8 @@ impl Board {
         self.flow.unread(call.id);
         if !card.text("worktree").is_empty() {
             tasks::drop_trees(&self.flow.programs, card);
+            self.flow
+                .unkept(std::path::Path::new(card.text("worktree")));
         }
         self.flow.store.remove(call.id);
         self.flow.crew.forget(call.id);

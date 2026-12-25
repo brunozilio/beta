@@ -252,15 +252,16 @@ impl Flow {
     pub fn dismiss(&self, by: &Person, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if let Some(asked) = self.review(&card) {
-            return self.judged(by, (id, asked), vec![("verdict", string("dismiss"))]);
-        }
-        if !card.is("planState", "pending") {
+            self.judged(by, (id, asked), vec![("verdict", string("dismiss"))])?;
+        } else if card.is("planState", "pending") {
+            self.store.change(id, |card| {
+                unplanned(card);
+                card.push(spoken("user", "Dismissed"));
+            });
+        } else {
             return Err(NO_PLAN.to_string());
         }
-        self.store.change(id, |card| {
-            unplanned(card);
-            card.push(spoken("user", "Dismissed"));
-        });
+        self.unprototyped(id);
         Ok(())
     }
 

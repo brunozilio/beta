@@ -146,6 +146,9 @@ impl Flow {
                 issuing::due(card, Stage::Finished, None);
             }
         });
+        if before == "planning" && column != before {
+            self.unprototyped(id);
+        }
         if before == "backlog" && column == "planning" && !self.runner.running(id) {
             self.start(id, (String::new(), true));
         }
