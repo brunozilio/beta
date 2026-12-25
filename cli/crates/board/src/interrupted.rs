@@ -132,6 +132,10 @@ fn unstarted(card: &Card) -> bool {
         && !card.items().iter().any(told)
 }
 
+pub fn unasked(card: &Card) -> bool {
+    asker(card).id == Person::server().id
+}
+
 impl Flow {
     pub(crate) fn asking_now(&self, card: &Card) -> Option<Person> {
         let given = asker(card);
