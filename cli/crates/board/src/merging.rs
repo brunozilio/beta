@@ -1,6 +1,7 @@
+use crate::autonomy;
 use crate::board::Board;
 use crate::card::Card;
-use crate::due::{ASKED, merging};
+use crate::due::merging;
 use crate::flow::Flow;
 use crate::github;
 use crate::guarding::{WORKING, free};
@@ -261,7 +262,7 @@ impl Flow {
     }
 
     pub(crate) fn lands_again(&self, id: &str, due: &Value) {
-        if let Some(asked) = due.get(ASKED).filter(|asked| **asked != Value::Null) {
+        if let Some(asked) = autonomy::asked(due).filter(|asked| self.sent(asked)) {
             self.tells_cut(id, asked);
         }
         self.paid(id, text(due, "id"));

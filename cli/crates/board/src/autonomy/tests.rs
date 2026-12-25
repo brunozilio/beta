@@ -1890,22 +1890,84 @@ fn what_a_person_does_while_the_try_is_kept_on_disk_still_stops_the_merge() {
 
 #[test]
 fn a_try_that_could_not_be_kept_on_disk_never_reaches_github() {
-    let bench = bench("alone-kept-full", MERGES, LOW);
-    let draft = bench.board.flow.data.join("cards.json.new");
-    waited(|| bench.board.flow.data.join("cards.json").exists());
-    fs::create_dir(&draft).unwrap();
-    for _ in 0..2 {
-        bench.looks();
-        bench.rests();
+    for (name, taken) in [
+        ("alone-kept-full", "cards.json.new/x"),
+        ("alone-sent-full", "sending"),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        let data = &bench.board.flow.data;
+        waited(|| data.join("cards.json").exists());
+        let taken = data.join(taken);
+        fs::create_dir_all(taken.parent().unwrap()).unwrap();
+        fs::write(&taken, "").unwrap();
+        for _ in 0..2 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), 0, "{name}");
+        let notes = bench.notes(MERGES);
+        let why = "The merge waits for you, it failed on its own: cannot";
+        assert!(notes.len() == 1 && notes[0].starts_with(why), "{notes:?}");
+        assert_eq!(bench.clicks_merge(), 200, "{name}");
+        assert_eq!(bench.merges(), 1, "{name}");
+        bench.board.stop();
     }
-    assert_eq!(bench.merges(), 0);
-    let notes = bench.notes(MERGES);
-    let why = "The merge waits for you, it failed on its own: cannot write";
-    assert!(notes.len() == 1 && notes[0].starts_with(why), "{notes:?}");
-    fs::remove_dir(&draft).unwrap();
-    assert_eq!(bench.clicks_merge(), 200);
-    assert_eq!(bench.merges(), 1);
-    bench.board.stop();
+}
+
+#[test]
+fn a_merge_a_restart_cut_before_it_was_sent_is_tried_again() {
+    let next = r#"mv "$DIR/gate" "$DIR/on.view.$(( $(grep -c '^gh pr view' "$DIR/gh.log") + 2 ))""#;
+    for (name, hook, sent) in [
+        ("alone-unsent", "on.view.2", 0),
+        ("alone-unsent-next", "gate", 1),
+    ] {
+        let bench = match sent {
+            0 => bench(name, MERGES, LOW),
+            _ => Bench::paired(name),
+        };
+        let flow = &bench.board.flow;
+        if sent > 0 {
+            bench.folder.write("on.merged.7", next);
+        }
+        let mut cut = None;
+        bench.held(
+            hook,
+            || {
+                bench.looks();
+                bench.rests();
+            },
+            || {
+                cut = Some(bench.card());
+                let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+                bench.folder.write("opinions", &asked);
+            },
+        );
+        assert_eq!(bench.merges(), sent, "{name}");
+        bench.folder.write("opinions", &opinions("", false));
+        let cut = cut.unwrap();
+        let asked = cut.0.get("due").and_then(|due| due.get("asked"));
+        assert!(asked.is_some_and(|asked| *asked != Value::Null), "{name}");
+        flow.store.change(ID, |card| *card = cut.clone());
+        let old = flow.data.join("sending/old");
+        fs::create_dir_all(old.parent().unwrap()).unwrap();
+        fs::write(&old, "").unwrap();
+        flow.recover();
+        bench.rests();
+        for _ in 0..2 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), sent + 1, "{name}");
+        assert!(!old.exists(), "{name}");
+        assert_eq!(bench.acts("task merge").len(), sent + 1, "{name}");
+        let notes = bench.notes(MERGES);
+        let told = |note: &String| note.contains("merged without a review");
+        assert!(
+            notes.len() == sent + 1 && notes.iter().all(told),
+            "{notes:?}"
+        );
+        bench.board.stop();
+    }
 }
 
 #[test]

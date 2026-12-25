@@ -1,7 +1,8 @@
+use super::sending::MARK;
 use super::{FAIL, MERGES, PULL, named, noted, own};
 use crate::acts::MERGE;
 use crate::audit::recorded;
-use crate::card::Card;
+use crate::card::{Card, item_id};
 use crate::due::{ASKED, claim, landing};
 use crate::flow::Flow;
 use crate::merging::Open;
@@ -93,7 +94,9 @@ impl Flow {
         (name, number): (&str, &str),
         method: &str,
     ) -> Result<(), String> {
+        self.makes_room_for_marks()?;
         let asked = object(vec![
+            (MARK, string(item_id())),
             ("pull", string(name)),
             ("number", string(number)),
             ("method", string(method)),

@@ -23,9 +23,11 @@ use std::sync::{Mutex, PoisonError};
 
 mod landing;
 mod lapsing;
+mod sending;
 mod telling;
 
 pub use lapsing::cut;
+pub use sending::asked;
 
 pub const FIELD: &str = "autonomy";
 pub const MERGES: &str = "merge";

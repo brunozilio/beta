@@ -1,7 +1,7 @@
 use super::telling::name;
-use super::{MERGES, fits, merges, named, passes, tried};
+use super::{MERGES, asked, fits, merges, named, passes, tried};
 use crate::card::Card;
-use crate::due::merging;
+use crate::due::{due, merging};
 use crate::flow::Flow;
 use crate::git;
 use crate::github;
@@ -107,6 +107,7 @@ impl Flow {
                     return Err(Held::Waits);
                 }
             }
+            self.sends(id, &name(each))?;
             let merged = merge(&programs, (each, method), again).map(|merged| match merged {
                 Merged::Taken => confirmed(&programs, each),
                 other => other,
@@ -140,6 +141,15 @@ impl Flow {
 
     fn keeps(&self, id: &str, (name, number): (&str, &str), method: &str) -> Result<(), Held> {
         self.asks(id, (name, number), method).map_err(|why| {
+            self.tells_failed(id, name, &why);
+            Held::Waits
+        })
+    }
+
+    fn sends(&self, id: &str, name: &str) -> Result<(), Held> {
+        let card = self.card(id)?;
+        let asked = due(&card).and_then(asked).ok_or(Held::Waits)?;
+        self.marks_sent(asked).map_err(|why| {
             self.tells_failed(id, name, &why);
             Held::Waits
         })

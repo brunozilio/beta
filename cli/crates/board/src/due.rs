@@ -62,7 +62,7 @@ impl Drop for Errand {
     }
 }
 
-fn due(card: &Card) -> Option<&Value> {
+pub fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
 }
 
@@ -255,6 +255,7 @@ impl Flow {
     }
 
     pub(crate) fn recover(&self) {
+        self.drops_old_marks();
         let all = self.store.all();
         for card in all
             .iter()
