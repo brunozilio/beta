@@ -48,10 +48,8 @@ fn after_failures(miss: &Miss) -> bool {
 fn traced(found: Vec<Miss>) -> Vec<Miss> {
     let mut told: Vec<Miss> = Vec::with_capacity(found.len());
     for mut miss in found {
-        let behind = told.iter().rev();
-        let behind = behind
-            .filter(|_| after_failures(&miss))
-            .find(|one| one.kind == FAIL && one.tool == miss.tool && !one.exits);
+        let behind = told.last().filter(|_| after_failures(&miss));
+        let behind = behind.filter(|one| one.kind == FAIL && one.tool == miss.tool && !one.exits);
         if let Some(behind) = behind {
             (miss.kind, miss.exits) = (FAIL, false);
             (miss.why, miss.cause) = (behind.why.clone(), behind.cause.clone());

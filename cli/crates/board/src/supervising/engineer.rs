@@ -71,6 +71,7 @@ impl Held {
                 let last = case.get("last").cloned().unwrap_or(Value::Null);
                 set(case, STATE, string(SOLVED));
                 set(case, CLOSED, last);
+                set(case, cases::FADED, Value::Bool(true));
             }
         }
         cases::trimmed(&mut self.cases);

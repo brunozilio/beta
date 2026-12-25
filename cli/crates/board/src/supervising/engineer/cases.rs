@@ -13,6 +13,7 @@ pub const DISMISSED: &str = "dismissed";
 pub const SOLVED: &str = "solved";
 pub const AHEAD: &str = "ahead";
 pub const CLOSED: &str = "closedAt";
+pub const FADED: &str = "faded";
 const TASKS: usize = 20;
 const QUIET: u64 = 3 * 24 * 60 * 60 * 1000;
 const MOST: usize = 300;
@@ -109,11 +110,17 @@ pub fn reopened(case: &mut Value) {
     set(case, STATE, string(OPEN));
     set(case, CARD, string(""));
     set(case, AHEAD, Value::Bool(false));
+    set(case, FADED, Value::Bool(false));
 }
 
 fn back(case: &Value, miss: &Miss, opened: u64) -> bool {
     let closed = whole(case, CLOSED).unwrap_or(0).unsigned_abs();
-    text(case, STATE) == SOLVED && opened > closed && miss.at > opened
+    let since = match holds(case.get(FADED)) {
+        true => closed,
+        false if opened > closed => opened,
+        false => return false,
+    };
+    text(case, STATE) == SOLVED && miss.at > since
 }
 
 pub fn noted(cases: &mut Vec<Value>, miss: &Miss, opened: u64) {

@@ -100,7 +100,10 @@ fn stopped(card: &Card) -> Option<Seen> {
 
 fn shipped(card: &Card) -> Option<Seen> {
     let opinion = card.0.get("opinion")?;
-    let open = |each: &&Value| text(each, "state") == "open" && mending::serious(each);
+    let open = |each: &&Value| {
+        let gone = each.get("gone") == Some(&Value::Bool(true));
+        text(each, "state") == "open" && !gone && mending::serious(each)
+    };
     let grave: Vec<&Value> = list(opinion, "findings").iter().filter(open).collect();
     let unread = whole(opinion, "left").unwrap_or(0).max(0);
     let titles: Vec<&str> = grave.iter().map(|each| text(each, "title")).collect();

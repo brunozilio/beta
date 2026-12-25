@@ -43,6 +43,25 @@ fn a_loop_with_no_failure_of_its_tool_behind_it_is_a_case_of_its_own() {
     assert_eq!(found.len(), 3);
 }
 
+#[test]
+fn a_guardrail_is_never_blamed_on_a_failure_that_is_not_right_behind_it() {
+    let guard = "blocked by the failures guardrail: the last 5 calls all failed";
+    let between = cases(vec![
+        failed("1", "Read", "no such file", ""),
+        failed("2", "Edit", "not found", ""),
+        failed("3", "Read", guard, ""),
+    ]);
+    assert_eq!(between.len(), 3);
+    let exits = r#","exit":1,"input":{"command":"make"}"#;
+    let command = cases(vec![
+        failed("1", "Bash", "the command timed out", ""),
+        failed("2", "Bash", "Exit code 1\nbroken", exits),
+        failed("3", "Bash", "blocked by the retry guardrail: again", ""),
+    ]);
+    assert_eq!(whole(&command[0], "times"), Some(1));
+    assert_eq!(command.len(), 3);
+}
+
 fn open(card: &str) -> Value {
     let mut case = cases(vec![failed("1", "Edit", "not found", "")]).remove(0);
     set(&mut case, CARD, string(card));
@@ -76,7 +95,7 @@ fn a_case_closed_for_being_quiet_opens_again_the_first_time_it_comes_back() {
     set(&mut item, "at", figure(later));
     let mut back = holding(vec![item]);
     back.set("updatedAt", figure(later));
-    held.reads(&[back], (later + 1, NOW + 1));
+    held.reads(&[back], (later + 2, later + 1));
     assert_eq!(text(&held.cases[0], "state"), "open");
 }
 

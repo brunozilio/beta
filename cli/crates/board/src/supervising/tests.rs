@@ -269,4 +269,20 @@ fn a_task_shipped_with_serious_points_open_stays_open_until_they_are_settled() {
     assert!(signals(&with("done", "open", false, 0)).is_empty());
     assert!(signals(&with("done", "sent", true, 0)).is_empty());
     assert!(signals(&with("review", "open", true, 0)).is_empty());
+    let gone = with("done", "open", true, 0).replace("\"title\"", "\"gone\":true,\"title\"");
+    assert!(signals(&gone).is_empty());
+}
+
+#[test]
+fn a_shipped_task_whose_changes_left_the_diff_keeps_its_points_as_they_were() {
+    let with = |column: &str| {
+        let fields = format!(
+            r#"{{"state":"idle","column":"{column}","opinion":{{"state":"done","findings":[{{"id":"f","state":"open","serious":true,"path":"a","side":"new","line":1,"code":"x"}}]}}}}"#
+        );
+        let mut card = card(&fields);
+        crate::opinion::followed(&mut card, "");
+        signals(&card.0.to_json())
+    };
+    assert_eq!(with("done"), ["shipped"]);
+    assert!(with("review").is_empty());
 }
