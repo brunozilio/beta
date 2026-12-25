@@ -1,4 +1,5 @@
 use super::misses::{LOOP, Miss};
+use super::telling::concluded;
 use crate::card::Card;
 use crate::guarding::busy;
 use crate::lanes::queued;
@@ -69,7 +70,7 @@ pub fn quiet(case: &Value, card: Option<&Card>, (now, opened): (u64, u64)) -> bo
     let last = whole(case, "last").unwrap_or(0).unsigned_abs();
     let still = match phase(case, card) {
         Phase::Line => !holds(case.get(AHEAD)),
-        Phase::Yours => !card.is_some_and(needs),
+        Phase::Yours => card.is_some_and(|card| !needs(card) && concluded(card)),
         _ => false,
     };
     still && opened > last && now.saturating_sub(last) >= QUIET

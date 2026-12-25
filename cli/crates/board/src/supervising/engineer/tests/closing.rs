@@ -82,7 +82,11 @@ fn a_case_that_never_came_back_after_a_new_opening_is_over_in_three_days() {
     assert!(!quiet(&open(""), None, (later - 1, NOW + 1)));
     assert!(!quiet(&open(""), None, (later, NOW)));
     let at = |fields: &str| quiet(&open("c"), Some(&card(fields)), (later, NOW + 1));
-    assert!(at(r#"{"state":"idle","column":"working"}"#));
+    let said = r##""items":[{"kind":"result","text":"# It was right\n\nThe call was wrong.\n\nNothing has to change."}]"##;
+    assert!(at(&format!(
+        r#"{{"state":"idle","column":"working",{said}}}"#
+    )));
+    assert!(!at(r#"{"state":"idle","column":"working"}"#));
     assert!(!at(r#"{"state":"waiting","column":"working"}"#));
     assert!(!at(r#"{"state":"idle","column":"review"}"#));
     assert!(!at(r#"{"state":"running","column":"working"}"#));

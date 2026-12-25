@@ -106,7 +106,8 @@ fn shipped(card: &Card, now: u64) -> Option<Seen> {
         text(each, "state") == "open" && !gone && mending::serious(each)
     };
     let grave: Vec<&Value> = list(opinion, "findings").iter().filter(open).collect();
-    let fresh = card.updated() + UNREAD >= now as f64;
+    let read = opinion.get("at").and_then(Value::as_f64).unwrap_or(0.0);
+    let fresh = read + UNREAD >= now as f64;
     let unread = whole(opinion, "left").filter(|left| fresh && *left > 0);
     let unread = unread.unwrap_or(0);
     let titles: Vec<&str> = grave.iter().map(|each| text(each, "title")).collect();

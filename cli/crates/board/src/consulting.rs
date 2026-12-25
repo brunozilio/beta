@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::catalog::{self, Effect, Group, Tool};
+use crate::interrupted::unasked;
 use crate::offering::Scope;
 use crate::people::Person;
 use crate::supervising;
@@ -31,7 +32,7 @@ fn scope(id: &str, group: Group) -> Scope {
 impl Board {
     fn reads_source(&self, card: &Card, event: &Value, given: &Value) -> bool {
         let reads = text(event, "kind") != ACT && text(event, "tool") == READ;
-        reads && supervising::source(self, card, text(given, "id"))
+        reads && unasked(card) && supervising::source(self, card, text(given, "id"))
     }
 
     pub(crate) fn consult(&self, id: &str, event: &Value) -> Result<Value, String> {
