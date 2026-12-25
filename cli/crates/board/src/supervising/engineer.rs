@@ -55,28 +55,36 @@ impl Held {
     }
 
     fn reads(&mut self, cards: &[Card], (now, opened): (u64, u64)) {
-        let found = misses::all(cards, now);
-        for miss in found.iter().filter(|miss| !self.read.contains(&miss.id)) {
+        let missed = misses::all(cards, now);
+        for miss in missed.iter().filter(|miss| !self.read.contains(&miss.id)) {
             cases::noted(&mut self.cases, miss, opened);
         }
-        self.read = found.into_iter().map(|miss| miss.id).collect();
+        self.read = missed.into_iter().map(|miss| miss.id).collect();
         for case in &mut self.cases {
             let over = text(case, STATE) == OPEN && of(case, cards) == Phase::Closed;
             if over {
                 set(case, STATE, string(SOLVED));
                 set(case, CLOSED, figure(now));
             }
+            let card = found(cards, text(case, CARD));
+            if !over && cases::quiet(case, card, (now, opened)) {
+                let last = case.get("last").cloned().unwrap_or(Value::Null);
+                set(case, STATE, string(SOLVED));
+                set(case, CLOSED, last);
+                set(case, cases::FADED, Value::Bool(true));
+            }
         }
         cases::trimmed(&mut self.cases);
     }
 
     fn full(&self, cards: &[Card], now: u64) -> bool {
-        let in_phase = |wanted: Phase| {
-            let all = self.cases.iter();
-            all.filter(|case| of(case, cards) == wanted).count()
+        let works = |case: &Value| of(case, cards) == Phase::Working;
+        let waits = |case: &&Value| {
+            let card = found(cards, text(case, CARD));
+            of(case, cards) == Phase::Yours && card.is_some_and(cases::needs)
         };
-        in_phase(Phase::Working) > 0
-            || in_phase(Phase::Yours) >= WAITING
+        self.cases.iter().any(works)
+            || self.cases.iter().filter(waits).count() >= WAITING
             || spent(cards, now) >= LIMIT
     }
 
@@ -146,6 +154,22 @@ fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
         fields.push((speaking::FIELD, string(&spoken)));
     }
     fields
+}
+
+pub fn source(board: &Board, card: &Card, id: &str) -> bool {
+    let from = board.flow.store.get(id);
+    if !from.is_some_and(|from| from.text("project") == card.text("project")) {
+        return false;
+    }
+    let held = board.supervising.engineer.held();
+    let mut own = held.cases.iter();
+    let own = own.find(|case| text(case, CARD) == card.id());
+    owns(card)
+        && own.is_some_and(|case| {
+            list(case, "tasks")
+                .iter()
+                .any(|task| text(task, "id") == id)
+        })
 }
 
 pub fn owns(card: &Card) -> bool {

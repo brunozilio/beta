@@ -1,6 +1,9 @@
 use crate::board::Board;
+use crate::card::Card;
 use crate::catalog::{self, Effect, Group, Tool};
 use crate::offering::Scope;
+use crate::people::Person;
+use crate::supervising;
 use crate::value::{object, string, text, whole};
 use json::Value;
 use std::sync::Arc;
@@ -9,6 +12,7 @@ use std::thread;
 const ACT: &str = "act";
 const NOBODY: &str = "nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again";
 const OWN: &str = "this is the task you are working on; the person changes it on the board";
+const READ: &str = "get_task";
 const APART: &str = "is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board";
 
 fn acts(tool: &Tool) -> bool {
@@ -25,12 +29,23 @@ fn scope(id: &str, group: Group) -> Scope {
 }
 
 impl Board {
+    fn reads_source(&self, card: &Card, event: &Value, given: &Value) -> bool {
+        let reads = text(event, "kind") != ACT && text(event, "tool") == READ;
+        reads && supervising::source(self, card, text(given, "id"))
+    }
+
     pub(crate) fn consult(&self, id: &str, event: &Value) -> Result<Value, String> {
         let card = self.flow.card(id)?;
-        let by = self.flow.asking_now(&card).ok_or(NOBODY)?;
         let nothing = object(Vec::new());
         let given = event.get("arguments").unwrap_or(&nothing);
         let name = text(event, "tool");
+        let by = match self.flow.asking_now(&card) {
+            Some(by) => by,
+            None if self.reads_source(&card, event, given) => {
+                return self.used(&Person::server(), &scope(id, Group::See), (READ, given));
+            }
+            None => return Err(NOBODY.to_string()),
+        };
         if text(event, "kind") != ACT {
             let scope = scope(id, Group::See);
             return match name {
