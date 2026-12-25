@@ -1,20 +1,13 @@
 import { h, icon, replace } from "./dom.js";
 import { brand } from "./brand.js";
 import { stepped } from "./lanes.js";
-import { broken, meter, repaint, waitingLines } from "./setkit.js";
-import { parted, sized } from "./usage.js";
+import { broken, repaint, waitingLines } from "./setkit.js";
 import { nameOf } from "./workers.js";
-import { t } from "./words.js";
+import { many, t } from "./words.js";
 
 const WAIT = 5000;
-const UNSURE = 6000;
 const CENTRAL = "server";
 const PAGE = "/api/server/workers";
-
-export function sizeSaid({ cores, memory }) {
-  const parts = [cores ? t("Processor – {} cores", cores) : "", memory ? t("Memory – {}", sized(memory)) : ""];
-  return parts.filter(Boolean).join(" · ");
-}
 
 export function nextLimit({ id, limit }, by) {
   if (id === CENTRAL) return stepped(limit, by);
@@ -33,8 +26,6 @@ export function crewPart({ api, ask, toast, saved, visit }) {
   let timer = 0;
   let gone = false;
   let sending = false;
-  let sure = "";
-  let doubt = 0;
 
   function copy(text) {
     navigator.clipboard?.writeText(text).then(() => toast(t("Copied"))).catch(() => {});
@@ -49,10 +40,10 @@ export function crewPart({ api, ask, toast, saved, visit }) {
     add.setAttribute("aria-expanded", String(!adding.hidden));
   }
 
-  async function send(method, given) {
+  async function send(given) {
     if (sending) return;
     sending = true;
-    const told = await ask(method, PAGE, given);
+    const told = await ask("PUT", PAGE, given);
     sending = false;
     if (told && !gone) {
       workers = told.workers;
@@ -64,25 +55,10 @@ export function crewPart({ api, ask, toast, saved, visit }) {
   function step(worker, by) {
     const next = nextLimit(worker, by);
     const name = by < 0 ? t("Fewer tasks") : t("More tasks");
-    return h("button.icon-btn", { type: "button", "aria-label": name, disabled: next === (worker.limit || 0), "data-keep": `${worker.id}:${by}`, onclick: () => send("PUT", { worker: worker.id, limit: next }) }, icon(by < 0 ? "minus" : "plus"));
-  }
-
-  function leaving(worker) {
-    if (worker.id === CENTRAL) return h("span.wk-end");
-    const asked = sure === worker.id;
-    const press = () => {
-      sure = asked ? "" : worker.id;
-      clearTimeout(doubt);
-      if (asked) return send("DELETE", { worker: worker.id });
-      doubt = setTimeout(() => ((sure = ""), paint()), UNSURE);
-      paint();
-    };
-    return h(`button.btn.wk-end${asked ? ".sure" : ".ghost"}`, { type: "button", "aria-label": t("Disconnect {}", worker.name), "data-keep": `${worker.id}:end`, onclick: press }, asked ? t("Confirm") : t("Disconnect"));
+    return h("button.icon-btn", { type: "button", "aria-label": name, disabled: next === (worker.limit || 0), "data-keep": `${worker.id}:${by}`, onclick: () => send({ worker: worker.id, limit: next }) }, icon(by < 0 ? "minus" : "plus"));
   }
 
   function row(worker) {
-    const share = worker.online && typeof worker.processor === "number" ? worker.processor : null;
-    const said = worker.online ? h("small", {}, sizeSaid(worker)) : h("small.hot", {}, t("No connection"));
     return h(
       "li.set-item",
       {},
@@ -90,10 +66,8 @@ export function crewPart({ api, ask, toast, saved, visit }) {
         "div.set-line.wk-line",
         {},
         h("span.set-tile", { "aria-hidden": "true" }, icon("monitor")),
-        h("span.set-two", {}, h("strong", {}, nameOf(worker)), said),
-        share === null ? null : [meter(share, "i.set-meter.small"), h("span.wk-share", { "aria-label": t("Processor: {}", parted(share)) }, parted(share))],
-        h("div.sv-step", { role: "group", "aria-label": t("Tasks at the same time") }, step(worker, -1), h("output", { "data-tip": t("Tasks at the same time") }, worker.limit ? String(worker.limit) : t("No limit")), step(worker, 1)),
-        leaving(worker),
+        h("span.set-two", {}, h("strong", {}, nameOf(worker)), h(`small${worker.online ? "" : ".hot"}`, {}, worker.online ? t("Connected") : t("No connection"))),
+        h("div.sv-step", { role: "group", "aria-label": t("Tasks at the same time") }, step(worker, -1), h("output", { "data-tip": t("Tasks at the same time") }, worker.limit ? many("{} task", "{} tasks", worker.limit) : t("No limit")), step(worker, 1)),
       ),
     );
   }
@@ -129,7 +103,6 @@ export function crewPart({ api, ask, toast, saved, visit }) {
     destroy: () => {
       gone = true;
       clearTimeout(timer);
-      clearTimeout(doubt);
     },
   };
 }

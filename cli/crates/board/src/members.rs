@@ -124,28 +124,37 @@ fn conflict(why: String) -> Refused {
     Refused(409, why)
 }
 
+fn other<'a>(
+    (people, met): (&dyn People, &[Known]),
+    me: &Person,
+    body: &'a Value,
+) -> Result<&'a str, Refused> {
+    let name = named(body)?;
+    if name == me.id {
+        return Err(refuse(403, YOURSELF));
+    }
+    if name == Role::Owner.name() {
+        return Err(conflict(OWNER.to_string()));
+    }
+    let barred = || people.barred().iter().any(|each| each == name);
+    let known = match name.starts_with(SIGNED) {
+        true => met.iter().any(|each| each.id == name) || barred(),
+        false => people.all().iter().any(|each| each.name == name),
+    };
+    match known {
+        true => Ok(name),
+        false => Err(refuse(404, "nobody by that name has access here")),
+    }
+}
+
 pub(crate) fn changed(
     (people, met): (&dyn People, &[Known]),
     me: &Person,
     body: &Value,
 ) -> Result<(), Refused> {
-    let name = named(body)?;
-    if name == me.id {
-        return Err(refuse(403, YOURSELF));
-    }
-    let signed = name.starts_with(SIGNED);
-    if signed && body.get("role").is_some() {
+    let name = other((people, met), me, body)?;
+    if name.starts_with(SIGNED) && body.get("role").is_some() {
         return Err(conflict(COMPANY.to_string()));
-    }
-    if name == Role::Owner.name() {
-        return Err(conflict(OWNER.to_string()));
-    }
-    let known = match signed {
-        true => met.iter().any(|each| each.id == name),
-        false => people.all().iter().any(|each| each.name == name),
-    };
-    if !known {
-        return Err(refuse(404, "nobody by that name has access here"));
     }
     match (body.get("role"), body.get("active")) {
         (Some(_), None) => people.assign(name, role(body)?).map_err(conflict),
@@ -176,9 +185,14 @@ impl Board {
         match call.route {
             "POST /api/people" => return invited(people, &call.body),
             "PUT /api/people" => changed((people, &met), call.person, &call.body)?,
+            "DELETE /api/people" => {
+                let name = other((people, &met), call.person, &call.body)?;
+                people.remove(name).map_err(conflict)?;
+                self.flow.roster.forget(name)?;
+            }
             _ => {}
         }
-        Ok(listed(people, &met, call.person))
+        Ok(listed(people, &self.flow.roster.all(), call.person))
     }
 }
 

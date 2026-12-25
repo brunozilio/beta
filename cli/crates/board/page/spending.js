@@ -9,7 +9,7 @@ import { MODELS_WIDTH } from "./modelmenu.js";
 import { modelLabel } from "./models.js";
 import { broken, pageHead, repaint, waitingLines } from "./setkit.js";
 import { usageChart } from "./spendingchart.js";
-import { accounts, stats, tasks, unread } from "./spendingparts.js";
+import { stats, unread } from "./spendingparts.js";
 import { chosenIn, KEYS, NONE, readUsage, usageEdges, usagePath, usageQuery } from "./spendingquery.js";
 import { accountName, chartOf, modelMenu, shownCost } from "./spendingview.js";
 import { t } from "./words.js";
@@ -24,12 +24,10 @@ export function mountUsage(box, ctx) {
   const chips = h("div.au-chips.ug-chips", { role: "group", "aria-label": t("Filters") });
   const body = h("div.ug-body", {}, waitingLines(6));
   const chart = usageChart((at) => choose({ day: at < 0 ? "" : dateOf(edges[at]) }));
-  const plans = { own: null, server: null };
   let filter = readUsage(location.hash);
   let told = null;
   let edges = [];
   let asking = 0;
-  let whole = false;
 
   const nameOfPerson = (id) => (id === NONE ? t("Not recorded") : personOf({ id, name: told?.who.find((each) => each.id === id)?.name }, state.people).name);
   const rowOf = (key, id) => told?.[key].find((each) => each.id === id);
@@ -54,12 +52,12 @@ export function mountUsage(box, ctx) {
   function iconOf(key, id) {
     if (key === "who") return id === NONE ? "person" : avatar(personOf({ id }, state.people), { tag: "span.ug-face" });
     if (key !== "account") return undefined;
-    return id === NONE ? "code" : logo(id);
+    return logo(id);
   }
 
   function groupsOf(key) {
     const pick = (id) => choose({ [key]: id === filter[key] ? "" : id });
-    const rows = told?.[key] || [];
+    const rows = (told?.[key] || []).filter((each) => key !== "account" || each.id !== NONE);
     if (key === "model") return modelMenu(rows, filter.model, pick);
     return [{ items: rows.map((each) => ({ label: nameOf(key, each.id), icon: iconOf(key, each.id), side: shownCost(each), match: each.id, on: each.id === filter[key], run: () => pick(each.id) })) }];
   }
@@ -99,7 +97,7 @@ export function mountUsage(box, ctx) {
     const over = drawn.priced ? (daily ? t("Cost per day") : t("Estimated cost over time")) : t("Tokens over time");
     if (edges.length) chart.show(edges, drawn, { chosen: slice ? edges.indexOf(slice.since) : -1, nameOf: accountName });
     repaint(body, () => {
-      replace(body, stats(told), edges.length && drawn.parts.length ? part(over, chart.element) : null, part(t("Accounts"), accounts(told, plans)), part(t("Tasks that used most"), tasks(told, whole, () => ((whole = true), paint()))), unread(told));
+      replace(body, stats(told), edges.length && drawn.parts.length ? part(over, chart.element) : null, unread(told));
     });
   }
 
@@ -133,24 +131,8 @@ export function mountUsage(box, ctx) {
     if (ticket === asking) body.removeAttribute("aria-busy");
   }
 
-  async function loadPlans() {
-    if (!manages || !state.allowed.own) return;
-    const found = await ctx.api("GET", "/api/accounts?of=server").catch(() => null);
-    if (asking < 0 || !found) return;
-    plans.server = found.accounts;
-    paint();
-  }
-
-  function learned() {
-    plans.own = ctx.pulse.of("accounts").value?.accounts || null;
-    paint();
-  }
-
   replace(box, h("div.ug", {}, pageHead(t("Usage"), ctx.back), chips, body));
-  plans.own = ctx.pulse.of("accounts").value?.accounts || null;
-  const quiet = ctx.pulse.hear((name) => name === "accounts" && learned());
   load();
-  loadPlans();
   return {
     update: () => {
       const wanted = readUsage(location.hash);
@@ -160,7 +142,6 @@ export function mountUsage(box, ctx) {
     },
     destroy: () => {
       asking = -1;
-      quiet();
     },
   };
 }

@@ -45,11 +45,12 @@ const SIGN_INS: [&str; 6] = [
     "directory",
     "connect",
 ];
-const PEOPLE: [(&str, u32); 10] = [
+const PEOPLE: [(&str, u32); 11] = [
     ("access add", 1),
     ("access on", 4),
     ("access off", 5),
     ("access role", 16),
+    ("access remove", 6),
     ("passkey added", 12),
     ("passkey removed", 13),
     ("profile name", 2),

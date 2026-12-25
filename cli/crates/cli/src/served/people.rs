@@ -49,6 +49,18 @@ impl People for Roll {
         Ok(())
     }
 
+    fn remove(&self, name: &str) -> Result<(), String> {
+        match name.starts_with(SIGNED) {
+            true => people::profiles::forget(&self.home, name)?,
+            false => {
+                people::admit(&self.home, name, false)?;
+                people::remove(&self.home, name)?;
+            }
+        }
+        self.door.close(name);
+        Ok(())
+    }
+
     fn barred(&self) -> Vec<String> {
         people::barred::all(&self.home)
     }

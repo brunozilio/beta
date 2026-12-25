@@ -1,13 +1,11 @@
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, card, open, state, toast } from "./app.js";
 import { mountAlerts } from "./alertspage.js";
-import { mountApps } from "./apps.js";
 import { mountAudit } from "./audit.js";
 import { workedCard } from "./auditacts.js";
 import { mountChrome } from "./chrome.js";
 import { h, icon, replace } from "./dom.js";
-import { mountHome } from "./home.js";
-import { todosNow } from "./homeview.js";
+import { needing } from "./needs.js";
 import { mountIdp } from "./idp.js";
 import { mountKeys } from "./keys.js";
 import { mountPeople } from "./users.js";
@@ -18,13 +16,12 @@ import { onPhone } from "./rail.js";
 import { stepOf } from "./setkit.js";
 import { foundIn } from "./settingsfind.js";
 import { mountServer } from "./server.js";
-import { groupsOf, HOME, pageAt, pagesOf } from "./settingspages.js";
+import { groupsOf, pageAt, pagesOf } from "./settingspages.js";
 import { mountUsage } from "./spending.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, alerts: mountAlerts, accounts: mountAccounts, apps: mountApps, keys: mountKeys, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
-const LENT = ["home", "accounts"];
+const MOUNTS = { profile: mountProfile, alerts: mountAlerts, accounts: mountAccounts, keys: mountKeys, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
 
 export function mountSettings(root) {
   const pulse = createPulse();
@@ -76,14 +73,14 @@ export function mountSettings(root) {
     const found = new Map(foundIn(state.may, search.value).map((each) => [each.id, each.options]));
     const groups = groupsOf(state.may).map((group) => ({ ...group, pages: group.pages.filter((each) => found.has(each.id)) }));
     const shown = groups.filter((group) => group.pages.length);
-    replace(pages, shown.length ? shown.map((group) => [group.name ? h("h2", {}, group.name) : null, group.pages.map((each) => item(each, found.get(each.id)))]) : h("p.set-quiet", {}, t("Nothing found")));
+    replace(pages, shown.length ? shown.map((group) => [h("h2", {}, group.name), group.pages.map((each) => item(each, found.get(each.id)))]) : h("p.set-quiet", {}, t("Nothing found")));
     mark();
   }
 
   replace(nav, h("h1", {}, t("Settings")), h("label.set-search", {}, icon("search"), search), pages);
 
   function mark() {
-    const waiting = new Set(todosNow(pulse, state).map((each) => each.page));
+    const waiting = new Set(needing({ accounts: pulse.of("accounts").value, chrome: pulse.of("chrome").value }, state.may));
     for (const each of nav.querySelectorAll(".set-go")) {
       const waits = waiting.has(each.dataset.page);
       each.querySelector(".set-dot").hidden = !waits;
@@ -122,13 +119,13 @@ export function mountSettings(root) {
       menu();
     }
     const lent = JSON.stringify(state.allowed);
-    if (lent !== given && LENT.includes(shown)) shown = "";
+    if (lent !== given && shown === "accounts") shown = "";
     given = lent;
     if (heard !== state.mineAt) {
       heard = state.mineAt;
       if (state.may.drive) pulse.load("accounts");
     }
-    const wanted = state.view.id ? pageAt(state.may, state.view.id).id : HOME;
+    const wanted = pageAt(state.may, state.view.id).id;
     const chosen = page.classList.contains("chosen");
     page.classList.toggle("chosen", Boolean(state.view.id));
     if (wanted !== shown || state.view.act) settle(swap(wanted));

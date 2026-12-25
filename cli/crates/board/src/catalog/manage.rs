@@ -119,6 +119,17 @@ pub const ALL: &[Action] = &[
         ],
     ),
     tool(
+        "DELETE /api/people",
+        "delete_person",
+        ENDS,
+        "Delete a person and sign them out everywhere. Their tasks stay. Whoever signs in with the company account may enter again unless their access is off.",
+        &[must(
+            "name",
+            Kind::Text,
+            "The person's id, from list_people",
+        )],
+    ),
+    tool(
         "GET /api/permissions",
         "get_permissions",
         READS,

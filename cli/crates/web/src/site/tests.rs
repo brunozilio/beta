@@ -361,6 +361,10 @@ impl People for Spoken {
         Ok(())
     }
 
+    fn remove(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
     fn invite(&self, _: &str, _: Role) -> Result<String, String> {
         Ok(String::new())
     }

@@ -84,3 +84,21 @@ fn whoever_loses_access_has_every_entry_ended_and_restoring_brings_none_back() {
     );
     assert!(roll.door.inside(&cid).is_some());
 }
+
+#[test]
+fn a_deleted_person_is_signed_out_and_the_last_administrator_is_never_deleted() {
+    let roll = roll("deleted");
+    remote::people::add(&roll.home, "boss", Role::Admin).unwrap();
+    let key = roll.invite("ana", Role::Operator).unwrap();
+    roll.present("ana", "Ana").unwrap();
+    let entry = roll.door.enter(&key).unwrap().unwrap();
+    assert!(roll.door.inside(&entry).is_some());
+    roll.remove("ana").unwrap();
+    assert!(roll.door.inside(&entry).is_none());
+    assert!(roll.door.enter(&key).unwrap().is_none());
+    assert!(roll.profiles().iter().all(|each| each.name.is_empty()));
+    assert!(roll.remove("boss").is_err());
+    let left: Vec<String> = roll.all().into_iter().map(|each| each.name).collect();
+    assert_eq!(left, ["boss"]);
+    assert!(roll.all()[0].active);
+}

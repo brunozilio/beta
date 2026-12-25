@@ -163,6 +163,15 @@ impl access::People for Folk {
         Ok(())
     }
 
+    fn remove(&self, name: &str) -> Result<(), String> {
+        if !name.starts_with("sso:") {
+            self.changed(name, |each| each.active = false)?;
+        }
+        self.0.lock().unwrap().retain(|each| each.name != name);
+        self.1.lock().unwrap().retain(|(each, _)| each.id != name);
+        Ok(())
+    }
+
     fn barred(&self) -> Vec<String> {
         self.2.lock().unwrap().clone()
     }

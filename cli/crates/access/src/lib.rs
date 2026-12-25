@@ -184,6 +184,8 @@ pub trait People: Send + Sync {
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String>;
 
+    fn remove(&self, name: &str) -> Result<(), String>;
+
     fn barred(&self) -> Vec<String> {
         Vec::new()
     }

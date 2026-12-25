@@ -1,9 +1,8 @@
 import { api, attempt } from "./app.js";
+import { workersOf } from "./lanes.js";
 import { t } from "./words.js";
 
 const CENTRAL = "server";
-
-export const workersOf = (lanes) => lanes?.workers || [];
 
 export const nameOf = (worker) => (worker.id === CENTRAL ? t("Central server") : worker.name);
 
