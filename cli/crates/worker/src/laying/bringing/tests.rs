@@ -1,9 +1,11 @@
 use super::brought;
-use crate::laying::{Listed, Place, shown};
-use crate::testing::{Folder, task};
-use std::fs;
+use crate::laying::{Listed, Place, meta, shown};
+use crate::testing::{Folder, git, task};
+use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 struct Case {
     folder: Folder,
@@ -96,4 +98,57 @@ fn a_link_in_the_way_leads_no_write_out_of_the_task() {
     case.stage(&case.at("task/repo/out/x"), "taken");
     case.bring(&[]);
     assert!(!away.join("x").exists());
+}
+
+fn asked(folder: &Path, words: &[&str]) -> String {
+    let mut command = Command::new("git");
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+        command.env_remove(name);
+    }
+    let ran = command.args(words).current_dir(folder).output().unwrap();
+    String::from_utf8(ran.stdout).unwrap()
+}
+
+impl Case {
+    fn stage_an_index_of_another_machine(&mut self) -> PathBuf {
+        let index = self.at("repo/.git/worktrees/repo/index");
+        let file = self.at("task/repo/a.txt");
+        let text = fs::read(&file).unwrap();
+        fs::remove_file(&file).unwrap();
+        fs::write(&file, text).unwrap();
+        let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+        let opened = File::options().write(true).open(&file).unwrap();
+        opened.set_modified(old).unwrap();
+        let staged = self.at("staged").join(index.strip_prefix("/").unwrap());
+        fs::create_dir_all(staged.parent().unwrap()).unwrap();
+        fs::copy(&index, &staged).unwrap();
+        index
+    }
+}
+
+#[test]
+fn an_index_brought_back_knows_the_files_of_this_machine() {
+    let mut case = Case::new("index");
+    let index = case.stage_an_index_of_another_machine();
+    let tree = case.at("task/repo");
+    let doubted = ["diff-files", "--name-only"];
+    assert_eq!(asked(&tree, &doubted), "a.txt\n");
+    case.bring(&[]);
+    assert_eq!(asked(&tree, &doubted), "");
+    assert_eq!(case.files.get(&shown(&index)), meta(&index).as_ref());
+}
+
+#[test]
+fn an_index_brought_back_runs_no_filter_of_the_repository() {
+    let mut case = Case::new("filter");
+    let tree = case.at("task/repo");
+    let ran = case.at("ran");
+    let clean = format!("touch '{}' && cat", ran.display());
+    git(&case.at("repo"), &["config", "filter.own.clean", &clean]);
+    git(&case.at("repo"), &["config", "filter.own.required", "true"]);
+    fs::write(tree.join(".gitattributes"), "*.txt filter=own\n").unwrap();
+    case.stage_an_index_of_another_machine();
+    case.bring(&[]);
+    assert!(!ran.exists());
+    assert_eq!(asked(&tree, &["diff-files", "--name-only"]), "");
 }

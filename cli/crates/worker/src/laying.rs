@@ -8,6 +8,7 @@ use toolbox::worktree::{Linked, POINTER, linked};
 
 pub mod bringing;
 pub mod kept;
+mod settling;
 
 const SHARED: [&str; 9] = [
     "HEAD",
@@ -154,17 +155,21 @@ fn walked(found: &mut Listed, path: &Path, skips: &dyn Fn(&Path) -> bool) {
     }
 }
 
-fn tracked(tree: &Path) -> Result<Vec<String>, String> {
+fn quiet(tree: &Path) -> Command {
     let mut git = Command::new("git");
     for name in ELSEWHERE {
         git.env_remove(name);
     }
-    let ran = git
-        .args(QUIET)
-        .args(["ls-files", "-z", "-co", "--exclude-standard"])
+    git.args(QUIET)
         .current_dir(tree)
         .env("GIT_OPTIONAL_LOCKS", "0")
-        .stdin(Stdio::null())
+        .stdin(Stdio::null());
+    git
+}
+
+fn tracked(tree: &Path) -> Result<Vec<String>, String> {
+    let ran = quiet(tree)
+        .args(["ls-files", "-z", "-co", "--exclude-standard"])
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !ran.status.success() {

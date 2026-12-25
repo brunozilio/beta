@@ -1,3 +1,4 @@
+use super::settling::settled;
 use super::{Listed, Place, meta, shown};
 use std::fs;
 use std::io;
@@ -96,6 +97,7 @@ fn untouched(files: &Listed, path: &Path) -> bool {
 }
 
 pub fn brought(place: &Place, staged: &Path, (files, gone): (&mut Listed, &str)) {
+    let mut written = Vec::new();
     let mut all = Vec::new();
     members(staged, &mut all);
     for from in all {
@@ -108,6 +110,7 @@ pub fn brought(place: &Place, staged: &Path, (files, gone): (&mut Listed, &str))
             && let Some(meta) = meta(&to)
         {
             files.insert(shown(&to), meta);
+            written.push(to);
         }
     }
     for name in gone.lines() {
@@ -120,6 +123,7 @@ pub fn brought(place: &Place, staged: &Path, (files, gone): (&mut Listed, &str))
             files.remove(name);
         }
     }
+    settled(place, &written, files);
 }
 
 #[cfg(test)]
