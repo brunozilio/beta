@@ -73,6 +73,19 @@ fn a_meta_tag_an_option_shows_as_text_is_refused_and_never_cut() {
 }
 
 #[test]
+fn an_option_is_cleaned_as_the_svg_or_the_page_around_it_reads_it() {
+    let icon = |html: &str| LIST.replace("<ol></ol>", html);
+    let list = icon("<title/><meta charset=utf-8><circle/>");
+    let drawing = drawn("<svg>{{List}}</svg>", &format!("[{list}]")).unwrap();
+    assert_eq!(drawing.composed(&[1]), "<svg><title/><circle/></svg>");
+    let why = drawn("<p>{{List}}</title>", &format!("[{list}]")).unwrap_err();
+    assert!(why.contains("<meta>"), "{why}");
+    let list = icon("<![CDATA[Use <meta> here]]>");
+    let why = drawn("<svg><text>{{List}}</text></svg>", &format!("[{list}]")).unwrap_err();
+    assert!(why.contains("<meta>"), "{why}");
+}
+
+#[test]
 fn a_meta_tag_that_only_some_picks_together_show_as_text_is_refused() {
     let box_ = r#"{"name":"Box","options":[{"name":"Open","html":"<textarea>"},{"name":"Shut","html":"<textarea></textarea>"}]}"#;
     let list = LIST.replace("<ol></ol>", "Use <meta>");

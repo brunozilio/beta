@@ -26,9 +26,17 @@ pub fn checked(html: &str) -> Result<&str, String> {
 }
 
 pub fn without_meta(html: &str) -> String {
+    cleaned(html, 0)
+}
+
+pub fn piece_without_meta(html: &str) -> String {
+    cleaned(html, 1)
+}
+
+fn cleaned(html: &str, mut svg: usize) -> String {
     let lower = html.to_ascii_lowercase();
     let mut kept = String::with_capacity(html.len());
-    let (mut from, mut at, mut svg) = (0, 0, 0_usize);
+    let (mut from, mut at) = (0, 0);
     while let Some(found) = lower[at..].find('<') {
         let start = at + found;
         let tag = &lower[start + 1..];
@@ -37,12 +45,14 @@ pub fn without_meta(html: &str) -> String {
             svg = svg.saturating_sub(1);
         }
         let comment = tag.starts_with("!--");
-        if !comment && !tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
+        let size = if comment {
+            tag[1..].find("-->").map(|end| end + 4)
+        } else if svg > 0 && tag.starts_with("![cdata[") {
+            tag.find("]]>").map(|end| end + 3)
+        } else if tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
+            closing(tag)
+        } else {
             continue;
-        }
-        let size = match comment {
-            true => tag[1..].find("-->").map(|end| end + 4),
-            false => closing(tag),
         };
         let Some(size) = size else {
             break;

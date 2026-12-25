@@ -1,4 +1,4 @@
-use crate::preview::{LARGEST, checked, without_meta};
+use crate::preview::{LARGEST, checked, piece_without_meta, without_meta};
 use json::Value;
 
 pub const TOOL: &str = "DrawScreen";
@@ -175,7 +175,7 @@ impl Drawing {
     fn without_meta(&self) -> Drawing {
         let idea = |idea: &Idea| Idea {
             name: idea.name.clone(),
-            html: without_meta(&idea.html),
+            html: piece_without_meta(&idea.html),
         };
         let decision = |each: &Decision| Decision {
             name: each.name.clone(),
