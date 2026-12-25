@@ -145,3 +145,15 @@ fn a_search_the_person_interrupted_stops_before_reading_files() {
         .unwrap_err();
     assert!(stopped.contains("interrupted"), "{stopped}");
 }
+
+#[test]
+fn an_option_left_empty_is_an_option_not_given() {
+    let rig = rig();
+    let plain = found(&rig, r#"{"pattern":"main"}"#);
+    assert_eq!(plain, "/work/src/b.rs");
+    for name in ["type", "glob", "path", "output_mode"] {
+        let empty = format!(r#"{{"pattern":"main","{name}":""}}"#);
+        let told = Grep.run(&rig.ctx(), &args(&empty));
+        assert_eq!(told.as_ref(), Ok(&plain), "{name}");
+    }
+}

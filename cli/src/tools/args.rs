@@ -41,6 +41,11 @@ pub fn filled<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
     Ok(value)
 }
 
+pub fn given<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+    let value = args.get(key).and_then(Value::as_str);
+    value.filter(|text| !text.trim().is_empty())
+}
+
 pub fn path(ctx: &ToolCtx, args: &Value, key: &str) -> Result<String, String> {
     Ok(resolve(ctx.root, filled(args, key)?))
 }
