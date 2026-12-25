@@ -4,15 +4,15 @@ import { glyph } from "./glyphs.js";
 import { openBox } from "./lightbox.js";
 import { preview } from "./preview.js";
 import { fill } from "./slots.js";
-import { t } from "./words.js";
+import { spoke, t } from "./words.js";
 import { adopted } from "./tasksync.js";
 
-const TOOL = "DrawScreen";
+const TOOLS = new Set(["DrawScreen", "Prototype"]);
 const LETTERS = "ABC";
 const kept = new Map();
 let sending = false;
 
-const isDrawing = (item) => item.kind === "tool" && item.name === TOOL;
+const isDrawing = (item) => item.kind === "tool" && TOOLS.has(item.name);
 
 const standing = (item) => isDrawing(item) && item.input?.drawing && !(item.status === "failed" && item.ok === false);
 
@@ -43,6 +43,14 @@ export function composed(drawing, picks) {
   return drawing.decisions.reduce((screen, { name, options }, at) => screen.split(`{{${name}}}`).join((options[picks[at]] || options[0]).html), drawing.screen);
 }
 
+const mixed = (decisions, picks) => decisions.reduce((at, { options }, index) => at * options.length + (picks[index] ?? 0), 0);
+
+function pictured(card, found, picks, { label, width, height }) {
+  const name = found.shots[mixed(found.decisions, picks)];
+  const source = spoke(`/api/cards/${card.id}/image?name=${encodeURIComponent(name)}`);
+  return h("span.preview", { style: { aspectRatio: `${width} / ${height}` } }, h("img.draw-shot", { src: source, alt: label }));
+}
+
 function load(card, name) {
   const found = kept.get(name);
   if (found) return found.drawing;
@@ -59,6 +67,7 @@ function load(card, name) {
 function shown(card, item, picks, label) {
   const { drawing, width, height } = item.input;
   const found = load(card, drawing);
+  if (found?.shots) return pictured(card, found, picks, { label, width, height });
   return found ? preview(composed(found, picks), { label, width, height }) : h("span.preview.blank", { style: { aspectRatio: `${width} / ${height}` } });
 }
 

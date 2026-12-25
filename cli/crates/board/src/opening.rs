@@ -58,6 +58,10 @@ impl Heed for Tasks {
         self.0.draws(id, event)
     }
 
+    fn prototyped(&self, id: &str, event: &Value) {
+        self.0.prototyped(id, event);
+    }
+
     fn turned(&self, id: &str, ended: &Ended) {
         self.0.followed_up(id, ended);
     }

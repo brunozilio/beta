@@ -28,7 +28,7 @@ const DISCOVER: &str = "Before you write the plan, score how much of the problem
 - B, boundaries: 1 explicit in and out of scope; 2 the edges are fuzzy; 3 the scope itself is still to be discovered.
 The sum says how much to ask with AskUserQuestion before the plan, only what the code cannot answer: 6 to 8, with I and B at 1 and nothing at 3, is skip, no question; up to 11 is focused, one or two rounds on what scored the highest; 12 to 14 is structured, rounds on intent, then scope, then risks; 15 to 17 is iterative, one hypothesis at a time, proposing to split the problem; 18 is stabilize, asking how to contain it before any plan. I at 3 makes intent the first question and B at 3 makes scope the first. Score again after the answers, and close the plan with a section named Discovery that holds this line exactly in this form, with your scores, and one sentence for each score above 1:
 DD6: I1 D1 S1 T1 P1 B1 = 6, skip";
-const DRAW: &str = "When the task changes what a person sees on a screen, settle how it looks with them before you write the plan: read the project's own styles, tokens and components, then call DrawScreen with the one to three decisions that matter most, and write the plan once they picked. Never announce or explain the drawing, and never call it for a task that changes nothing visible. Only a screen of the product is drawn: never call it for a document, a README, an image, a recording or any text, where you decide the order yourself, use the real pictures and files there are and say in the plan what goes where.";
+const DRAW: &str = "When the task changes what a person sees on a screen, settle how it looks with them before you write the plan: read the project's own styles, tokens and components, then show them the one to three decisions that matter most in the real screen, with Prototype when it is offered and the screen runs in a browser, else drawn with DrawScreen, and write the plan once they picked. Never announce or explain it, and never do it for a task that changes nothing visible. Only a screen of the product is shown so: never do it for a document, a README, an image, a recording or any text, where you decide the order yourself, use the real pictures and files there are and say in the plan what goes where.";
 pub const FILES: &str = "Files";
 pub const STEPS_SECTION: &str = "Steps";
 const HISTORY: usize = 12_000;
@@ -189,6 +189,12 @@ pub fn implementing(card: &Card, project: Option<&Project>) -> String {
         "{approved}:\n\n{}\n\nCarry it out. {TRACK} {}",
         card.text("plan"),
         finish(project)
+    )
+}
+
+pub fn prototyped(picks: &str) -> String {
+    format!(
+        "\n\nWhile planning, the person picked how the screen looks, from pictures of the project's own front end running:\n{picks}\nBuild the picked options alone, as the prototype showed them, with the real data."
     )
 }
 

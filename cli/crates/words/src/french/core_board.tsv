@@ -337,3 +337,7 @@ name the message with letters, digits and hyphens	nommez le message avec des let
 Find out why {} fails	Trouver pourquoi {} échoue
 Find out why {} repeats	Trouver pourquoi {} se répète
 Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Prouver la cause, la corriger avec un test qui échouait avant et attendre qu’une personne approuve.
+The pictures of the prototype were left out: {}	Les images du prototype ont été laissées de côté : {}
+it names other files	il indique d'autres fichiers
+its changes are over 1 MB	ses modifications dépassent 1 Mo
+{} is not a PNG picture	{} n'est pas une image PNG

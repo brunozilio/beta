@@ -34,6 +34,20 @@ fn the_plan_file_is_the_one_edit_plan_mode_allows() {
 }
 
 #[test]
+fn the_prototype_is_written_while_planning() {
+    let own = "/work/.agents/prototype/shop/src/App.jsx";
+    assert_eq!(decided(own), Decision::Allow);
+    for other in [
+        "/work/.agents/prototype",
+        "/work/.agents/prototypes/a",
+        "/work/.agents/prototype/../settings.json",
+        "/work/shop/.agents/prototype/a",
+    ] {
+        assert!(matches!(decided(other), Decision::Deny(_)), "{other}");
+    }
+}
+
+#[test]
 fn tells_the_model_it_is_in_plan_mode() {
     assert!(Plan.instructions().contains("plan mode"));
 }

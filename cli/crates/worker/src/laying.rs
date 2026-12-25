@@ -187,7 +187,7 @@ fn quiet(tree: &Path) -> Command {
     git
 }
 
-fn tracked(tree: &Path) -> Result<Vec<String>, String> {
+pub fn tracked(tree: &Path) -> Result<Vec<String>, String> {
     names(quiet(tree), tree)
 }
 

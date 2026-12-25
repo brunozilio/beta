@@ -55,6 +55,11 @@ pub(crate) fn warn(problems: &[String]) {
     }
 }
 
+pub(crate) fn line(event: json::Value) {
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{}", event.to_json()).and_then(|()| out.flush());
+}
+
 pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let printer = printer(asked);
     if asked.input == Format::Jsonl {

@@ -3,7 +3,7 @@ use super::network::Network;
 use super::places::bound;
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 use toolbox::worktree::plain;
 
 const BOUND: &str = "type=bind,";
@@ -83,6 +83,15 @@ impl Sandbox {
             Posture::Draft => held.settings.variables.clear(),
         }
         held
+    }
+
+    pub fn offline(&self) -> bool {
+        self.settings.network == Network::Off
+    }
+
+    pub fn rest(&self) {
+        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        drop(running.take());
     }
 
     pub(super) fn brought(&self) -> &[String] {

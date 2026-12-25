@@ -46,6 +46,9 @@ takes blank "data:text/html," "$3" || { echo "the browser took no picture: $(tai
 [ "$(wc -c < /tmp/page.png)" -gt "$(($(wc -c < /tmp/blank.png) + 64))" ] || { echo "the page is blank: it drew one flat color"; exit 5; }
 cat /tmp/page.png"#;
 
+const SILENT: &str = "nothing answers on port";
+const BLANK: &str = "the page is blank";
+
 static BUILDING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -135,6 +138,19 @@ fn roomy(free: Option<u64>) -> Result<(), String> {
     }
 }
 
+pub fn room() -> Result<(), String> {
+    let memory = Gauges::new(Path::new("/"), "").memory();
+    roomy(memory.ok().map(|(used, total)| total - used))
+}
+
+pub fn unanswered(why: &str) -> bool {
+    why.starts_with(SILENT)
+}
+
+pub fn blank(why: &str) -> bool {
+    why.starts_with(BLANK)
+}
+
 fn answered(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, Vec<u8>), String> {
     let output = child.stdout.take();
     let reading = thread::spawn(move || {
@@ -169,8 +185,7 @@ impl Sandbox {
         if let Some(line) = self.pictured(shot)? {
             return picture(answered(started(line)?, cancelled)?, shot);
         }
-        let memory = Gauges::new(Path::new("/"), "").memory();
-        roomy(memory.ok().map(|(used, total)| total - used))?;
+        room()?;
         let housed = self.housed()?;
         ready(&housed.runtime, cancelled)?;
         let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();

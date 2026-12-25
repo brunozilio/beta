@@ -13,7 +13,7 @@ pub struct Shelf<'a> {
     pub random: &'a dyn Random,
 }
 
-fn taken(root: &Path, file: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn held(root: &Path, file: &str) -> Result<Vec<u8>, String> {
     let away = || format!("{file} is not a capture inside the task's folder");
     let root = root.canonicalize().map_err(|_| away())?;
     let found = root.join(file).canonicalize().map_err(|_| away())?;
@@ -23,7 +23,11 @@ fn taken(root: &Path, file: &str) -> Result<Vec<u8>, String> {
     if fs::metadata(&found).map_or(0, |meta| meta.len()) > LARGEST {
         return Err(format!("{file} is over 25 MB"));
     }
-    let bytes = fs::read(&found).map_err(|why| format!("could not read {file}: {why}"))?;
+    fs::read(&found).map_err(|why| format!("could not read {file}: {why}"))
+}
+
+fn taken(root: &Path, file: &str) -> Result<Vec<u8>, String> {
+    let bytes = held(root, file)?;
     images::capture(bytes).map_err(|why| format!("{file}: {why}"))
 }
 

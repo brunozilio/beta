@@ -48,6 +48,17 @@ case "$prompt" in
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *prototype*)
+    drawing=p1 named=Prototype
+    said '{"type":"tool_use","id":"p0","name":"Prototype","input":{"action":"show","drawing":"x.json","decisions":[{"name":"List","options":["Table","By day"]}]}}'
+    said '{"type":"tool_result","id":"p0","name":"Prototype","ok":false,"text":"failed"}'
+    said '{"type":"tool_use","id":"p1","name":"Prototype","input":{"action":"show"}}'
+    mkdir -p .agents/shown .agents/prototype/api
+    for at in 0 1; do printf '\211PNG\r\n\032\n%s' "$at" > .agents/shown/$at.png; done
+    case "$prompt" in *broken*) echo text > .agents/shown/1.png ;; esac
+    printf 'diff --git a/a b/a\n' > .agents/shown/changes.diff
+    said '{"type":"prototype","shown":{"switch":"prototype_1a2b3c4d","width":1280,"height":800,"decisions":[{"name":"List","options":["Table","By day"]}],"shots":["0.png","1.png"],"patch":"changes.diff"}}'
+    said '{"type":"question","id":5,"tool":"Prototype","questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false}]}' ;;
   *redrawn*)
     drawing=d2
     said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]}]}}'
@@ -121,7 +132,7 @@ while IFS= read -r line; do
       said '{"type":"tool_result","name":"ReviewMap","ok":true,"text":"Recorded"}'
       finish ;;
     *'"id":5'*)
-      said '{"type":"tool_result","id":"'"$drawing"'","name":"DrawScreen","ok":true,"text":"picked"}'
+      said '{"type":"tool_result","id":"'"$drawing"'","name":"'"${named:-DrawScreen}"'","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
     *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
@@ -3128,6 +3139,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod prototyping;
 mod returning;
 mod reviving;
 mod reworked;

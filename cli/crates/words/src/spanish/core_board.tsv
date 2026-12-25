@@ -337,3 +337,7 @@ name the message with letters, digits and hyphens	da al mensaje un nombre con le
 Find out why {} fails	Averiguar por qué falla {}
 Find out why {} repeats	Averiguar por qué se repite {}
 Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Probar la causa, corregirla con una prueba que antes fallaba y esperar a que una persona la apruebe.
+The pictures of the prototype were left out: {}	Las imágenes del prototipo quedaron fuera: {}
+it names other files	indica otros archivos
+its changes are over 1 MB	sus cambios superan 1 MB
+{} is not a PNG picture	{} no es una imagen PNG

@@ -1,5 +1,6 @@
 use super::Mode;
 use sdk::{Attempt, Decision};
+use std::path::{Component, Path};
 
 pub struct Plan;
 
@@ -9,7 +10,7 @@ impl Mode for Plan {
     }
 
     fn instructions(&self) -> &'static str {
-        "You are in plan mode. The person does not want anything changed yet: use only the read-only tools, and do not edit files or run commands until they approve a plan. The one file you may write is your plan file, .agents/plans/<a short name>.md in the workspace root, never in a worktree's own .agents folder.
+        "You are in plan mode. The person does not want anything changed yet: use only the read-only tools, and do not edit files or run commands until they approve a plan. The one file you may write is your plan file, .agents/plans/<a short name>.md in the workspace root, never in a worktree's own .agents folder; a prototype, when a tool offers one, is written only in .agents/prototype.
 
 When a skill offered to you covers the request, load it and follow it as far as plan mode allows (reading and asking); your plan file then says how that skill goes on once the plan is approved.
 
@@ -21,15 +22,19 @@ When a skill offered to you covers the request, load it and follow it as far as 
     }
 }
 
+fn inside(path: &Path, folder: &Path) -> bool {
+    let up = |part| part == Component::ParentDir;
+    path != folder && path.starts_with(folder) && !path.components().any(up)
+}
+
 pub(super) fn judged(attempt: &Attempt) -> Decision {
     if attempt.read_only {
         return Decision::Allow;
     }
     let plans = format!("{}/.agents/plans/", attempt.root.trim_end_matches('/'));
-    if attempt.edits
-        && !attempt.paths.is_empty()
-        && attempt.paths.iter().all(|path| path.starts_with(&plans))
-    {
+    let prototype = toolbox::tasks::prototype(Path::new(attempt.root));
+    let written = |path: &String| path.starts_with(&plans) || inside(Path::new(path), &prototype);
+    if attempt.edits && !attempt.paths.is_empty() && attempt.paths.iter().all(written) {
         return Decision::Allow;
     }
     Decision::Deny(format!(

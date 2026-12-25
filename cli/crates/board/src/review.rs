@@ -166,10 +166,12 @@ impl Flow {
             true => None,
             false => self.builds_now(id, goes_on),
         };
-        went.unwrap_or_else(|| {
+        let done = went.unwrap_or_else(|| {
             self.handed(by, id, (ask, &given));
             Ok(())
-        })
+        });
+        self.unprototyped(id);
+        done
     }
 
     fn replied(&self, by: &Person, card: &Card, (ask, mut given): (&Value, Answered)) -> Told {
@@ -243,6 +245,7 @@ impl Flow {
             card.say("column", "working");
             approved(card, (by, "Approved"), changed.as_ref());
         });
+        self.unprototyped(id);
         Ok(())
     }
 

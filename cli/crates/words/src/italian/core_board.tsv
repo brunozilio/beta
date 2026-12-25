@@ -337,3 +337,7 @@ name the message with letters, digits and hyphens	dai al messaggio un nome con l
 Find out why {} fails	Scoprire perché {} fallisce
 Find out why {} repeats	Scoprire perché {} si ripete
 Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Dimostrare la causa, correggerla con un test che prima falliva e aspettare che una persona approvi.
+The pictures of the prototype were left out: {}	Le immagini del prototipo sono state escluse: {}
+it names other files	indica altri file
+its changes are over 1 MB	le sue modifiche superano 1 MB
+{} is not a PNG picture	{} non è un'immagine PNG

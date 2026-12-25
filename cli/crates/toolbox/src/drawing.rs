@@ -41,18 +41,18 @@ pub struct Drawing {
     pub decisions: Vec<Decision>,
 }
 
-fn text<'a>(value: &'a Value, name: &str) -> &'a str {
+pub(crate) fn text<'a>(value: &'a Value, name: &str) -> &'a str {
     value.get(name).and_then(Value::as_str).unwrap_or("")
 }
 
-fn list<'a>(value: &'a Value, name: &str) -> &'a [Value] {
+pub(crate) fn list<'a>(value: &'a Value, name: &str) -> &'a [Value] {
     value
         .get(name)
         .and_then(Value::as_array)
         .unwrap_or_default()
 }
 
-fn named(value: &Value) -> Result<String, String> {
+pub(crate) fn named(value: &Value) -> Result<String, String> {
     let name = text(value, "name").trim();
     let plain = !name.contains(['\n', '{', '}', '<', '>', ':']);
     match !name.is_empty() && name.chars().count() <= NAME && plain {
@@ -63,7 +63,7 @@ fn named(value: &Value) -> Result<String, String> {
     }
 }
 
-fn apart<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), String> {
+pub(crate) fn apart<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), String> {
     let mut seen: Vec<&str> = Vec::new();
     for name in names {
         if seen.contains(&name) {
@@ -74,7 +74,11 @@ fn apart<'a>(names: impl Iterator<Item = &'a str>) -> Result<(), String> {
     Ok(())
 }
 
-fn side(value: &Value, name: &str, (least, most): (usize, usize)) -> Result<usize, String> {
+pub(crate) fn side(
+    value: &Value,
+    name: &str,
+    (least, most): (usize, usize),
+) -> Result<usize, String> {
     let given = value.get(name).and_then(Value::as_f64);
     let fits = given
         .map(|given| given as usize)
@@ -146,7 +150,7 @@ fn slot(name: &str) -> String {
     format!("{{{{{name}}}}}")
 }
 
-fn object(fields: Vec<(&str, Value)>) -> Value {
+pub(crate) fn object(fields: Vec<(&str, Value)>) -> Value {
     let owned = fields.into_iter();
     Value::Object(
         owned
@@ -155,7 +159,7 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
     )
 }
 
-fn string(text: &str) -> Value {
+pub(crate) fn string(text: &str) -> Value {
     Value::String(text.to_string())
 }
 

@@ -1,4 +1,7 @@
-use super::{NEEDED, SIGNATURE, Shot, command, image, picture, roomy};
+use super::{
+    BLANK, NEEDED, SIGNATURE, SILENT, Shot, TAKES, blank, command, image, picture, roomy,
+    unanswered,
+};
 use crate::sandbox::network::Network;
 use crate::sandbox::{Sandbox, Settings};
 use crate::shell::Shell;
@@ -71,6 +74,15 @@ fn an_answer_is_a_picture_of_the_size_asked_or_the_reason() {
 fn a_server_short_of_memory_takes_no_picture() {
     assert!(roomy(Some(NEEDED - 1)).unwrap_err().contains("memory"));
     assert!(roomy(Some(NEEDED)).is_ok() && roomy(None).is_ok());
+}
+
+#[test]
+fn a_page_not_served_yet_is_told_from_a_blank_one() {
+    let says = |start: &str| TAKES.contains(&format!("echo \"{start}"));
+    assert!(says(SILENT) && says(BLANK));
+    assert!(unanswered("nothing answers on port 5173 of the prototype"));
+    assert!(blank("the page is blank: it drew one flat color"));
+    assert!(!blank("cancelled") && !unanswered("cancelled"));
 }
 
 #[test]

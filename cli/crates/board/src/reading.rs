@@ -115,12 +115,12 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.store.later(id);
         }
         "busy" => {}
-        "board" => {
-            let heed = runner
-                .heed()
-                .filter(|_| runner.with_live((id, number), |_| ()).is_some());
-            if let Some(heed) = heed {
-                heed.consulted(id, event);
+        kind @ ("board" | "prototype") => {
+            let live = runner.with_live((id, number), |_| ()).is_some();
+            match runner.heed().filter(|_| live) {
+                Some(heed) if kind == "board" => heed.consulted(id, event),
+                Some(heed) => heed.prototyped(id, event),
+                None => {}
             }
         }
         "account" => {

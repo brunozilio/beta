@@ -19,6 +19,8 @@ pub trait Heed: Send + Sync {
         None
     }
 
+    fn prototyped(&self, _id: &str, _event: &Value) {}
+
     fn turned(&self, _id: &str, _ended: &Ended) {}
 
     fn owes(&self) -> bool {

@@ -7,6 +7,7 @@ pub mod figures;
 pub mod line;
 pub mod pieces;
 pub mod preview;
+pub mod prototype;
 pub mod screens;
 pub mod shell;
 pub mod tasks;

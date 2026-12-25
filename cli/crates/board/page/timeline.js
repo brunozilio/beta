@@ -538,7 +538,8 @@ function lay(card, ctx, to, planned, live = false) {
         if (remembers(item)) return null;
         if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
         if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
-        if (item.name === "DrawScreen" && (item.status !== "failed" || item.ok !== false)) return kept([slot("drawing-key", { card, item })], (view) => slot("drawing", { card, item, again: view.expanded }));
+        if (item.name === "Prototype" && !item.input?.drawing) return null;
+        if ((item.name === "DrawScreen" || item.name === "Prototype") && (item.status !== "failed" || item.ok !== false)) return kept([slot("drawing-key", { card, item })], (view) => slot("drawing", { card, item, again: view.expanded }));
         const tied = jobs.get(item.id);
         const job = knownBy(tied, tied && jobOf(card, tied.id));
         if (job?.polls.includes(item)) return job.polls.at(-1) === item ? kept([jobKey(job), running && job.state, commandOf(job, ctx.root)], (view) => polled(job, view, card), `poll-${job.polls[0].id}`) : null;

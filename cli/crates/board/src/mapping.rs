@@ -6,6 +6,7 @@ use crate::machine::now;
 use crate::runner::Ended;
 use crate::tasks;
 use crate::value::{figure, holds, list, object, string, text, whole};
+pub(crate) use captured::held;
 use captured::{Shelf, shelved};
 pub use checked::path as plain_path;
 use checked::{Capture, Cluster, Map, read};

@@ -87,7 +87,7 @@ pub const ALL: &[Action] = &[
             must(
                 "item",
                 Kind::Text,
-                "The id of the DrawScreen item, from get_task",
+                "The id of the DrawScreen or Prototype item, from get_task",
             ),
             must(
                 "decision",
