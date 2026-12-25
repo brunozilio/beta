@@ -27,7 +27,7 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
-import { createNetwork } from "./network.js";
+import { createHearing, createNetwork } from "./network.js";
 import { createUpdating, heldBack } from "./updating.js";
 import { heardTask, reloaded } from "./tasksync.js";
 import { createStay, watchUse } from "./stay.js";
@@ -369,6 +369,15 @@ let source = null;
 let followed = "";
 const updates = createUpdating({ state, ask: (method, path) => attempt(() => api(method, path)), again: ended, lifted: () => reload() });
 
+const hearing = createHearing({ lost: listenAgain });
+
+async function listenAgain() {
+  const silent = source;
+  if (!silent || updates.covered()) return;
+  await reload();
+  if (silent === source) listen();
+}
+
 function follow() {
   const wanted = state.view.name === "card" ? state.view.id : "";
   if (source && wanted && wanted !== followed) listen();
@@ -379,8 +388,11 @@ function listen() {
   followed = state.view.name === "card" ? state.view.id : "";
   source = new EventSource(spoke(`/api/events?brief=1${followed ? `&task=${followed}` : ""}`));
   const opened = source;
+  hearing.hears();
   source.onopen = () => before?.close();
+  source.addEventListener("beat", hearing.hears);
   source.onmessage = (event) => {
+    hearing.hears();
     const changed = JSON.parse(event.data);
     if ("updating" in changed) {
       state.updating = changed.updating;
@@ -416,6 +428,7 @@ function listen() {
     render();
   };
   source.onerror = () => {
+    hearing.hears();
     before?.close();
     opened.close();
     setTimeout(async () => {
@@ -514,6 +527,7 @@ window.matchMedia(PHONE).addEventListener("change", () => {
   render();
 });
 setInterval(() => render(), 30000);
+setInterval(hearing.check, 5000);
 setTimeout(async () => {
   const connections = await api("GET", "/api/connections").catch(() => null);
   if (connections) state.connections = connections;

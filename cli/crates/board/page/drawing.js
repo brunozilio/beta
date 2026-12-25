@@ -5,6 +5,7 @@ import { openBox } from "./lightbox.js";
 import { preview } from "./preview.js";
 import { fill } from "./slots.js";
 import { t } from "./words.js";
+import { adopted } from "./tasksync.js";
 
 const TOOL = "DrawScreen";
 const LETTERS = "ABC";
@@ -70,7 +71,7 @@ async function pick(card, item, [decision, option], { again, settle }) {
   const run = () => attempt(() => api("POST", `/api/cards/${card.id}/drawing`, { item: item.id, decision, option }));
   try {
     const told = await (last && settle ? settle(run) : run());
-    if (told?.id === card.id) Object.assign(card, told);
+    adopted(card, told);
   } finally {
     sending = false;
     render(true);

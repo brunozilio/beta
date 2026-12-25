@@ -18,6 +18,7 @@ globalThis.requestAnimationFrame = (work) => frames.push(work);
 globalThis.setInterval = () => 1;
 globalThis.setTimeout = () => 1;
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.fetch = async (path) => {

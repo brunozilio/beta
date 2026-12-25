@@ -18,6 +18,7 @@ import { choicesOf, chooseModels } from "./taskmodels.js";
 import { createTop, trail } from "./top.js";
 import { VIEWS, viewOf } from "./views.js";
 import { t } from "./words.js";
+import { adopted } from "./tasksync.js";
 
 export const NARROW = 900;
 const FADE = { duration: 120, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" };
@@ -158,7 +159,7 @@ export function mountTask(main, { id }) {
   async function readAgain(model) {
     const paint = () => (stages.paint(), render());
     const done = await askedOnce(doc, paint, () => attempt(() => api("POST", `/api/cards/${id}/opinion`, { model })));
-    if (done && card(id)) Object.assign(card(id), done);
+    adopted(card(id), done);
     paint();
     return done;
   }

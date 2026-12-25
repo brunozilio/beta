@@ -5,7 +5,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 globalThis.localStorage = { getItem: () => null };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => state.answer; export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { createPullBlock } = await import("../page/pullblock.js");
@@ -116,4 +116,16 @@ test("a step that failed says why under the list and offers to go on from it", (
   assert.deepEqual([steps(again)[1], again.one(".pl-why"), again.buttons.length], [["Push", "now"], null, 0]);
   const other = shown(null, { pull: null, items: [], gate: { ...gate, broke: "" } });
   assert.deepEqual([steps(other), other.lines], [[], ["git push failed"]]);
+});
+
+test("a merge the stream told first is not undone by the answer that was slower to arrive", async () => {
+  const { block, one } = shown({ checks: "passing", checksTotal: 1 }, { updatedAt: 1 });
+  const [card] = state.cards;
+  state.answer = Promise.resolve({ ...card, updatedAt: 2 });
+  block.merge();
+  state.cards = [{ ...card, column: "done", updatedAt: 3, pull: { ...card.pull, state: "MERGED" } }];
+  await new Promise((done) => setImmediate(done));
+  state.answer = undefined;
+  assert.equal(state.cards[0].pull.state, "MERGED");
+  assert.equal(one(".pl-merge"), null);
 });

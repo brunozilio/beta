@@ -11,6 +11,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 const BEAT: Duration = Duration::from_secs(20);
+const BEATS: &str = "event:beat\ndata:{}\n\n";
 
 pub enum Heard {
     Said(String),
@@ -71,16 +72,16 @@ impl Stream {
             let told = self.followed(first);
             return said(&told);
         }
+        if self.beat.elapsed() >= BEAT {
+            self.beat = Instant::now();
+            return Heard::Said(BEATS.to_string());
+        }
         match self.events.recv_timeout(wait) {
             Ok(event) => match self.person.told(&event) {
                 Some(told) => said(&self.shown(told)),
                 None => Heard::Nothing,
             },
             Err(RecvTimeoutError::Disconnected) => Heard::Over,
-            Err(RecvTimeoutError::Timeout) if self.beat.elapsed() >= BEAT => {
-                self.beat = Instant::now();
-                Heard::Said(": beat\n\n".to_string())
-            }
             Err(RecvTimeoutError::Timeout) => Heard::Nothing,
         }
     }
@@ -106,3 +107,6 @@ impl Board {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

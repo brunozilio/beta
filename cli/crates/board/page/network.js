@@ -33,3 +33,18 @@ export function createNetwork({ again, back, quiet }) {
   window.addEventListener("online", retry);
   return { lost, found, down: () => Boolean(line) };
 }
+
+export const SILENCE = 50000;
+
+export function createHearing({ lost, clock = Date.now }) {
+  let heard = clock();
+  const hears = () => (heard = clock());
+
+  function check() {
+    if (clock() - heard <= SILENCE) return;
+    hears();
+    lost();
+  }
+
+  return { hears, check };
+}

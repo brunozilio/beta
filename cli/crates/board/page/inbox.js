@@ -15,6 +15,7 @@ import { keepFocus } from "./reviewstep.js";
 import { restore, sash } from "./sash.js";
 import { moved, nextOf } from "./waiting.js";
 import { many, t } from "./words.js";
+import { adopted } from "./tasksync.js";
 
 const CALM = 1000;
 const visit = createVisit();
@@ -191,7 +192,7 @@ export function mountInbox(root) {
         if (act) detail.querySelector(`[data-act="${act}"]`)?.setAttribute("aria-busy", "true");
         const done = await work();
         kept.sending = false;
-        if (done?.id === item.card.id) Object.assign(item.card, done);
+        adopted(item.card, done);
         if (done) leave(item);
         update(true);
         return done;
