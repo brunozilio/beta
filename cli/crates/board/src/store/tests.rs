@@ -39,6 +39,30 @@ fn what_an_older_board_kept_is_read_settled_and_never_loses_a_field() {
 }
 
 #[test]
+fn a_task_kept_with_no_priority_is_medium_as_it_is_read_unless_the_model_is_still_owed() {
+    let folder = Scratch::new("ranked");
+    let kept = r#"[{"id":"none","priority":"none","updatedAt":5},{"id":"older"},{"id":"low","priority":"low"},{"id":"owed","priority":"","owing":{"title":{"id":"1"}}}]"#;
+    folder.write("cards.json", kept);
+    let told = |store: &Store| {
+        ["none", "older", "low", "owed"].map(|id| {
+            let card = store.get(id).unwrap();
+            card.text("priority").to_string()
+        })
+    };
+    let wrapped = Some(("console", None));
+    let (console, writer) = Store::open(&folder.0, wrapped, Listeners::default()).unwrap();
+    assert_eq!(told(&console), ["none", "", "low", ""]);
+    console.close();
+    writer.join().unwrap();
+    let (store, writer, _) = opened(&folder);
+    assert_eq!(told(&store), ["medium", "medium", "low", ""]);
+    assert_eq!(store.get("none").unwrap().updated().to_string(), "5");
+    store.close();
+    writer.join().unwrap();
+    assert!(!folder.read("cards.json").contains(r#""priority":"none""#));
+}
+
+#[test]
 fn a_question_the_server_left_unanswered_says_so_instead_of_looking_finished() {
     let folder = Scratch::new("asking");
     let ask = |ask: &str, plan: &str| {

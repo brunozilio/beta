@@ -183,7 +183,6 @@ export function typeSaid(card) {
 }
 
 export const PRIORITIES = [
-  { id: "none", label: () => t("No priority") },
   { id: "urgent", label: () => t("Urgent") },
   { id: "high", label: () => t("High|priority") },
   { id: "medium", label: () => t("Medium|priority") },
@@ -197,18 +196,18 @@ const URGENT =
   "M8 10.25a1.05 1.05 0 1 1 0 2.1a1.05 1.05 0 1 1 0-2.1Z";
 
 export function priorityOf(card) {
-  return PRIORITIES.some((each) => each.id === card?.priority) ? card.priority : "none";
+  return PRIORITIES.some((each) => each.id === card?.priority) ? card.priority : "";
 }
 
 export const priorityTip = (card) => (card.priorityBy === "agent" ? t("Suggested priority") : t("Priority"));
 
-export function priorityName(level) {
-  return (PRIORITIES.find((each) => each.id === level) || PRIORITIES[0]).label();
+export function prioritySaid(card) {
+  const level = PRIORITIES.find((each) => each.id === card?.priority);
+  return level ? t("Priority: {}", level.label()) : t("Priority");
 }
 
 export function priorityMarkup(level) {
   if (level === "urgent") return `<path d="${URGENT}" fill-rule="evenodd"/>`;
-  if (!BARS[level]) return [2, 6.5, 11].map((x) => `<rect x="${x}" y="7.2" width="3" height="1.6" rx="0.8"/>`).join("");
   const lit = BARS[level];
   return [
     [2, 9, 5],

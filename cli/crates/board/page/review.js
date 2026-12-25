@@ -7,7 +7,7 @@ import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
 import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
-import { partly } from "./tasksync.js";
+import { adopted, partly } from "./tasksync.js";
 import { many, t } from "./words.js";
 import { changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
@@ -246,8 +246,7 @@ export function mountReview(root, id, pane, tools) {
   }
 
   function adopt(changed) {
-    const card = current();
-    if (card && changed?.id === card.id) Object.assign(card, changed);
+    adopted(current(), changed);
     render();
   }
 

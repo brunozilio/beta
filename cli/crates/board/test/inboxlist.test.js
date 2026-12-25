@@ -36,6 +36,7 @@ globalThis.ResizeObserver = class {
   observe() {}
 };
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.fetch = async (address, options = {}) => {

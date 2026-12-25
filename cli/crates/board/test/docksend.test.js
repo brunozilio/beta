@@ -18,6 +18,7 @@ globalThis.ResizeObserver = class {
   observe() {}
 };
 globalThis.EventSource = class {
+  addEventListener() {}
   close() {}
 };
 globalThis.createImageBitmap = () => new Promise((resolve) => late.push(resolve));

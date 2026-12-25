@@ -722,7 +722,7 @@ fn interrupted_tasks_go_on_up_to_the_limit_and_the_others_wait_without_counting_
 }
 
 #[test]
-fn a_task_that_waited_on_the_person_is_asked_about_again_and_never_goes_on_alone() {
+fn a_permission_cut_by_a_restart_waits_for_the_person_and_a_question_goes_back_to_the_agent() {
     let Bench { folder, board } = bench("asked");
     let ids: Vec<String> = ["perm it", "quiz it"]
         .iter()
@@ -736,13 +736,20 @@ fn a_task_that_waited_on_the_person_is_asked_about_again_and_never_goes_on_alone
         .collect();
     let before = runs(&folder);
     let board = restarted(&folder, board);
-    std::thread::sleep(Duration::from_millis(1500));
-    for id in &ids {
-        let card = board.flow.card(id).unwrap();
-        assert!(card.is("state", "failed"), "{}", card.0.to_json());
-        assert!(last(&card.0).starts_with("The server stopped"));
-    }
-    assert_eq!(runs(&folder), before);
+    let asks = |card: &Value| {
+        let asks = list(card, "items").iter();
+        let asks = asks.filter(|item| text(item, "kind") == "ask");
+        assert!(asks.clone().all(|ask| ask.get("answer").is_none()));
+        asks.map(|ask| text(ask, "status").to_string())
+            .collect::<Vec<_>>()
+    };
+    let asked = until(&board, &ids[1], |card| asks(card).len() == 2);
+    assert_eq!(asks(&asked), ["expired", "pending"]);
+    assert_eq!((text(&asked, "state"), restarts(&asked)), ("waiting", 1));
+    let card = board.flow.card(&ids[0]).unwrap();
+    assert!(card.is("state", "failed"), "{}", card.0.to_json());
+    assert!(last(&card.0).starts_with("The server stopped"));
+    assert_eq!(runs(&folder), before + 1);
     board.stop();
 }
 
@@ -1627,8 +1634,11 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
             assert_eq!(status, 403, "{line} {}", told.to_json());
         }
     }
-    let card = until(board, &id, |_| true);
-    assert_eq!((owner_id(&card), text(&card, "priority")), ("bia", "none"));
+    let card = until(board, &id, |card| !text(card, "priority").is_empty());
+    assert_eq!(
+        (owner_id(&card), text(&card, "priority")),
+        ("bia", "medium")
+    );
     assert_eq!(text(&card, "language"), text(&made, "language"));
     let diff = format!("GET /api/cards/{id}/diff");
     assert_eq!(call(board, &admin(), (&diff, "")).0, 200);
@@ -2624,6 +2634,33 @@ fn a_title_and_a_priority_asked_for_as_the_server_stopped_are_asked_again_and_ne
     given(&board, "request", ("low", "hand"));
     let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
     assert_eq!(told(&paid_up(&board, &id)), ["Free shipping", "low"]);
+    board.stop();
+}
+
+#[test]
+fn a_task_an_older_board_kept_with_no_priority_is_medium_once_it_opens_and_no_model_is_asked() {
+    let folder = Scratch::new("unranked");
+    let kept = |id: &str, more: &str| {
+        format!(r#"{{"id":"{id}","title":"Ship {id}","column":"backlog","state":"idle"{more}}}"#)
+    };
+    let cards = [
+        kept("none", r#","priority":"none","priorityBy":"""#),
+        kept("hand", r#","priority":"none","priorityBy":"hand""#),
+        kept("older", ""),
+        kept("high", r#","priority":"high","priorityBy":"agent""#),
+    ];
+    folder.write("home/board/cards.json", &format!("[{}]", cards.join(",")));
+    let board = opened(&folder);
+    waited(|| board.working() == 0);
+    let read = |id: &str| {
+        let card = board.flow.card(id).unwrap();
+        ["priority", "priorityBy"].map(|name| card.text(name).to_string())
+    };
+    assert_eq!(read("none"), ["medium", ""]);
+    assert_eq!(read("hand"), ["medium", "hand"]);
+    assert_eq!(read("older"), ["medium", ""]);
+    assert_eq!(read("high"), ["high", "agent"]);
+    assert!(!folder.0.join("log.priority").exists());
     board.stop();
 }
 
