@@ -321,6 +321,25 @@ test("a new task with no model chosen asks for one and keeps what was typed", ()
   assert.equal(late.length, 1);
 });
 
+test("the message field never asks where a task runs, and a new one leaves the place to the server", () => {
+  const { panel, type, send, show } = dock();
+  const sent = [];
+  const before = globalThis.fetch;
+  globalThis.fetch = (path, options = {}) => (options.method === "POST" && sent.push([path.split("?")[0], JSON.parse(options.body)]), before(path, options));
+  const controls = () => panel.querySelector(".dock-run").children.map((each) => each.className);
+  state.lanes = { workers: [{ id: "server", name: "", limit: 4, busy: 1, online: true }, { id: "a", name: "Mac", limit: 2, busy: 0, online: true }] };
+  show("a");
+  assert.deepEqual(controls(), ["drop pick", "send"]);
+  Object.assign(state, { view: { name: "board" }, cards: [], models: ["a:one"], picked: { model: "a:one" } });
+  mountDock(panel);
+  assert.deepEqual(controls(), ["drop pick", "send"]);
+  type("Save the cart");
+  send();
+  assert.deepEqual([sent.length, sent[0][0], sent[0][1].description], [1, "/api/cards", "Save the cart"]);
+  assert.ok(!("worker" in sent[0][1]));
+  globalThis.fetch = before;
+});
+
 test("a task that came with no model asks for one and then begins", async () => {
   const { panel, type } = dock();
 

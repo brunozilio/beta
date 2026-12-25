@@ -1,4 +1,28 @@
 use super::*;
+use crate::host::serve::tests::extension::node;
+
+#[test]
+fn a_rule_acts_from_the_first_page_a_new_tab_opens() {
+    if !node() {
+        return;
+    }
+    let bundle = std::env::temp_dir().join(format!("browser-logic-{}.mjs", std::process::id()));
+    std::fs::write(&bundle, code()).unwrap();
+    let ran = std::process::Command::new("node")
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/logic/tests/intercept.mjs"
+        ))
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_file(&bundle);
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+}
 
 #[test]
 fn imports_and_exports_become_the_module_table() {
