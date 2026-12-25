@@ -5,6 +5,8 @@ import { refuse, sleep } from "./results.js";
 const KEY = "groups";
 const LOAD_WAIT_MS = 30000;
 const NEW_TAB = "chrome://newtab/";
+const BLANK = "about:blank";
+const EMPTY = /^(about:blank|[a-z-]+:\/\/(newtab|new-tab-page)\/?)$/;
 
 async function groups() {
   const saved = await chrome.storage.session.get(KEY);
@@ -110,6 +112,18 @@ export async function loaded(tabId, startedAt = Date.now()) {
     await sleep(150);
   }
   return chrome.tabs.get(tabId);
+}
+
+export function isEmpty(tab) {
+  return EMPTY.test(tab.pendingUrl || tab.url || "");
+}
+
+export async function blanked(tab) {
+  if (tab.url === BLANK) return;
+  const started = Date.now();
+  await chrome.tabs.update(tab.id, { url: BLANK });
+  await sleep(150);
+  await loaded(tab.id, started);
 }
 
 export async function activate(tab) {

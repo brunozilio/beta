@@ -1,7 +1,8 @@
-import { isAttached, onAttach, onEvent, send } from "./cdp.js";
+import { attach, isAttached, onAttach, onEvent, send } from "./cdp.js";
 import { redact } from "./logs.js";
 import { clip, fromBase64, refuse, toBase64 } from "./results.js";
 import { hostOf } from "./sites.js";
+import { blanked, isEmpty } from "./tabs.js";
 
 const MOST_RULES = 50;
 const MOST_RECENT = 50;
@@ -24,6 +25,7 @@ const REASONS = [
 const rules = new Map();
 const catches = new Map();
 const tops = new Map();
+const mains = new Map();
 const recent = new Map();
 let counter = 0;
 
@@ -101,7 +103,7 @@ function status(value, name) {
   return code;
 }
 
-function built(input, tab) {
+function built(input, host) {
   const urlPattern = String(input.urlPattern || "").trim();
   if (!urlPattern) refuse("`urlPattern` is required: a URL wildcard such as `*://*/api/users*` (`*` any text, `?` one character).");
   const stage = input.stage === undefined ? "request" : input.stage;
@@ -118,7 +120,7 @@ function built(input, tab) {
     stage,
     method: String(input.method || "").toUpperCase(),
     resourceType: String(input.resourceType || "").toLowerCase(),
-    host: hostOf(tab.url || ""),
+    host,
     request: input.request,
     respond,
     block: input.block,
@@ -145,7 +147,7 @@ function effectText(rule) {
 function described(rule) {
   const filters = [rule.method, rule.resourceType].filter(Boolean).join(" ");
   const limit = rule.times ? `, ${rule.hits}/${rule.times} uses` : `, ${rule.hits} hit${rule.hits === 1 ? "" : "s"}`;
-  return `${rule.id} [${rule.stage}] ${filters ? `${filters} ` : ""}${rule.urlPattern} → ${effectText(rule)} (on ${rule.host}${limit})`;
+  return `${rule.id} [${rule.stage}] ${filters ? `${filters} ` : ""}${rule.urlPattern} → ${effectText(rule)} (on ${rule.host || "the first site the tab opens"}${limit})`;
 }
 
 async function apply(tabId) {
@@ -166,14 +168,20 @@ async function apply(tabId) {
   await send(tabId, "Fetch.enable", { patterns });
 }
 
+function siteOf(tabId, params) {
+  const opening = params.resourceType === "Document" && params.frameId === mains.get(tabId);
+  return opening ? hostOf(params.request?.url || "") : tops.get(tabId);
+}
+
 function matching(tabId, params, stage) {
-  const top = tops.get(tabId);
+  const site = siteOf(tabId, params);
   const url = params.request?.url || "";
   const type = String(params.resourceType || "").toLowerCase();
   return (rules.get(tabId) || []).find(
     (rule) =>
       rule.stage === stage &&
-      (!top || top === rule.host) &&
+      site &&
+      (!rule.host || rule.host === site) &&
       rule.matcher.test(url) &&
       (!rule.method || rule.method === params.request?.method) &&
       (!rule.resourceType || rule.resourceType === type),
@@ -278,38 +286,68 @@ async function paused(tabId, params) {
   const passing = params.responseErrorReason !== undefined || (code >= 300 && code < 400);
   const rule = passing ? null : matching(tabId, params, atResponse ? "response" : "request");
   if (!rule) return resume(tabId, params.requestId);
+  rule.host ||= siteOf(tabId, params);
   claimed(tabId, rule);
   const outcome = atResponse ? await onResponse(tabId, rule, params) : await onRequest(tabId, rule, params);
   logged(tabId, rule, params, outcome);
 }
 
+function landed(tabId, url) {
+  const host = hostOf(url);
+  tops.set(tabId, host);
+  for (const rule of rules.get(tabId) || []) rule.host ||= host;
+}
+
+function moved(tabId, frame) {
+  mains.set(tabId, frame?.id);
+  landed(tabId, frame?.url || "");
+}
+
+async function placed(tabId) {
+  const { frameTree } = await send(tabId, "Page.getFrameTree");
+  moved(tabId, frameTree.frame);
+}
+
 onEvent((tabId, method, params) => {
-  if (method === "Page.frameNavigated" && !params.frame?.parentId) tops.set(tabId, hostOf(params.frame?.url || ""));
+  if (method === "Page.frameNavigated" && !params.frame?.parentId) moved(tabId, params.frame);
   if (method === "Fetch.requestPaused") paused(tabId, params).catch(() => resume(tabId, params.requestId));
 });
 
-onAttach((tabId) => ((rules.get(tabId) || []).length > 0 || catches.has(tabId) ? apply(tabId) : undefined));
+onAttach(async (tabId) => {
+  const ruled = (rules.get(tabId) || []).length > 0;
+  if (ruled) await placed(tabId).catch(() => {});
+  if (ruled || catches.has(tabId)) await apply(tabId);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.url && rules.has(tabId)) landed(tabId, change.url);
+});
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   rules.delete(tabId);
   catches.delete(tabId);
   tops.delete(tabId);
+  mains.delete(tabId);
   recent.delete(tabId);
 });
 
 async function add(tab, input) {
-  if (!hostOf(tab.url || "")) refuse("Interception works only on http(s) pages; navigate the tab to the site first.");
+  const host = hostOf(tab.url || "");
+  if (!host && !isEmpty(tab)) refuse("Interception works only on http(s) pages and on a new tab; navigate the tab to the site, or add the rule on a new tab before opening it.");
+  const rule = built(input, host);
+  if (!host) await blanked(tab);
+  await attach(tab.id);
   const list = rules.get(tab.id) || [];
   if (list.length >= MOST_RULES) refuse(`Tab ${tab.id} already has ${MOST_RULES} rules; remove some first.`);
-  const rule = built(input, tab);
   rules.set(tab.id, [...list, rule]);
-  if (!tops.has(tab.id)) tops.set(tab.id, rule.host);
   try {
+    await placed(tab.id);
     await apply(tab.id);
   } catch (error) {
     rules.set(tab.id, list);
     refuse(`Chrome refused the interception: ${error?.message || error}`);
   }
+  if (!host) return `Added ${described(rule)}.\nNavigate tab ${tab.id} to the site now: the rule already acts on its first page and lasts while the tab stays on that site.`;
   return `Added ${described(rule)}.\nIt acts on requests from tab ${tab.id} from now on, while the tab stays on ${rule.host}; reload the page if the requests you want already happened.`;
 }
 
