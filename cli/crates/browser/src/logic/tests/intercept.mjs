@@ -11,6 +11,7 @@ const attached = new Set();
 const patterns = new Map();
 const kept = {};
 const sent = [];
+const failing = new Set();
 const heard = { event: [], detach: [], removed: [], created: [], updated: [] };
 let count = 0;
 
@@ -110,6 +111,7 @@ globalThis.chrome = {
     },
     sendCommand: async ({ tabId }, method, params) => {
       sent.push(`${tabId} ${method}`);
+      if (failing.delete(method)) throw new Error("Internal error");
       return commands[method]?.(tabId, params) ?? {};
     },
   },
@@ -217,6 +219,17 @@ const cases = {
       await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
       assert.equal(tab.answer, "from the rule", visited.join(" "));
     }
+  },
+  async "a rule acts again after a reconnection that could not read the frames"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
+    detached(tab);
+    failing.add("Page.getFrameTree");
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+    assert.equal(failing.size, 0);
+    assert.equal(tab.answer, "from the rule");
+    await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
+    assert.equal(tab.answer, "network");
   },
   async "a question mark in the pattern is any one character"() {
     const tab = await fresh(NEW_TAB);

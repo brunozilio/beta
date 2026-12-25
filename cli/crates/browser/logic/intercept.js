@@ -315,7 +315,7 @@ onEvent((tabId, method, params) => {
 
 onAttach(async (tabId) => {
   const ruled = (rules.get(tabId) || []).length > 0;
-  if (ruled) await placed(tabId);
+  if (ruled) await placed(tabId).catch(() => {});
   if (ruled || catches.has(tabId)) await apply(tabId);
 });
 
