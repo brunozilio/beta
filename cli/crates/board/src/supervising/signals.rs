@@ -12,6 +12,7 @@ const EVIDENCE: usize = 300;
 const ROUNDS: usize = 5;
 const WAIT: i64 = 30 * 60 * 1000;
 const ANSWER: i64 = 10 * 60 * 1000;
+const UNREAD: f64 = 7.0 * 24.0 * 60.0 * 60.0 * 1000.0;
 const TIMES: f64 = 3.0;
 const LEAST: f64 = 20.0;
 const ENOUGH: usize = 5;
@@ -98,14 +99,16 @@ fn stopped(card: &Card) -> Option<Seen> {
     rests.then(|| of(card, "stopped", &said))
 }
 
-fn shipped(card: &Card) -> Option<Seen> {
+fn shipped(card: &Card, now: u64) -> Option<Seen> {
     let opinion = card.0.get("opinion")?;
     let open = |each: &&Value| {
         let gone = each.get("gone") == Some(&Value::Bool(true));
         text(each, "state") == "open" && !gone && mending::serious(each)
     };
     let grave: Vec<&Value> = list(opinion, "findings").iter().filter(open).collect();
-    let unread = whole(opinion, "left").unwrap_or(0).max(0);
+    let fresh = card.updated() + UNREAD >= now as f64;
+    let unread = whole(opinion, "left").filter(|left| fresh && *left > 0);
+    let unread = unread.unwrap_or(0);
     let titles: Vec<&str> = grave.iter().map(|each| text(each, "title")).collect();
     let said = format!(
         "shipped with {} serious points of the review open and {unread} never read. {}",
@@ -171,7 +174,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
         found.into_iter().flatten().collect::<Vec<_>>()
     };
     let mut seen: Vec<Seen> = open.flat_map(each).collect();
-    seen.extend(cards.iter().filter_map(shipped));
+    seen.extend(cards.iter().filter_map(|card| shipped(card, now)));
     seen.extend(costly(cards));
     seen.extend(failing::shared(cards, now));
     seen.extend(low.then(|| Seen {

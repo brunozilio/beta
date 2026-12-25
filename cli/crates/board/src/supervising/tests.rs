@@ -269,6 +269,11 @@ fn a_task_shipped_with_serious_points_open_stays_open_until_they_are_settled() {
     assert!(signals(&with("done", "open", false, 0)).is_empty());
     assert!(signals(&with("done", "sent", true, 0)).is_empty());
     assert!(signals(&with("review", "open", true, 0)).is_empty());
+    let late = all(
+        &[card(&with("done", "sent", true, 2))],
+        (crate::machine::now() + 8 * 24 * 60 * 60 * 1000, false),
+    );
+    assert!(late.is_empty());
     let gone = with("done", "open", true, 0).replace("\"title\"", "\"gone\":true,\"title\"");
     assert!(signals(&gone).is_empty());
 }

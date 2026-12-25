@@ -52,6 +52,13 @@ fn a_guardrail_is_never_blamed_on_a_failure_that_is_not_right_behind_it() {
         failed("3", "Read", guard, ""),
     ]);
     assert_eq!(between.len(), 3);
+    let tests = r#","tests":{"ok":false}"#;
+    let hidden = cases(vec![
+        failed("1", "Read", "no such file", ""),
+        failed("2", "Bash", "test a ... FAILED", tests),
+        failed("3", "Read", guard, ""),
+    ]);
+    assert_eq!(hidden.len(), 2);
     let exits = r#","exit":1,"input":{"command":"make"}"#;
     let command = cases(vec![
         failed("1", "Bash", "the command timed out", ""),
