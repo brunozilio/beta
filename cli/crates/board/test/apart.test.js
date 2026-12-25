@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLAIN, lookClass, painted } from "../page/ansi.js";
-import { apartOf, clock, jobOf, seenIn } from "../page/apart.js";
+import { apartOf, clock, jobOf } from "../page/apart.js";
 import { readTask, taskHash } from "../page/address.js";
 import { knownBy } from "../page/background.js";
 
@@ -10,25 +10,31 @@ const job = (id, more = {}) => ({ id, command: `cd /w/pay && make ${id}\nmore`, 
 const card = (jobs, more = {}) => ({ id: "c", column: "working", worktree: "/w", jobs, ...more });
 const keys = (some, options = {}) => apartOf(some, { now: NOW, ...options }).map((each) => each.part.id);
 
-test("what runs apart is listed by age, and what failed comes first until it is opened", () => {
-  const jobs = [job("a"), job("b", { at: NOW - 90_000 }), job("c", { state: "ended", exit: 2, ended: NOW - 50_000 }), job("d", { state: "ended", exit: 0, ended: NOW - 1000 }), job("e", { state: "ended", exit: 0, ended: NOW - 9000 }), job("f", { state: "stopped", exit: -1, ended: NOW - 9000 })];
-  assert.deepEqual(keys(card(jobs)), ["c", "b", "a", "d"]);
-  const failed = apartOf(card(jobs), { now: NOW })[0];
+test("commands keep their order by age and leave after four seconds however they ended", () => {
+  const jobs = [
+    job("a"),
+    job("b", { at: NOW - 90_000 }),
+    job("c", { at: NOW - 2000, state: "ended", exit: 2, ended: NOW - 1000 }),
+    job("d", { state: "ended", exit: 0, ended: NOW - 1000 }),
+    job("e", { state: "ended", exit: 2, ended: NOW - 9000 }),
+    job("f", { state: "stopped", exit: -1, ended: NOW - 1000 }),
+  ];
+  assert.deepEqual(keys(card(jobs), { now: NOW + 2999 }), ["b", "a", "d", "f", "c"]);
+  const failed = apartOf(card(jobs), { now: NOW }).at(-1);
   assert.deepEqual([failed.failed, failed.running, failed.name], [true, false, "make c"]);
-  assert.deepEqual(keys(card(jobs), { seen: (key) => key === failed.key }), ["b", "a", "d"]);
+  assert.deepEqual(keys(card(jobs), { now: NOW + 3000 }), ["b", "a"]);
   assert.deepEqual(keys(card(jobs, { column: "done" })), []);
   assert.deepEqual(keys({ id: "old", column: "working" }), []);
 });
 
-test("an id used again is the latest command, and what was opened is remembered", () => {
+test("a browser clock behind the server does not keep a distant end time on the bar", () => {
+  const jobs = [job("a", { state: "ended", exit: 2, ended: NOW + 3999 }), job("b", { state: "ended", exit: 2, ended: NOW + 4000 })];
+  assert.deepEqual(keys(card(jobs)), ["a"]);
+});
+
+test("an id used again is the latest command", () => {
   const jobs = [job("a", { state: "ended", exit: 0, ended: 5 }), job("a", { at: 9 })];
   assert.equal(jobOf(card(jobs), "a").at, 9);
-  const kept = {};
-  const store = { getItem: (key) => kept[key] ?? null, setItem: (key, value) => (kept[key] = value) };
-  seenIn(store).add("k");
-  assert.ok(seenIn(store).has("k") && !seenIn(store).has("other"));
-  kept["board.apart"] = "{";
-  assert.equal(seenIn(store).has("k"), false);
 });
 
 test("the time is told as a clock", () => {
