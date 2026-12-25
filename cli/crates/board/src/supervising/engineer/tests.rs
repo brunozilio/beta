@@ -195,6 +195,16 @@ fn the_agent_gets_the_last_failed_calls_of_the_tool_with_what_was_asked() {
     assert_eq!(told.matches("```").count(), 2);
 }
 
+#[test]
+fn a_long_answer_reaches_the_agent_with_the_reason_at_its_end() {
+    let steps: String = (1..=60).map(|at| format!("line {at} é done\n")).collect();
+    let output = format!("{steps}the build failed: no such file");
+    let told = brief(&holding(vec![failed("1", "Edit", &output, "")]), "Edit");
+    assert!(told.contains("answered line 1 é done"));
+    assert!(told.contains("the build failed: no such file"));
+    assert!(told.contains("characters left out") && !told.contains("line 20 "));
+}
+
 fn fails(board: &Board, tool: &str, output: &str) -> String {
     let id = task(board, "hold");
     let at = crate::machine::now();
