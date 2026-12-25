@@ -117,6 +117,11 @@ pub const ALL: &[Action] = &[
             query("model", Kind::Text, "A model, as this answers it"),
             query("since", Kind::Whole, "From this time on, in milliseconds"),
             query("until", Kind::Whole, "Before this time, in milliseconds"),
+            query(
+                "work",
+                Kind::Pick(&["1"]),
+                "1 adds what the agents did: tools, errors, cache, stops and pull requests",
+            ),
         ],
     ),
     tool(
