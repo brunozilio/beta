@@ -1,6 +1,6 @@
-import { h, icon, replace, ago } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { api, attempt, mayOn, open, projectName, state, toast } from "./app.js";
-import { STAGES, columnsOf, droppable, pictures, pullTitle, resumable, said, viewOf } from "./cardview.js";
+import { STAGES, columnsOf, droppable, pullTitle, resumable, said, viewOf } from "./cardview.js";
 import { retry } from "./inboxitem.js";
 import { openMenu } from "./menu.js";
 import { askModel } from "./askmodel.js";
@@ -15,7 +15,7 @@ import { lateFor, lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
 import { moving, stops } from "./stopping.js";
 import { taskActions } from "./taskmenu.js";
 import { pauseButton, toFront } from "./waitline.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 function glyphOf(card, view) {
   if (!view.glyph) return h("span.card-glyph");
@@ -58,8 +58,7 @@ function factsOf(card, usual) {
     view,
     draft,
     late,
-    age: spent ? lateFor(spent) : ago(card.updatedAt),
-    attached: pictures(card),
+    idle: spent ? lateFor(spent) : "",
     hint: [hint === view.lead ? "" : hint, late].filter(Boolean).join(" · "),
     named: [card.key, card.title].filter(Boolean).join(" "),
     movable: movable(card),
@@ -73,7 +72,7 @@ function factsOf(card, usual) {
 }
 
 function tile(card, facts, update) {
-  const { view, draft, late, age, attached } = facts;
+  const { view, draft, late, idle } = facts;
   const lead = draft || view.quiet ? null : h("span.lead", {}, view.lead);
   const element = h(
     `article.card.${view.kind}${view.needs ? ".needs" : ""}`,
@@ -89,7 +88,7 @@ function tile(card, facts, update) {
       oncontextmenu: (event) => (event.preventDefault(), actions(element, card.id)),
     },
     h("button.card-open", {
-      "aria-label": `${facts.named}, ${view.why || view.lead}, ${late || age}`,
+      "aria-label": [facts.named, view.why || view.lead, late].filter(Boolean).join(", "),
       "data-tip": facts.hint || null,
       onclick: () => open({ name: "card", id: card.id }),
     }),
@@ -98,8 +97,7 @@ function tile(card, facts, update) {
       "span.card-meta",
       {},
       view.needs ? h("span.card-turn", {}, glyphOf(card, view), lead) : lead,
-      late || view.dated ? h(`span.when${late ? ".late" : ""}${view.quiet ? ".alone" : ""}`, {}, lead ? h("i.sep") : null, h("span.time", {}, age)) : null,
-      attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
+      late ? h("span.when", {}, lead ? h("i.sep") : null, h("span.time", {}, idle)) : null,
     ),
     view.needs || draft ? null : frontOf(card) || resumeOf(card) || glyphOf(card, view),
     cardProps(card, update),
