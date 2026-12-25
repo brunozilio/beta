@@ -285,6 +285,7 @@ async function paused(tabId, params) {
   const passing = params.responseErrorReason !== undefined || (code >= 300 && code < 400);
   const rule = passing ? null : matching(tabId, params, atResponse ? "response" : "request");
   if (!rule) return resume(tabId, params.requestId);
+  rule.host ||= siteOf(tabId, params);
   claimed(tabId, rule);
   const outcome = atResponse ? await onResponse(tabId, rule, params) : await onRequest(tabId, rule, params);
   logged(tabId, rule, params, outcome);
@@ -297,12 +298,21 @@ function moved(tabId, frame) {
   for (const rule of rules.get(tabId) || []) rule.host ||= host;
 }
 
+async function placed(tabId) {
+  const { frameTree } = await send(tabId, "Page.getFrameTree");
+  moved(tabId, frameTree.frame);
+}
+
 onEvent((tabId, method, params) => {
   if (method === "Page.frameNavigated" && !params.frame?.parentId) moved(tabId, params.frame);
   if (method === "Fetch.requestPaused") paused(tabId, params).catch(() => resume(tabId, params.requestId));
 });
 
-onAttach((tabId) => ((rules.get(tabId) || []).length > 0 || catches.has(tabId) ? apply(tabId) : undefined));
+onAttach(async (tabId) => {
+  const ruled = (rules.get(tabId) || []).length > 0;
+  if (ruled) await placed(tabId);
+  if (ruled || catches.has(tabId)) await apply(tabId);
+});
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   rules.delete(tabId);
@@ -320,9 +330,8 @@ async function add(tab, input) {
   const list = rules.get(tab.id) || [];
   if (list.length >= MOST_RULES) refuse(`Tab ${tab.id} already has ${MOST_RULES} rules; remove some first.`);
   rules.set(tab.id, [...list, rule]);
-  if (!host || !tops.has(tab.id)) tops.set(tab.id, host);
   try {
-    mains.set(tab.id, (await send(tab.id, "Page.getFrameTree")).frameTree.frame.id);
+    await placed(tab.id);
     await apply(tab.id);
   } catch (error) {
     rules.set(tab.id, list);

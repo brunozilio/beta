@@ -26,8 +26,9 @@ function opened(url) {
 const mainFrame = (tabId) => `main-${tabId}`;
 
 function fits(pattern, url) {
-  const parts = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
-  return new RegExp(`^${parts.join(".*")}$`).test(url);
+  const wild = { "*": ".*", "?": "." };
+  const source = pattern.replace(/\\?[^]/g, (each) => wild[each] || each.at(-1).replace(/[.*+?^${}()|[\]\\]/, "\\$&"));
+  return new RegExp(`^${source}$`).test(url);
 }
 
 function request(tabId, url, resourceType, frameId = mainFrame(tabId)) {
@@ -46,16 +47,30 @@ const settled = (requestId, how) => {
 };
 
 const commands = {
-  "Page.getFrameTree": (tabId) => ({ frameTree: { frame: { id: mainFrame(tabId) } } }),
+  "Page.getFrameTree": (tabId) => ({ frameTree: { frame: { id: mainFrame(tabId), url: tabs.get(tabId).url } } }),
   "Fetch.enable": (tabId, params) => patterns.set(tabId, params.patterns),
   "Fetch.disable": (tabId) => patterns.delete(tabId),
-  "Fetch.continueRequest": (_tabId, { requestId }) => settled(requestId, "network"),
+  "Fetch.continueRequest": (_tabId, { requestId, headers }) => settled(requestId, headers ? "changed" : "network"),
   "Fetch.fulfillRequest": (_tabId, { requestId, body }) => settled(requestId, atob(body)),
 };
 
-async function went(tab, url) {
+const redirects = { "https://example.com/moved": "https://other.test/here" };
+
+function detached(tab) {
+  attached.delete(tab.id);
+  patterns.delete(tab.id);
+  heard.detach.forEach((listener) => listener({ tabId: tab.id }));
+}
+
+async function went(tab, asked) {
   tab.status = "loading";
-  tab.answer = /^https?:/.test(url) ? await request(tab.id, url, "Document") : "";
+  tab.answers = [];
+  let url = asked;
+  for (let next = asked; /^https?:/.test(next); next = redirects[next]) {
+    url = next;
+    tab.answers.push(await request(tab.id, url, "Document"));
+  }
+  tab.answer = tab.answers.at(-1);
   tab.url = url;
   if (attached.has(tab.id)) tell(tab.id, "Page.frameNavigated", { frame: { id: mainFrame(tab.id), url } });
   tab.status = "complete";
@@ -156,6 +171,38 @@ const cases = {
     assert.equal(await request(tab.id, "https://api.test/users", "XHR"), "from the rule");
     await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
     assert.equal(tab.answer, "from the rule");
+  },
+  async "a rule of a new tab does not follow a redirect to another site"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { action: "add", tabId: tab.id, urlPattern: "*", request: { headers: { "x-key": "1" } } });
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/moved" });
+    assert.deepEqual(tab.answers, ["changed", "network"]);
+    assert.match(await worked("network_intercept", { action: "list", tabId: tab.id }), /on example\.com, 1 hit\)/);
+  },
+  async "a rule that acts only after the redirect belongs to where it led"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "https://other.test/*" });
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/moved" });
+    assert.deepEqual(tab.answers, ["network", "from the rule"]);
+    assert.match(await worked("network_intercept", { action: "list", tabId: tab.id }), /on other\.test, 1 hit\)/);
+  },
+  async "a rule belongs to the site its tab opened while the debugger was away"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "*" });
+    detached(tab);
+    await went(tab, "https://example.com/");
+    await worked("navigate", { tabId: tab.id, url: "https://other.test/" });
+    assert.equal(tab.answer, "network");
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/" });
+    assert.equal(tab.answer, "from the rule");
+  },
+  async "a question mark in the pattern is any one character"() {
+    const tab = await fresh(NEW_TAB);
+    await worked("network_intercept", { ...RULE, tabId: tab.id, urlPattern: "https://example.com/item?" });
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/item1" });
+    assert.equal(tab.answer, "from the rule");
+    await worked("navigate", { tabId: tab.id, url: "https://example.com/item12" });
+    assert.equal(tab.answer, "network");
   },
   async "several rules added on a new tab all act"() {
     const tab = await fresh(NEW_TAB);
