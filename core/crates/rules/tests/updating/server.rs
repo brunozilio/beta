@@ -18,7 +18,7 @@ const TOOLS: [(&str, &str); 11] = [
     ("flock", "echo locked >>\"$ROOT/log\"\n"),
     (
         "systemctl",
-        "case \"$*\" in *thing-update*) echo \"$*\" >>\"$ROOT/asker\"; [ ! -e \"$ROOT/asker.no\" ] || exit 1 ;; *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
+        "case \"$*\" in *thing-update*) echo \"$*\" >>\"$ROOT/asker\"; [ ! -e \"$ROOT/asker.no\" ] || exit 1 ;; *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\"; [ ! -e \"$ROOT/unstartable.$(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" ] || exit 1 ;; esac\n",
     ),
     (
         "curl",

@@ -70,3 +70,33 @@ fn a_release_that_does_not_know_the_check_is_judged_by_its_page() {
     assert!(server.tried(&[], &[]).status.success());
     assert!(runs(&server).contains("# v0.2.0"));
 }
+
+#[test]
+fn a_restart_that_is_refused_is_undone_too() {
+    let server = Server::open("refused", OLD);
+    server.write("dead.v0.2.0", "");
+    server.write("unstartable.v0.2.0", "");
+    let done = server.tried(&[], &[]);
+    let said = String::from_utf8(done.stderr).unwrap();
+    assert!(
+        said.contains("earlier program is back and running"),
+        "{said}"
+    );
+    assert!(runs(&server).contains("# v0.1.0"));
+}
+
+#[test]
+fn an_update_killed_midway_is_tried_again_and_keeps_the_program_that_worked() {
+    let server = Server::open("killed", OLD);
+    server.program("bin/.thing.old", OLD);
+    let built = "web/thing-v0.2.0-x86_64-unknown-linux-musl/thing";
+    std::fs::copy(server.root.join(built), server.root.join("bin/thing")).unwrap();
+    server.write("bin/.thing.trying", "");
+    server.write("dead.v0.2.0", "");
+    assert!(!server.tried(&[], &[]).status.success());
+    assert!(runs(&server).contains("# v0.1.0"));
+    std::fs::remove_file(server.root.join("dead.v0.2.0")).unwrap();
+    assert!(server.tried(&[], &[]).status.success());
+    assert!(runs(&server).contains("# v0.2.0"));
+    assert!(!server.root.join("bin/.thing.trying").exists());
+}

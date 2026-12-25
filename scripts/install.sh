@@ -401,13 +401,14 @@ works() {
 }
 
 kept="/usr/local/bin/.$name.old"
+trying="/usr/local/bin/.$name.trying"
 
 undone() {
   why="$name $version does not work on this server"
   [ -f "$kept" ] || fail "$why and there is no earlier program to go back to; see: journalctl -u $name"
-  root cp -p "$kept" "/usr/local/bin/.$name.new"
-  root mv -f "/usr/local/bin/.$name.new" "/usr/local/bin/$name"
-  root systemctl restart "$name"
+  root mv -f "$kept" "/usr/local/bin/$name"
+  root rm -f "$trying"
+  root systemctl restart "$name" || true
   answers 60 || fail "$why, and neither does the earlier one, which is back; see: journalctl -u $name"
   fail "$why, so the earlier program is back and running; see: journalctl -u $name"
 }
@@ -604,7 +605,7 @@ settled() {
 }
 
 current() {
-  cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
+  [ ! -e "$trying" ] && cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
 }
 
 replaced() {
@@ -613,10 +614,15 @@ replaced() {
   if current; then return; fi
   trap '' HUP INT TERM
   if [ "$(tells installing)" = cancelled ]; then fail "$cancelled"; fi
-  if [ -f "/usr/local/bin/$name" ]; then root cp -p "/usr/local/bin/$name" "$kept"; fi
+  if [ -f "/usr/local/bin/$name" ] && [ ! -e "$trying" ]; then
+    root cp -p "/usr/local/bin/$name" "$kept.new"
+    root mv -f "$kept.new" "$kept"
+  fi
+  root touch "$trying"
   placed
-  root systemctl restart "$name"
+  root systemctl restart "$name" || true
   works || undone
+  root rm -f "$trying"
 }
 
 strays() (
