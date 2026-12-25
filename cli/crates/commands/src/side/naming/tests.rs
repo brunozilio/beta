@@ -52,6 +52,8 @@ fn one_answer_brings_the_priority_and_the_type_and_either_may_be_missing() {
     );
     assert!(classes("{}").is_err() && classes("no json").is_err());
     assert!(PRIORITIZER.contains("not sure, answer task"));
+    assert!(PRIORITIZER.contains("does not tell, answer medium"));
+    assert!(!PRIORITIZER.contains("none"));
 }
 
 #[test]

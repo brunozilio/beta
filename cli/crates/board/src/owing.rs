@@ -27,6 +27,12 @@ pub fn step(card: &Card, name: &str) -> Option<Value> {
     found.filter(|step| **step != Value::Null).cloned()
 }
 
+pub fn ranked(card: &mut Card) {
+    if step(card, TITLE).is_none() {
+        card.usual();
+    }
+}
+
 pub fn owing(card: &Card) -> bool {
     [TITLE, UNDERSTOOD, ISSUE, FOLDER, READING]
         .iter()
@@ -61,6 +67,9 @@ impl Flow {
             let same = step(card, name).is_some_and(|step| text(&step, "id") == which);
             if let Some(owing) = within(&mut card.0, OWING).filter(|_| same) {
                 set(owing, name, Value::Null);
+            }
+            if same && name == TITLE {
+                card.usual();
             }
         });
     }

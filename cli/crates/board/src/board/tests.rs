@@ -1634,8 +1634,11 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
             assert_eq!(status, 403, "{line} {}", told.to_json());
         }
     }
-    let card = until(board, &id, |_| true);
-    assert_eq!((owner_id(&card), text(&card, "priority")), ("bia", "none"));
+    let card = until(board, &id, |card| !text(card, "priority").is_empty());
+    assert_eq!(
+        (owner_id(&card), text(&card, "priority")),
+        ("bia", "medium")
+    );
     assert_eq!(text(&card, "language"), text(&made, "language"));
     let diff = format!("GET /api/cards/{id}/diff");
     assert_eq!(call(board, &admin(), (&diff, "")).0, 200);
@@ -2631,6 +2634,33 @@ fn a_title_and_a_priority_asked_for_as_the_server_stopped_are_asked_again_and_ne
     given(&board, "request", ("low", "hand"));
     let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
     assert_eq!(told(&paid_up(&board, &id)), ["Free shipping", "low"]);
+    board.stop();
+}
+
+#[test]
+fn a_task_an_older_board_kept_with_no_priority_is_medium_once_it_opens_and_no_model_is_asked() {
+    let folder = Scratch::new("unranked");
+    let kept = |id: &str, more: &str| {
+        format!(r#"{{"id":"{id}","title":"Ship {id}","column":"backlog","state":"idle"{more}}}"#)
+    };
+    let cards = [
+        kept("none", r#","priority":"none","priorityBy":"""#),
+        kept("hand", r#","priority":"none","priorityBy":"hand""#),
+        kept("older", ""),
+        kept("high", r#","priority":"high","priorityBy":"agent""#),
+    ];
+    folder.write("home/board/cards.json", &format!("[{}]", cards.join(",")));
+    let board = opened(&folder);
+    waited(|| board.working() == 0);
+    let read = |id: &str| {
+        let card = board.flow.card(id).unwrap();
+        ["priority", "priorityBy"].map(|name| card.text(name).to_string())
+    };
+    assert_eq!(read("none"), ["medium", ""]);
+    assert_eq!(read("hand"), ["medium", "hand"]);
+    assert_eq!(read("older"), ["medium", ""]);
+    assert_eq!(read("high"), ["high", "agent"]);
+    assert!(!folder.0.join("log.priority").exists());
     board.stop();
 }
 

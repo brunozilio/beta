@@ -105,6 +105,7 @@ test("a digit picks the row of that number while nothing is typed, and only a ro
   assert.equal(numbered("5", 5, ""), -1);
   assert.equal(numbered("2", 5, "an"), -1);
   assert.equal(numbered("a", 5, ""), -1);
+  assert.deepEqual(["0", "1", "4", "5"].map((key) => numbered(key, 4, "", 1)), [-1, 0, 3, -1]);
 });
 
 test("the keys steer a menu, a filtered menu and a list beside a field each in their own way", () => {
@@ -161,8 +162,8 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   const anchor = element();
   body.append(anchor);
   const picked = [];
-  const items = ["No priority", "Urgent", "High"].map((label, at) => ({ label, on: at === 1, run: () => picked.push(label) }));
-  openMenu({ anchor, label: "Change priority", search: true, keycap: "P", numbers: true, instant: true, side: "bottom-end", groups: [{ items }] });
+  const items = ["Shop", "Website", "Billing"].map((label, at) => ({ label, on: at === 1, run: () => picked.push(label) }));
+  openMenu({ anchor, label: "Squads", search: true, keycap: "P", numbers: true, instant: true, side: "bottom-end", groups: [{ items }] });
   const box = body.querySelector(".sel");
   assert.ok(box.matches(".now"));
   assert.equal(box.querySelector(".sel-key").textContent, "P");
@@ -170,9 +171,35 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.equal(box.querySelectorAll(".sel-tick").length, 1);
   assert.equal(anchor.getAttribute("aria-expanded"), "true");
   press(box, "2");
-  assert.deepEqual(picked, ["High"]);
+  assert.deepEqual(picked, ["Billing"]);
   assert.equal(box.isConnected, false);
   assert.equal(document.activeElement, anchor);
+});
+
+test("a digit before the first row of a menu never falls into its empty filter, and is typed like any other after a word", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  const picked = [];
+  const opened = (more) => {
+    openMenu({ anchor, label: "Priority", search: true, numbers: true, groups: [{ items: ["Urgent", "High"].map((label) => ({ label, run: () => picked.push(label) })) }], ...more });
+    return body.querySelector(".sel");
+  };
+  const box = opened({ first: 1 });
+  assert.equal(press(box, "0").defaultPrevented, true);
+  assert.equal(press(box, "3").defaultPrevented, false);
+  const input = box.querySelector(".sel-input");
+  input.value = "ur";
+  input.dispatchEvent(new Event("input"));
+  assert.equal(press(box, "0").defaultPrevented, false);
+  input.value = "";
+  input.dispatchEvent(new Event("input"));
+  press(box, "1");
+  assert.deepEqual(picked, ["Urgent"]);
+  const squads = opened({});
+  assert.equal(press(squads, "2").defaultPrevented, false);
+  press(squads, "0");
+  assert.deepEqual(picked, ["Urgent", "Urgent"]);
 });
 
 test("a filter never changes the width of its menu, and a row reached by the keys shows its whole text", () => {

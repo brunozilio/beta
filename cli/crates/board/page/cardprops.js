@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 import { api, attempt, card as cardOf, mayOn } from "./app.js";
-import { PRIORITIES, TYPES, priorityMarkup, priorityName, priorityOf, priorityTip, typeMarkup, typeOf, typeSaid } from "./cardview.js";
+import { PRIORITIES, TYPES, priorityMarkup, priorityOf, prioritySaid, priorityTip, typeMarkup, typeOf, typeSaid } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { t } from "./words.js";
@@ -52,6 +52,7 @@ function prioritize(card, anchor, instant, update) {
     search: true,
     keycap: "P",
     numbers: true,
+    first: 1,
     instant,
     side: "bottom-end",
     groups: [{ items: PRIORITIES.map((each) => ({ label: each.label(), icon: glyph(each.id), on: each.id === now, run: () => change(card.id, { priority: each.id }, { priority: each.id, priorityBy: "hand" }, update) })) }],
@@ -82,9 +83,10 @@ function typeProp(card, update) {
 
 function priorityProp(card, update) {
   const level = priorityOf(card);
-  const label = t("Priority: {}", priorityName(level));
-  if (!mayOn(card).drive) return h("span.card-prop.card-prio.still", { "data-tip": label, "data-side": "top", role: "img", "aria-label": label }, glyph(level));
-  const element = h("button.card-prop.card-prio", { type: "button", "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": "false", "data-tip": priorityTip(card), "data-keys": "P", "data-side": "top", draggable: "false", onclick: () => prioritize(card, element, false, update) }, glyph(level));
+  const label = prioritySaid(card);
+  const mark = level ? glyph(level) : null;
+  if (!mayOn(card).drive) return h("span.card-prop.card-prio.still", level ? { "data-tip": label, "data-side": "top", role: "img", "aria-label": label } : {}, mark);
+  const element = h("button.card-prop.card-prio", { type: "button", "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": "false", "data-tip": priorityTip(card), "data-keys": "P", "data-side": "top", draggable: "false", onclick: () => prioritize(card, element, false, update) }, mark);
   openers.set(element, (instant) => prioritize(card, element, instant, update));
   return element;
 }
