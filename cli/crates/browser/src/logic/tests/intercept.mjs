@@ -159,7 +159,7 @@ const cases = {
   async "a site that never answers is not told as opened"() {
     const tab = await fresh(NEW_TAB);
     const { failed, said } = await hurried(() => call("navigate", { tabId: tab.id, url: SILENT }));
-    assert.ok(failed && said.includes(`has not opened ${SILENT}`), said);
+    assert.ok(failed && said.includes(`has not opened ${SILENT} within 30 seconds: the navigation is still pending`), said);
     assert.ok(said.includes(`still shows ${NEW_TAB}`), said);
   },
   async "a page that opened and is still loading is told as opened"() {
