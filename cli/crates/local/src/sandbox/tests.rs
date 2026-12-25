@@ -209,13 +209,11 @@ fn a_workspace_that_is_the_program_s_own_folder_or_inside_it_is_refused() {
 }
 
 fn pretending(root: &str) -> (Shell, String) {
-    use std::os::unix::fs::PermissionsExt;
     let (runtime, log) = (format!("{root}-runtime"), format!("{root}-log"));
     let script = format!(
         "#!/bin/sh\necho \"$*\" >> '{log}'\n[ \"$1\" = run ] && exec cat\ncase \"$*\" in *' test -d /tmp/gone') exit 1 ;; *' eval '*) echo inside ;; esac\n"
     );
-    fs::write(&runtime, script).unwrap();
-    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o755)).unwrap();
+    crate::testing::program(&runtime, &script);
     let given = Settings {
         runtime,
         ..settings()

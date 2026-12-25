@@ -10,10 +10,7 @@ fn folder(script: &str) -> std::path::PathBuf {
     ));
     std::fs::create_dir_all(&folder).unwrap();
     let program = folder.join("run");
-    std::fs::write(&program, script).unwrap();
-    let mut permissions = std::fs::metadata(&program).unwrap().permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o700);
-    std::fs::set_permissions(&program, permissions).unwrap();
+    crate::testing::program(&program, script);
     folder
 }
 

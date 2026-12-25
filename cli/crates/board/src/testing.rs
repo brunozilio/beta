@@ -19,7 +19,10 @@ impl Scratch {
     pub fn write(&self, name: &str, text: &str) {
         let file = self.0.join(name);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, text).unwrap();
+        match text.starts_with("#!") {
+            true => program(&file, text),
+            false => fs::write(file, text).unwrap(),
+        }
     }
 
     pub fn read(&self, name: &str) -> String {
@@ -35,6 +38,17 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+fn program(path: impl AsRef<std::ffi::OsStr>, script: &str) {
+    let mut writer = std::process::Command::new("sh")
+        .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "sh"])
+        .arg(path)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::io::Write::write_all(&mut writer.stdin.take().unwrap(), script.as_bytes()).unwrap();
+    assert!(writer.wait().unwrap().success());
 }
 
 pub fn environment() -> Vec<(String, String)> {
