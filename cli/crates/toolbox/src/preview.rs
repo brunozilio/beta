@@ -16,8 +16,9 @@ pub fn checked(html: &str) -> Result<&str, String> {
         ));
     }
     let lower = html.to_ascii_lowercase();
-    let found = REFUSED.iter().find(|tag| opens(&lower, tag));
-    match found {
+    let tags: Vec<&str> = lower.split('<').skip(1).collect();
+    let opened = |tag: &&&str| tags.iter().any(|rest| names(rest, tag));
+    match REFUSED.iter().find(opened) {
         Some(tag) => Err(format!(
             "a preview holds <{tag}>; keep to plain HTML with its CSS and SVG inside it, no script, no form and nothing from the network"
         )),

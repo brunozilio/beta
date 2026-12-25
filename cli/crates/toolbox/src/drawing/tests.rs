@@ -125,6 +125,20 @@ fn a_page_that_grows_past_the_limit_is_refused_before_it_is_put_together() {
 }
 
 #[test]
+fn a_page_that_only_passes_the_limit_until_its_short_options_go_in_is_drawn() {
+    let one = |name: &str, html: &str| {
+        format!(r#"{{"name":"{name}","options":[{{"name":"A","html":"{html}"}}]}}"#)
+    };
+    let decisions = format!("[{},{}]", one("A", &"a".repeat(80_000)), one("B", "b"));
+    let page = |times: usize| format!("{}{}", "{{A}}".repeat(times), "{{B}}".repeat(10_000));
+    for meta in ["", "<meta>"] {
+        let drawing = drawn(&format!("{meta}{}", page(2)), &decisions).unwrap();
+        assert_eq!(drawing.composed(&[0, 0]).len(), 170_000);
+        assert!(drawn(&format!("{meta}{}", page(3)), &decisions).is_err());
+    }
+}
+
+#[test]
 fn a_drawing_that_is_wrong_says_what_to_change() {
     let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
     assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));

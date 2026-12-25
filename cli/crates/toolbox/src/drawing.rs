@@ -8,6 +8,8 @@ pub const WIDE: (usize, usize) = (320, 1600);
 pub const TALL: (usize, usize) = (200, 2400);
 const NAME: usize = 32;
 
+type Seen<'a> = &'a dyn Fn(&str) -> Result<(), String>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Idea {
     pub name: String,
@@ -113,15 +115,26 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     let drawing = written.without_meta();
     drawing.whole()?;
     if drawing != written {
-        for picks in written.combined() {
-            checked(&without_meta(&written.fitting(&picks)?))?;
-        }
+        written.each_page(&|page| checked(&without_meta(page)).map(drop))?;
     }
     Ok(drawing)
 }
 
-fn within(size: usize) -> Result<(), String> {
-    match size <= LARGEST {
+fn grown(screen: &str, (decisions, most): (&[Decision], usize), seen: Seen) -> Result<(), String> {
+    let Some((decision, rest)) = decisions.split_first() else {
+        return seen(screen);
+    };
+    let slot = slot(&decision.name);
+    let slots = screen.matches(&slot).count();
+    for Idea { html, .. } in &decision.options {
+        within(screen.len() - slots * slot.len() + slots * html.len(), most)?;
+        grown(&screen.replace(&slot, html), (rest, most), seen)?;
+    }
+    Ok(())
+}
+
+fn within(size: usize, most: usize) -> Result<(), String> {
+    match size <= most {
         true => Ok(()),
         false => Err(format!(
             "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
@@ -154,7 +167,7 @@ impl Drawing {
             size += idea.html.len();
         }
         checked(&self.screen).map_err(|why| format!("screen: {why}"))?;
-        within(size + self.screen.len())?;
+        within(size + self.screen.len(), LARGEST)?;
         for decision in &self.decisions {
             if !self.screen.contains(&slot(&decision.name)) {
                 return Err(format!(
@@ -163,23 +176,13 @@ impl Drawing {
                 ));
             }
         }
-        for picks in self.combined() {
-            checked(&self.fitting(&picks)?)?;
-        }
-        Ok(())
+        self.each_page(&|page| checked(page).map(drop))
     }
 
-    fn combined(&self) -> Vec<Vec<usize>> {
-        let mut all = vec![Vec::new()];
-        for decision in &self.decisions {
-            let options = 0..decision.options.len();
-            let with = |option: usize| {
-                let each = |picks: &Vec<usize>| [picks.as_slice(), &[option]].concat();
-                all.iter().map(each).collect::<Vec<_>>()
-            };
-            all = options.flat_map(with).collect();
-        }
-        all
+    fn each_page(&self, seen: Seen) -> Result<(), String> {
+        let slots = self.decisions.iter().map(|each| slot(&each.name).len());
+        let most = LARGEST * slots.max().unwrap_or(1);
+        grown(&self.screen, (&self.decisions, most), seen)
     }
 
     fn without_meta(&self) -> Drawing {
@@ -196,17 +199,6 @@ impl Drawing {
             decisions: self.decisions.iter().map(decision).collect(),
             ..*self
         }
-    }
-
-    fn fitting(&self, picks: &[usize]) -> Result<String, String> {
-        let mut screen = self.screen.clone();
-        for (at, decision) in self.decisions.iter().enumerate() {
-            let (slot, html) = (slot(&decision.name), decision.html(picks.get(at)));
-            let slots = screen.matches(&slot).count();
-            within(screen.len() - slots * slot.len() + slots * html.len())?;
-            screen = screen.replace(&slot, html);
-        }
-        Ok(screen)
     }
 
     pub fn composed(&self, picks: &[usize]) -> String {
