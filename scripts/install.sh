@@ -408,8 +408,7 @@ undone() {
   [ -f "$kept" ] || fail "$why and there is no earlier program to go back to; see: journalctl -u $name"
   root mv -f "$kept" "/usr/local/bin/$name"
   root rm -f "$trying"
-  root systemctl restart "$name" || true
-  answers 60 || fail "$why, and neither does the earlier one, which is back; see: journalctl -u $name"
+  { root systemctl restart "$name" && answers 60; } || fail "$why, and neither does the earlier one, which is back; see: journalctl -u $name"
   fail "$why, so the earlier program is back and running; see: journalctl -u $name"
 }
 
@@ -614,14 +613,13 @@ replaced() {
   if current; then return; fi
   trap '' HUP INT TERM
   if [ "$(tells installing)" = cancelled ]; then fail "$cancelled"; fi
-  if [ -f "/usr/local/bin/$name" ] && [ ! -e "$trying" ]; then
+  if [ -f "/usr/local/bin/$name" ] && { [ ! -e "$trying" ] || [ ! -f "$kept" ]; }; then
     root cp -p "/usr/local/bin/$name" "$kept.new"
     root mv -f "$kept.new" "$kept"
   fi
   root touch "$trying"
   placed
-  root systemctl restart "$name" || true
-  works || undone
+  { root systemctl restart "$name" && works; } || undone
   root rm -f "$trying"
 }
 
@@ -689,7 +687,7 @@ uninstall_server() {
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
   (set +e; unasked) >/dev/null 2>&1 || true
   if has docker; then (set +e; unguarded) >/dev/null 2>&1 || true; fi
-  root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
+  root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board" "$kept" "$trying"
   root systemctl daemon-reload
   if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
     root systemctl disable --now caddy >/dev/null 2>&1 || true

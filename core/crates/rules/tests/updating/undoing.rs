@@ -74,7 +74,6 @@ fn a_release_that_does_not_know_the_check_is_judged_by_its_page() {
 #[test]
 fn a_restart_that_is_refused_is_undone_too() {
     let server = Server::open("refused", OLD);
-    server.write("dead.v0.2.0", "");
     server.write("unstartable.v0.2.0", "");
     let done = server.tried(&[], &[]);
     let said = String::from_utf8(done.stderr).unwrap();
@@ -99,4 +98,28 @@ fn an_update_killed_midway_is_tried_again_and_keeps_the_program_that_worked() {
     assert!(server.tried(&[], &[]).status.success());
     assert!(runs(&server).contains("# v0.2.0"));
     assert!(!server.root.join("bin/.thing.trying").exists());
+}
+
+#[test]
+fn an_undoing_killed_midway_still_has_a_program_to_go_back_to() {
+    let server = Server::open("undone-midway", OLD);
+    server.write("bin/.thing.trying", "");
+    server.write("dead.v0.2.0", "");
+    let done = server.tried(&[], &[]);
+    let said = String::from_utf8(done.stderr).unwrap();
+    assert!(
+        said.contains("earlier program is back and running"),
+        "{said}"
+    );
+    assert!(runs(&server).contains("# v0.1.0"));
+}
+
+#[test]
+fn when_the_earlier_program_is_refused_too_it_never_says_it_runs() {
+    let server = Server::open("refused-twice", OLD);
+    server.write("unstartable.v0.2.0", "");
+    server.write("unstartable.v0.1.0", "");
+    let done = server.tried(&[], &[]);
+    let said = String::from_utf8(done.stderr).unwrap();
+    assert!(said.contains("neither does the earlier one"), "{said}");
 }
