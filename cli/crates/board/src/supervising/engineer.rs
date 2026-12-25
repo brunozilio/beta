@@ -180,7 +180,23 @@ impl Engineer {
 }
 
 impl Board {
+    fn engineered(&self) {
+        let over = |card: &&Card| owns(card) && telling::over(card);
+        let all: Vec<String> = self.flow.store.look(|cards| {
+            let over = cards.iter().filter(over);
+            over.map(|card| card.id().to_string()).collect()
+        });
+        for id in all {
+            self.flow.store.change(&id, |card| {
+                if telling::over(card) {
+                    card.say("column", "done");
+                }
+            });
+        }
+    }
+
     pub(super) fn engineers(&self, now: u64) {
+        self.engineered();
         let own = &self.supervising.engineer;
         let mut held = own.held();
         let due = self.flow.store.look(|cards| {

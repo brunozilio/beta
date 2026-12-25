@@ -324,3 +324,37 @@ fn a_solved_case_comes_back_only_after_the_server_opened_with_the_fix() {
     assert_eq!(again(&mut found, NOW - 1), "solved");
     assert_eq!(again(&mut found, NOW + 5), "open");
 }
+
+#[test]
+fn a_case_with_nothing_to_change_closes_by_itself_and_one_that_needs_a_person_waits() {
+    let folder = Scratch::new("engineer-nothing");
+    let board = opened(&folder);
+    fails(&board, "Edit", "not found");
+    board.engineers(crate::machine::now());
+    let id = own(&board)[0].id().to_string();
+    let answers = |said: &str, note: &str| {
+        board.flow.store.change(&id, |card| {
+            card.set("starting", Value::Null);
+            card.set("lane", Value::Null);
+            card.say("state", "idle");
+            let said = format!("# Edit fails\n\nToday.\n\nFixed.{said}");
+            card.push(object(vec![
+                ("kind", string("result")),
+                ("text", string(said)),
+            ]));
+            card.push(object(vec![
+                ("kind", string("note")),
+                ("text", string(note)),
+            ]));
+        });
+        board.engineers(crate::machine::now());
+        own(&board)[0].text("column").to_string()
+    };
+    let empty = crate::concluding::EMPTY;
+    assert_eq!(answers("\n\nIt needs a permission.", empty), "working");
+    assert_eq!(answers("\n\nno change", "Committed"), "working");
+    assert_eq!(answers("\n\n`no change`\n", empty), "done");
+    let told = call(&board, ("GET", ""), Role::Admin).1;
+    assert_eq!(text(&list(&told, "cases")[0], "state"), "solved");
+    board.stop();
+}
