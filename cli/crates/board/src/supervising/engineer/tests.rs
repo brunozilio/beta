@@ -4,7 +4,7 @@ use super::telling::{brief, parts};
 use crate::Board;
 use crate::board::Asked;
 use crate::card::Card;
-use crate::lanes::tests::{opened, task, who};
+use crate::lanes::tests::{is, opened, task, until, who};
 use crate::testing::{Scratch, card, parsed};
 use crate::value::{figure, list, object, set, string, text, whole};
 use access::Role;
@@ -362,6 +362,7 @@ fn a_case_with_nothing_to_change_closes_by_itself_and_one_that_needs_a_person_wa
     fails(&board, "Edit", "not found");
     board.engineers(crate::machine::now());
     let id = own(&board)[0].id().to_string();
+    until(&board, &id, is("running"));
     let answers = |said: &str, note: &str| {
         board.flow.store.change(&id, |card| {
             card.set("starting", Value::Null);
