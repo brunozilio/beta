@@ -18,7 +18,7 @@ use crate::titles;
 use crate::value::{cut, holds, list, object, set, text, whole};
 use json::Value;
 
-const EMPTY: &str = "No commits on the branch, so there is nothing to review";
+pub(crate) const EMPTY: &str = "No commits on the branch, so there is nothing to review";
 const UNOPENED: &str = "there is nothing on the branch to open a pull request with";
 pub const MISSING: &str = "another repository of this task has no pull request yet; open it too";
 const WHY: usize = 400;

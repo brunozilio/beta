@@ -1,4 +1,3 @@
-use super::signals::cost;
 use crate::board::Board;
 use crate::card::{Card, mode_for};
 use crate::moding;
@@ -10,19 +9,21 @@ use crate::value::{figure, list, object, set, string, text};
 use cases::{AHEAD, CARD, CLOSED, DISMISSED, OPEN, Phase, SOLVED, STATE, phase};
 use json::Value;
 use misses::{FIELD, LOOP};
+pub use source::source;
+use source::spent;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use words::translate_in;
 
 mod cases;
 mod misses;
+mod source;
 mod telling;
 
 const KEPT: &str = "engineer.json";
 const CASES: &str = "cases";
 const KNOWN: &str = "read";
 const PAUSED: &str = "paused";
-const DAY: u64 = 24 * 60 * 60 * 1000;
 const LIMIT: f64 = 20.0;
 const WAITING: usize = 3;
 const COPIED: [&str; 5] = ["project", "model", "effort", "tiers", moding::FIELD];
@@ -78,13 +79,12 @@ impl Held {
     }
 
     fn full(&self, cards: &[Card], now: u64) -> bool {
-        let works = |case: &Value| of(case, cards) == Phase::Working;
-        let waits = |case: &&Value| {
-            let card = found(cards, text(case, CARD));
-            of(case, cards) == Phase::Yours && card.is_some_and(cases::needs)
+        let in_phase = |wanted: Phase| {
+            let all = self.cases.iter();
+            all.filter(|case| of(case, cards) == wanted).count()
         };
-        self.cases.iter().any(works)
-            || self.cases.iter().filter(waits).count() >= WAITING
+        in_phase(Phase::Working) > 0
+            || in_phase(Phase::Yours) >= WAITING
             || spent(cards, now) >= LIMIT
     }
 
@@ -105,15 +105,6 @@ fn found<'a>(cards: &'a [Card], id: &str) -> Option<&'a Card> {
 
 fn of(case: &Value, cards: &[Card]) -> Phase {
     phase(case, found(cards, text(case, CARD)))
-}
-
-fn spent(cards: &[Card], now: u64) -> f64 {
-    let since = now.saturating_sub(DAY) as f64;
-    let made = |card: &&Card| {
-        let at = card.0.get("createdAt").and_then(Value::as_f64);
-        !card.text(FIELD).is_empty() && at.unwrap_or(0.0) >= since
-    };
-    cards.iter().filter(made).filter_map(cost).sum()
 }
 
 fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
@@ -156,22 +147,6 @@ fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
     fields
 }
 
-pub fn source(board: &Board, card: &Card, id: &str) -> bool {
-    let from = board.flow.store.get(id);
-    if !from.is_some_and(|from| from.text("project") == card.text("project")) {
-        return false;
-    }
-    let held = board.supervising.engineer.held();
-    let mut own = held.cases.iter();
-    let own = own.find(|case| text(case, CARD) == card.id());
-    owns(card)
-        && own.is_some_and(|case| {
-            list(case, "tasks")
-                .iter()
-                .any(|task| text(task, "id") == id)
-        })
-}
-
 pub fn owns(card: &Card) -> bool {
     !card.text(FIELD).is_empty()
 }
@@ -204,7 +179,23 @@ impl Engineer {
 }
 
 impl Board {
+    fn engineered(&self) {
+        let over = |card: &&Card| owns(card) && telling::over(card);
+        let all: Vec<String> = self.flow.store.look(|cards| {
+            let over = cards.iter().filter(over);
+            over.map(|card| card.id().to_string()).collect()
+        });
+        for id in all {
+            self.flow.store.change(&id, |card| {
+                if telling::over(card) {
+                    card.say("column", "done");
+                }
+            });
+        }
+    }
+
     pub(super) fn engineers(&self, now: u64) {
+        self.engineered();
         let own = &self.supervising.engineer;
         let mut held = own.held();
         let due = self.flow.store.look(|cards| {
@@ -273,7 +264,7 @@ impl Board {
                     cases::reopened(case);
                     set(case, AHEAD, Value::Bool(true));
                 }
-                "start" => return Err(refuse(409, "the engineer already has this case")),
+                "start" => return Err(refuse(409, "this case is already being worked on")),
                 _ => return Err(refuse(400, "start or dismiss the case")),
             }
             let stopped = text(case, STATE) == DISMISSED;

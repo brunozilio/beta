@@ -62,7 +62,7 @@ pub fn phase(case: &Value, card: Option<&Card>) -> Phase {
     }
 }
 
-pub fn needs(card: &Card) -> bool {
+fn needs(card: &Card) -> bool {
     card.is("state", "waiting") || card.is("state", "failed") || card.is("column", "review")
 }
 

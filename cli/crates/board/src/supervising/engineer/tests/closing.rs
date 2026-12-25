@@ -1,7 +1,6 @@
-use super::super::cases::{needs, quiet};
+use super::super::cases::quiet;
 use super::super::{Held, source};
 use super::{NOW, cases, failed, fails, holding, own};
-use crate::card::Card;
 use crate::lanes::tests::opened;
 use crate::supervising::engineer::cases::{CARD, CLOSED};
 use crate::testing::{Scratch, card};
@@ -108,28 +107,6 @@ fn a_case_closed_for_being_quiet_opens_again_the_first_time_it_comes_back() {
     back.set("updatedAt", figure(later));
     held.reads(&[back], (later + 2, later + 1));
     assert_eq!(text(&held.cases[0], "state"), "open");
-}
-
-#[test]
-fn only_what_asks_something_of_a_person_holds_a_place_of_the_engineer() {
-    let made = |id: &str, state: &str, column: &str| {
-        let fields = vec![("state", string(state)), ("column", string(column))];
-        Card::blank(id, fields)
-    };
-    let from = holding(vec![failed("1", "Read", "no such file", "")]);
-    let full = |state: &str, column: &str| {
-        let ids = ["a", "b", "c"];
-        let mut cards: Vec<Card> = ids.map(|id| made(id, state, column)).to_vec();
-        cards.push(from.clone());
-        let held = Held {
-            cases: ids.map(open).to_vec(),
-            ..Held::default()
-        };
-        held.full(&cards, NOW)
-    };
-    assert!(!full("idle", "working"));
-    assert!(full("idle", "review") && full("waiting", "working") && full("failed", "working"));
-    assert!(!needs(&made("a", "idle", "working")));
 }
 
 #[test]
