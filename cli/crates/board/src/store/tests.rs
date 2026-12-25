@@ -110,7 +110,7 @@ fn a_change_writes_its_task_alone_and_survives_a_server_cut_off() {
     for id in ["a", "b"] {
         store.add(Card::blank(id, vec![("title", string(id))]), true);
     }
-    store.save();
+    store.save().unwrap();
     let whole = folder.read("cards.json");
     store.edit("a", |card| card.say("title", "quiet"));
     store.change("b", |card| card.say("title", "told"));
@@ -128,7 +128,7 @@ fn a_task_removed_does_not_come_back_from_what_was_written_alone() {
     for id in ["a", "b"] {
         store.add(Card::blank(id, vec![("title", string(id))]), true);
     }
-    store.save();
+    store.save().unwrap();
     store.change("a", |card| card.say("title", "last words"));
     waited(|| saved(&folder, "last words"));
     store.remove("a");

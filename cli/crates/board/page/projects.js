@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, render, state, toast } from "./app.js";
+import { autonomyField } from "./autonomy.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
 import { avatar, squadBadge } from "./avatar.js";
@@ -323,6 +324,7 @@ function mountSquad(root, wanted, tools) {
         field(t("Name"), name, "label"),
         field(t("Members"), members()),
         field(t("Usage limit"), limit()),
+        field(t("Automatic review"), autonomyField({ now: () => draft.autonomy, change: (level) => change("autonomy", level) })),
         field(t("Repositories"), repos.element),
         spaces,
         field(t("Context"), context, "label"),

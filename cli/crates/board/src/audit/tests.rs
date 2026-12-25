@@ -41,6 +41,37 @@ fn the_audit_is_read_from_its_end_a_page_at_a_time_and_every_line_once() {
 }
 
 #[test]
+fn an_act_of_the_server_is_found_by_its_task_and_its_pull_request() {
+    let folder = Scratch::new("audit-recorded");
+    let merged = |task: &str, pull: &str| super::recorded(&folder.0, "task merge", (task, pull));
+    assert!(!merged("t7", "https://g/A/7"));
+    let line = |who: &str, did: &str, pull: &str| {
+        let body = format!(
+            r#"{{"class_name":"API Activity","message":"{did}","resources":[{{"type":"task","uid":"t7"}}],"unmapped":{{"method":"squash","pull":"{pull}"}}}}"#
+        );
+        let body = telemetry::logs::any(&json::parse(&body).unwrap()).to_json();
+        format!(
+            r#"{{"resourceLogs":[{{"scopeLogs":[{{"logRecords":[{{"body":{body},"attributes":[{{"key":"user.id","value":{{"stringValue":"{who}"}}}}]}}]}}]}}]}}"#
+        )
+    };
+    let lines = [
+        line("server", "task merge", "https://g/A/70"),
+        line("ana", "task merge", "https://g/A/8"),
+        line("server", "task fix", "https://g/A/9"),
+        line("server", "task merge", "https://g/A/6"),
+    ];
+    folder.write("logs/audit.jsonl", &format!("{}\n", lines.join("\n")));
+    assert!(merged("t7", "https://g/A/6") && merged("t7", "https://g/A/70"));
+    for (task, pull) in [("t7", "7"), ("t7", "8"), ("t7", "9"), ("t8", "6")] {
+        assert!(
+            !merged(task, &format!("https://g/A/{pull}")),
+            "{task} {pull}"
+        );
+    }
+    assert!(!merged("t7", ""));
+}
+
+#[test]
 fn a_search_looks_in_every_field_and_a_missing_or_broken_audit_is_no_error() {
     let folder = Scratch::new("audit");
     let file = folder.0.join("audit.jsonl");

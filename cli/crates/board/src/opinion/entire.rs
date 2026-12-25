@@ -2,6 +2,7 @@ use crate::card::Card;
 use crate::flow::Flow;
 use crate::opinion::checked::{self, Checked};
 use crate::opinion::prompts::{asking, asking_again};
+use crate::opinion::shown::moved;
 use crate::opinion::{KEY, LEFT, Reading, is_reading};
 use crate::tally;
 use crate::threads::Changed;
@@ -95,17 +96,25 @@ impl Flow {
         reading: &Reading,
         lines: &[Changed],
     ) -> (Result<Checked, Unread>, f64) {
-        let mut whole = Checked::default();
+        let mut whole: Option<Checked> = None;
         let mut cost = 0.0;
         for at in 0..reading.parts.len() {
             if !self.turns_to(id, reading, at) {
                 return (Err(LEFT.to_string().into()), cost);
             }
             match self.read_part(id, (reading, at), lines, &mut cost) {
-                Ok(found) => whole.join(found),
+                Ok(found) => match whole.as_mut() {
+                    Some(whole) => whole.join(found),
+                    None => whole = Some(found),
+                },
                 Err(why) => return (Err(why), cost),
             }
         }
+        let mut whole = whole.unwrap_or_default();
+        let moved = moved(&reading.diff);
+        let files = reading.parts.iter().flat_map(|part| &part.files);
+        let files = files.chain(&moved);
+        whole.risk = whole.risk.map(|risk| risk.over(files));
         (Ok(whole), cost)
     }
 }

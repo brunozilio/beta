@@ -199,7 +199,7 @@ pub fn entry(raw: Value) -> Option<Entry> {
 }
 
 impl Entry {
-    fn field(&self, name: &str) -> &str {
+    pub fn field(&self, name: &str) -> &str {
         match found(&self.fields, &format!("unmapped.{name}")) {
             "" => found(&self.fields, name),
             value => value,

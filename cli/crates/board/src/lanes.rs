@@ -4,6 +4,7 @@ use crate::card::Card;
 use crate::crew::{Place, busy, picked};
 use crate::due::delivering;
 use crate::events::pending_dialog;
+use crate::fixing::said_before;
 use crate::machine::now;
 use crate::people::Person;
 use crate::queue::author;
@@ -76,8 +77,9 @@ pub fn left(card: &mut Card) -> bool {
     };
     let words = Work::read(held).words();
     let pictures = Work::read(held).images;
+    let words = said_before(card, &words);
     card.set(FIELD, Value::Null);
-    starting::missed(card, (&words, &pictures));
+    starting::missed(card, (words, &pictures));
     true
 }
 

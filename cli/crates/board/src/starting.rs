@@ -15,8 +15,12 @@ fn held<'a>(card: &'a Card, name: &str) -> Option<&'a Value> {
     card.0.get(name).filter(|held| **held != Value::Null)
 }
 
+pub fn starting(card: &Card) -> Option<&Value> {
+    held(card, STARTING)
+}
+
 pub fn starts(card: &Card) -> bool {
-    held(card, STARTING).is_some()
+    starting(card).is_some()
 }
 
 pub fn unheard(card: &Card) -> bool {

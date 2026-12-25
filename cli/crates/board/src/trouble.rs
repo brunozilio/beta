@@ -1,7 +1,7 @@
 use crate::card::{Card, item};
 use crate::machine::now;
 use crate::tasks::trees_of;
-use crate::value::{figure, list, object, said, set, string, text};
+use crate::value::{figure, list, object, said, set, string, text, whole};
 use json::Value;
 
 pub const CONFLICT: &str = "conflict";
@@ -45,6 +45,23 @@ fn about(each: &Value, event: &str, (number, repo): (&str, &str)) -> bool {
         && each.get("settled").is_none()
 }
 
+pub fn since(card: &Card, what: &str) -> Vec<(String, usize)> {
+    let (event, bad): (&str, fn(&Value) -> bool) = match what {
+        CONFLICT => (CONFLICT, conflicting),
+        _ => (FAILED, failing),
+    };
+    let trees = trees_of(card);
+    let began = |tree: &Value| {
+        let pull = tree.get("pull").filter(|pull| bad(pull))?;
+        let number = said(pull.get("number"));
+        let named = (number.as_str(), text(tree, "name"));
+        let mut items = card.items().iter();
+        let at = items.rposition(|each| about(each, event, named));
+        Some((format!("{} #{number}", named.1), at.unwrap_or(0)))
+    };
+    trees.iter().filter_map(began).collect()
+}
+
 fn told(items: &mut Vec<Value>, event: &str, tree: &Value, (now_bad, over): (bool, bool)) -> bool {
     let pull = tree.get("pull").unwrap_or(&Value::Null);
     let number = said(pull.get("number"));
@@ -83,7 +100,8 @@ pub fn noticed(card: &mut Card) -> bool {
                 continue;
             };
             let clean = !open(pull) || text(pull, "mergeable") == "MERGEABLE";
-            let passed = !open(pull) || text(pull, "checks") == "passing";
+            let ran = whole(pull, "checksRan").unwrap_or(0) > 0;
+            let passed = !open(pull) || (text(pull, "checks") == "passing" && ran);
             changed |= told(items, CONFLICT, tree, (conflicting(pull), clean));
             changed |= told(items, FAILED, tree, (failing(pull), passed));
         }

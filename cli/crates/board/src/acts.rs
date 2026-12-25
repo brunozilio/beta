@@ -10,6 +10,8 @@ use std::sync::Arc;
 
 pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
+pub const FIX: &str = "task fix";
+pub const MERGE: &str = "task merge";
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 7] = [
@@ -40,7 +42,7 @@ const PLAIN: [(&str, &str); 32] = [
     ("POST /api/cards/:id/start", "task start"),
     ("POST /api/cards/:id/front", "task front"),
     ("POST /api/cards/:id/deliver", "task deliver"),
-    ("POST /api/cards/:id/fix", "task fix"),
+    ("POST /api/cards/:id/fix", FIX),
     ("DELETE /api/cards/:id/job", "job stop"),
     ("POST /api/cards/:id/agent", "agent message"),
     ("DELETE /api/cards/:id/agent", "agent stop"),
@@ -203,7 +205,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),
         "POST /api/cards/:id/merge" => {
             let method = crate::merging::method_of(&call.body).unwrap_or("");
-            act("task merge", vec![("method", method.to_string())])
+            act(MERGE, vec![("method", method.to_string())])
         }
         "POST /api/inbox/read" => act("inbox read", Vec::new()),
         "POST /api/inbox/snooze" => act("inbox snooze", Vec::new()),

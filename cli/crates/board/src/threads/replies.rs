@@ -56,6 +56,13 @@ pub fn earlier(card: &Card) -> Vec<(String, Vec<String>)> {
     read_all(&card.0).iter().filter_map(raised).collect()
 }
 
+pub fn unsettled(card: &Card) -> bool {
+    let person = |each: &Thread| each.comments.iter().any(|one| one.from.is_empty());
+    let all = read_all(&card.0);
+    all.iter()
+        .any(|each| each.resolved.is_none() && person(each))
+}
+
 impl Flow {
     pub(crate) fn hands(&self, id: &str, only: &[String], by: &Person) -> Result<(), String> {
         let card = self.card(id)?;

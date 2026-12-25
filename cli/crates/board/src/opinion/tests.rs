@@ -1,7 +1,8 @@
 use crate::board::Asked;
+use crate::card::item;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
-use crate::value::{list, text, whole};
+use crate::value::{list, string, text, whole};
 use crate::{Board, Opening};
 use access::Role;
 use json::Value;
@@ -200,6 +201,96 @@ fn another_model_reads_the_changes_and_its_answer_is_kept_apart_from_the_task_s_
     let card = bench.board.flow.store.get(&bench.id).unwrap();
     assert!(card.text("session").is_empty() && card.is("state", "idle"));
     assert!(!bench.folder.read("log").contains("Two at once"));
+    bench.board.stop();
+}
+
+#[test]
+fn the_reader_scores_the_risk_and_the_board_keeps_it_with_who_must_judge_it() {
+    let bench = bench("opinion-risk");
+    let risk = |opinion: Value| opinion.get("risk").cloned().unwrap();
+    let none = risk(bench.asked());
+    assert_eq!(none.get("needs"), Some(&Value::Bool(true)));
+    let asked = bench.folder.read("asked");
+    assert!(asked.contains("score how risky") && asked.contains("never by what it or its author"));
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let scored = risk(bench.asked());
+    assert_eq!(text(&scored, "line"), "C1 I1 R1 K1 = 4, autonomous");
+    assert_eq!(scored.get("needs"), Some(&Value::Bool(false)));
+    let plan = "# Plan\nDD6: I1 D1 S1 T3 P1 B1 = 8, focused";
+    let store = &bench.board.flow.store;
+    store.change(&bench.id, |card| card.say("plan", plan));
+    let judged = risk(bench.asked());
+    assert_eq!(text(&judged, "judge"), "outcome");
+    assert_eq!(judged.get("needs"), Some(&Value::Bool(true)));
+    store.change(&bench.id, |card| card.say("plan", "# Plan"));
+    let tree = bench.folder.0.join("tree");
+    fs::create_dir_all(tree.join("migrations")).unwrap();
+    fs::write(tree.join("migrations/1.rb"), "add\n").unwrap();
+    let raised = risk(bench.asked());
+    assert_eq!(text(&raised, "policy"), "supervised");
+    bench.board.stop();
+}
+
+#[test]
+fn a_plan_nobody_approved_yet_does_not_take_back_what_the_approved_one_left_to_a_person() {
+    let bench = bench("opinion-planned-again");
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let judge = |approved: &str, shown: &str| {
+        bench.board.flow.store.change(&bench.id, |card| {
+            let plan = vec![("plan", string(approved))];
+            card.push(item("plan", plan));
+            card.push(item("verdict", vec![("approved", Value::Bool(true))]));
+            card.push(item("plan", vec![("plan", string(shown))]));
+            card.say("plan", shown);
+        });
+        let risk = bench.asked().get("risk").cloned().unwrap();
+        text(&risk, "judge").to_string()
+    };
+    let easy = "# Other\nDD6: I1 D1 S1 T1 P1 B1 = 6, light";
+    let hard = "# Plan\nDD6: I1 D3 S1 T1 P1 B1 = 8, focused";
+    assert_eq!(judge(hard, easy), "domain");
+    assert_eq!(judge(easy, hard), "");
+    bench.board.stop();
+}
+
+#[test]
+fn a_pipeline_or_a_migration_moved_out_of_its_folder_still_calls_a_person() {
+    let bench = bench("opinion-moved");
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let tree = bench.folder.0.join("tree");
+    let runs = |line: &[&str]| {
+        let ran = crate::testing::programs().run(line, &tree);
+        assert!(ran.ok, "{line:?} {}", ran.err);
+    };
+    fs::create_dir_all(tree.join("docs")).unwrap();
+    for (from, to, policy) in [
+        ("src/check.yml", "docs/plain.yml", "autonomous"),
+        (
+            ".github/workflows/check.yml",
+            "docs/check.yml",
+            "supervised",
+        ),
+        ("migrations/ação.rb", "docs/action.rb", "supervised"),
+        ("db/0043_ação.sql", "docs/action.txt", "supervised"),
+        ("db/ação.sql", "docs/query.sql", "autonomous"),
+    ] {
+        let at = tree.join(from);
+        fs::create_dir_all(at.parent().unwrap()).unwrap();
+        fs::write(&at, format!("{from}\nruns\nthe\nsame\n")).unwrap();
+        runs(&["git", "add", "--all"]);
+        runs(&["git", "commit", "--quiet", "-m", from]);
+        runs(&["git", "mv", from, to]);
+        let diff = crate::tasks::changes(
+            &bench.board.flow.programs,
+            &bench.board.flow.store.get(&bench.id).unwrap(),
+        );
+        assert!(diff.contains("rename from "), "{diff}");
+        let risk = bench.asked().get("risk").cloned().unwrap();
+        assert_eq!(text(&risk, "policy"), policy, "{from}");
+    }
     bench.board.stop();
 }
 
@@ -1694,6 +1785,41 @@ fn what_a_reading_a_person_asked_for_finds_in_review_goes_to_the_agent_too() {
     assert_eq!(bench.finding(), "sent");
     assert!(bench.card().is("column", "working"));
     bench.board.stop();
+}
+
+#[test]
+fn a_squad_that_turned_the_automatic_review_off_keeps_the_findings_for_a_person() {
+    for (level, sends) in [("off", false), ("fix", true), ("merge", true), ("", true)] {
+        let bench = bench(&format!("squad-sends-{level}"));
+        let squad = format!(r#"{{"id":"shop","name":"Shop","autonomy":"{level}"}}"#);
+        let flow = &bench.board.flow;
+        flow.projects
+            .put(crate::projects::Project(parsed(&squad)))
+            .unwrap();
+        bench.delivered();
+        flow.store.change(&bench.id, |card| {
+            card.say("project", "shop");
+            card.say("planState", "accepted");
+            card.set("due", Value::Null);
+        });
+        answer(&bench.folder, &point("Held for a person", 2));
+        bench.asked();
+        if sends {
+            waited(|| bench.folder.read("log").contains("Held for a person"));
+            assert_eq!(bench.finding(), "sent", "{level}");
+        } else {
+            bench.reviewer("b:one");
+            bench.writes("one\nthree\n");
+            bench.turned();
+            assert_eq!(bench.readings(), 2);
+            assert_eq!(bench.finding(), "open");
+            assert!(bench.card().is("column", "review") && bench.card().is("state", "idle"));
+            assert!(!bench.folder.read("log").contains("Held for a person"));
+            assert_eq!(bench.act("fix").0, 200);
+            waited(|| bench.folder.read("log").contains("Held for a person"));
+        }
+        bench.board.stop();
+    }
 }
 
 #[test]

@@ -4,10 +4,11 @@ use super::{
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
-use crate::crew::{busy, picked};
+use crate::crew::{Place, busy, picked};
 use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
+use crate::people::Person;
 use crate::queue::authored;
 use crate::rework;
 use crate::starting;
@@ -81,6 +82,18 @@ impl Flow {
     }
 
     pub(crate) fn begins(&self, id: &str, kind: Kind, make: impl FnOnce(&mut Card) -> Work) {
+        self.begins_if(id, kind, (|_: &mut Card| true, make));
+    }
+
+    pub(crate) fn begins_if(
+        &self,
+        id: &str,
+        kind: Kind,
+        (may, make): (
+            impl FnOnce(&mut Card) -> bool,
+            impl FnOnce(&mut Card) -> Work,
+        ),
+    ) {
         let places = self.places();
         let mut held = self.lanes.held();
         held.full = self.tidy.short(held.full);
@@ -90,11 +103,14 @@ impl Flow {
         let others = self.store.light();
         let by = self.runner.person(id);
         let work = self.store.change(id, |card| {
+            if !may(card) {
+                return None;
+            }
             let own = placed(card);
             let at = since(card).unwrap_or((now() as i64).max(last.unwrap_or(0) + 1));
             let answers = answering(card);
             match kind {
-                Kind::Say => {
+                Kind::Say if !self.gives_way(card) => {
                     left(card);
                 }
                 _ => card.set(FIELD, Value::Null),
@@ -122,6 +138,20 @@ impl Flow {
         }
     }
 
+    fn admitted(&self, card: &mut Card, place: &Place, lane: &str) -> Option<(Work, Person)> {
+        let held = waits(card).cloned().unwrap_or(Value::Null);
+        let work = Work::read(&held);
+        let lapsed = self.lapses(card, &work);
+        card.set(FIELD, Value::Null);
+        if lapsed {
+            rework::unwaited(card);
+            return None;
+        }
+        starting::begin(card, (&work.words(), &work.images), lane);
+        self.stationed(card, place, None);
+        Some((work, authored(&held)))
+    }
+
     pub(crate) fn admits(&self) {
         let places = self.places();
         let mut held = self.lanes.held();
@@ -130,15 +160,10 @@ impl Flow {
         for lane in LANES {
             let ready = |cards: &[Card]| next(&held, (cards, &places), lane, "");
             while let Some((id, place)) = self.store.look(ready) {
-                let taken = self.store.change(&id, |card| {
-                    let held = waits(card).cloned().unwrap_or(Value::Null);
-                    let work = Work::read(&held);
-                    card.set(FIELD, Value::Null);
-                    starting::begin(card, (&work.words(), &work.images), lane);
-                    self.stationed(card, &place, None);
-                    (work, authored(&held))
-                });
-                all.extend(taken.map(|(work, by)| (id, work, by)));
+                let taken = self
+                    .store
+                    .change(&id, |card| self.admitted(card, &place, lane));
+                all.extend(taken.flatten().map(|(work, by)| (id, work, by)));
             }
         }
         self.arranged(&mut held);
@@ -184,7 +209,10 @@ impl Flow {
         let gone = self.store.edit(id, |card| queued(card)) == Some(true);
         if gone {
             self.store.change(id, |card| {
-                if left(card) {
+                if self.stops_fix(card) {
+                    card.set(FIELD, Value::Null);
+                    rework::unwaited(card);
+                } else if left(card) {
                     card.say("state", "failed");
                     rework::unwaited(card);
                 }

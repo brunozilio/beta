@@ -279,4 +279,4 @@ O que acontece quando você envia uma mensagem:
 
 O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma, Datadog, GitHub, AWS e outros) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
 
-O agente nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.
+O agente nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são de uma pessoa. A exceção é a revisão automática do quadro: o servidor pede ao agente para resolver conflitos e checks que falham e faz o merge do pull request de risco baixo (CIRK 4 ou 5, com revisão 1) quando a leitura sai limpa e todos os checks passam. O resto espera uma pessoa. Cada squad escolhe até onde ela vai, em Squads, **Revisão automática**.

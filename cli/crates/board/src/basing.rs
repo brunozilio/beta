@@ -17,13 +17,15 @@ pub struct Since {
     pub merging: bool,
 }
 
+pub fn common(programs: &Programs, path: &Path, [a, b]: [&str; 2]) -> Option<String> {
+    let ran = quiet(programs, path, &["merge-base", a, b]);
+    let at = ran.out.trim().to_string();
+    (ran.ok && !at.is_empty()).then_some(at)
+}
+
 fn found(programs: &Programs, path: &Path, revisions: [&str; 3]) -> Option<Since> {
     let [head, base, merging] = revisions;
-    let common = |a: &str, b: &str| {
-        let ran = quiet(programs, path, &["merge-base", a, b]);
-        let at = ran.out.trim().to_string();
-        (ran.ok && !at.is_empty()).then_some(at)
-    };
+    let common = |a: &str, b: &str| common(programs, path, [a, b]);
     if !merging.is_empty() && common(merging, base).as_deref() == Some(merging) {
         let at = merging.to_string();
         return Some(Since { at, merging: true });

@@ -160,6 +160,8 @@
 .pl-line.wait { color: var(--wait); }
 .pl-line.quiet { color: var(--text-3); }
 .pl-who { width: 16px; height: 16px; font-size: 8px; }
+.pl-call { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--wait) 14%, transparent); font-size: var(--type-small); font-weight: 500; color: var(--wait); }
+.pl-call:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pl-next { display: grid; gap: 6px; margin-top: 6px; }
 .pl-next > .btn, .pl-merge { width: 100%; }
 .pl-merge { display: flex; }

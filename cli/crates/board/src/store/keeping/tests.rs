@@ -22,7 +22,9 @@ fn a_changed_task_is_written_alone_and_read_back_over_the_whole_file() {
     let folder = Scratch::new("keeping");
     let (mut keeping, cards) = Keeping::open(&folder.0).unwrap();
     assert!(cards.is_empty() && keeping.aged());
-    keeping.whole(vec![card("a", "A"), card("../b", "B")]);
+    keeping
+        .whole(vec![card("a", "A"), card("../b", "B")])
+        .unwrap();
     let whole = folder.read(FILE);
     assert!(!keeping.aged());
     keeping.some(vec![card("../b", "B2")]).unwrap();
@@ -33,7 +35,7 @@ fn a_changed_task_is_written_alone_and_read_back_over_the_whole_file() {
     assert_eq!(alone(&folder), 2);
     assert_eq!(titles(&folder)[..2], ["a A", "../b B3"]);
     assert_eq!(titles(&folder)[2..], ["c C"]);
-    keeping.whole(vec![card("a", "A")]);
+    keeping.whole(vec![card("a", "A")]).unwrap();
     assert_eq!((titles(&folder), alone(&folder)), (vec!["a A".into()], 0));
 }
 
@@ -41,7 +43,7 @@ fn a_changed_task_is_written_alone_and_read_back_over_the_whole_file() {
 fn a_task_written_alone_never_goes_over_a_whole_file_written_after_it() {
     let folder = Scratch::new("keeping-older");
     let (mut keeping, _) = Keeping::open(&folder.0).unwrap();
-    keeping.whole(vec![card("a", "A")]);
+    keeping.whole(vec![card("a", "A")]).unwrap();
     keeping.some(vec![card("a", "old")]).unwrap();
     folder.write(FILE, r#"[{"id":"a","title":"newer"}]"#);
     assert_eq!(titles(&folder), ["a newer"]);
@@ -51,7 +53,7 @@ fn a_task_written_alone_never_goes_over_a_whole_file_written_after_it() {
 fn a_change_cut_in_the_middle_is_left_out_and_the_rest_is_read() {
     let folder = Scratch::new("keeping-cut");
     let (mut keeping, _) = Keeping::open(&folder.0).unwrap();
-    keeping.whole(vec![card("a", "A")]);
+    keeping.whole(vec![card("a", "A")]).unwrap();
     keeping.some(vec![card("a", "A2")]).unwrap();
     fs::write(folder.0.join(CHANGED).join("0.json"), "{\"of\":").unwrap();
     fs::write(folder.0.join(CHANGED).join("1.json.new"), "x").unwrap();
@@ -63,6 +65,7 @@ fn a_whole_file_that_could_not_be_written_is_tried_again_at_the_next_change() {
     let folder = Scratch::new("keeping-refused");
     let (mut keeping, _) = Keeping::open(&folder.0).unwrap();
     fs::create_dir(folder.0.join(FILE)).unwrap();
-    keeping.whole(vec![card("a", "A")]);
+    let why = keeping.whole(vec![card("a", "A")]).unwrap_err();
+    assert!(why.starts_with("cannot write"), "{why}");
     assert!(keeping.aged());
 }

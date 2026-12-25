@@ -79,18 +79,17 @@ impl Keeping {
         self.of.is_empty() || self.since.elapsed() >= WHOLE
     }
 
-    pub fn whole(&mut self, cards: Vec<Card>) {
+    pub fn whole(&mut self, cards: Vec<Card>) -> Result<(), String> {
         let cards = cards.into_iter().map(|card| card.0).collect();
         let text = Value::Array(cards).to_json();
         self.since = Instant::now();
-        if write_whole(&self.file, &text).is_err() {
-            self.of.clear();
-            return;
-        }
+        self.of.clear();
+        write_whole(&self.file, &text)?;
         self.of = print(&text);
         for file in listed(&self.changed) {
             let _ = fs::remove_file(file);
         }
+        Ok(())
     }
 
     pub fn some(&self, cards: Vec<Card>) -> Result<(), String> {

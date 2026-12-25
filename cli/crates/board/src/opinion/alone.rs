@@ -1,6 +1,7 @@
 use crate::card::{Card, item_id};
 use crate::concluding::{concluded, read, reviews};
 use crate::flow::Flow;
+use crate::following::followed;
 use crate::opinion::again::{answers, lapsed, named, tried};
 use crate::opinion::findings::raise_open;
 use crate::opinion::mending;
@@ -39,8 +40,12 @@ pub fn cleared(card: &Card) -> bool {
         && list(held, "findings").iter().all(settled)
 }
 
-pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
-    if !ready(card) || mending::stops(card) {
+pub fn mends(
+    card: &mut Card,
+    (reading, hands): (&Reading, bool),
+    lines: &[Changed],
+) -> Vec<String> {
+    if !hands || !ready(card) || mending::stops(card) {
         return Vec::new();
     }
     let wanted = mending::wanted(card);
@@ -94,6 +99,11 @@ impl Flow {
         self.background(id, move |flow, id| {
             if flow.read_alone(id, &due)? {
                 flow.repaid(id, (READING, &which));
+                if let Ok(card) = flow.card(id)
+                    && followed(&card)
+                {
+                    flow.looks_on(&card);
+                }
             }
             Ok(())
         });

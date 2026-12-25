@@ -76,11 +76,19 @@ impl Following {
 }
 
 impl Flow {
+    pub(crate) fn looks_on(&self, card: &Card) {
+        let read = self.delivery.looked(self, card);
+        self.confirms(card.id());
+        if read {
+            self.presses_on(card.id());
+        }
+    }
+
     pub(crate) fn follow(&self) {
         let following = &self.delivery.following;
         for id in following.due(now()) {
             match self.card(&id) {
-                Ok(card) if followed(&card) => self.delivery.looked(self, &card),
+                Ok(card) if followed(&card) => self.looks_on(&card),
                 _ => following.held(|all| {
                     all.remove(&id);
                 }),

@@ -1,6 +1,8 @@
 const LISTS = ["folders", "members"];
 
-export const KEPT = ["name", "folders", "members", "limit", "context"];
+const EVERYTHING = "merge";
+
+export const KEPT = ["name", "folders", "members", "limit", "autonomy", "context"];
 
 export function cloneOf(path) {
   const found = String(path || "").match(/\/repos\/[^/]+\/([^/]+\/[^/]+)$/);
@@ -10,6 +12,7 @@ export function cloneOf(path) {
 export function valueOf(project, field) {
   const value = project?.[field];
   if (field === "limit") return String(value || "");
+  if (field === "autonomy") return value || EVERYTHING;
   return LISTS.includes(field) ? [...(value || [])] : value || "";
 }
 

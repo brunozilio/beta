@@ -74,7 +74,7 @@ Claude na web, ChatGPT e Gemini só se conectam a um servidor com endereço `htt
 6. **Verificar:** roda os testes antes de dizer que terminou.
 7. **Responder:** conta o que fez, o que verificou e o que ficou em aberto.
 
-O agente não faz merge nem deploy por conta própria: quem decide é uma pessoa.
+O agente não faz deploy por conta própria. O merge só acontece sem uma pessoa quando a revisão automática do squad permite (é o padrão, e dá para desligar em Squads), a leitura da mudança dá risco baixo e os checks passam; nos outros casos, quem decide é uma pessoa.
 
 ---
 

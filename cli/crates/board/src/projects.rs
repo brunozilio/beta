@@ -1,3 +1,4 @@
+use crate::autonomy;
 use crate::card::Card;
 use crate::git::{Repository, by_name, repositories};
 use crate::machine::{Programs, now};
@@ -191,6 +192,10 @@ pub fn checked(
         ),
         ("context", string(context)),
         ("limit", limit(given("limit"))?),
+        (
+            autonomy::FIELD,
+            autonomy::chosen(body.get(autonomy::FIELD), before)?,
+        ),
         ("createdAt", created),
         ("updatedAt", at),
     ];

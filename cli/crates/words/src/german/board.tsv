@@ -1133,6 +1133,16 @@ Off on this server	Auf diesem Server aus
 {} used {}% of the month's limit	{} hat {} % des Monatslimits verbraucht
 Who used it	Wer es verbraucht hat
 Usage limit	Nutzungslimit
+Automatic review	Automatische Prüfung
+Fix and merge	Beheben und mergen
+Only fix	Nur beheben
+Off	Aus
+A low risk goes in without a review	Geringes Risiko wird ohne Prüfung gemergt
+A person does every merge	Jeden Merge macht eine Person
+Findings, conflicts, checks and merges wait for you	Befunde, Konflikte, Checks und Merges warten auf dich
+Only a specialist can judge it	Nur eine Fachperson kann das beurteilen
+Only a person can judge the result	Nur ein Mensch kann das Ergebnis beurteilen
+The risk was not scored	Das Risiko wurde nicht bewertet
 per month	pro Monat
 Nobody	Niemand
 Dashboard	Dashboard

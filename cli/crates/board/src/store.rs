@@ -108,7 +108,7 @@ impl Shelf {
         self.woken.notify_all();
     }
 
-    fn write(&self, whole: bool) {
+    fn write(&self, whole: bool) -> Result<(), String> {
         let mut keeping = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
         let whole = whole || keeping.aged();
         let some = {
@@ -121,10 +121,10 @@ impl Shelf {
             (!whole && !gone).then(|| some.collect())
         };
         if some.is_some_and(|some| keeping.some(some).is_ok()) {
-            return;
+            return Ok(());
         }
         let all = sorted(&self.held().cards);
-        keeping.whole(all);
+        keeping.whole(all)
     }
 
     fn turn(&self) -> bool {
@@ -138,12 +138,12 @@ impl Shelf {
         }
         if held.ended {
             drop(held);
-            self.write(true);
+            let _ = self.write(true);
             return false;
         }
         if held.saved.is_some_and(|due| due <= at) {
             drop(held);
-            self.write(false);
+            let _ = self.write(false);
             return true;
         }
         let next = held.shown.values().chain(held.saved.iter()).min().copied();
@@ -189,8 +189,8 @@ impl Store {
         self.0.woken.notify_all();
     }
 
-    pub fn save(&self) {
-        self.0.write(true);
+    pub fn save(&self) -> Result<(), String> {
+        self.0.write(true)
     }
 
     pub fn all(&self) -> Vec<Card> {

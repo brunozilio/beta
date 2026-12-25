@@ -154,6 +154,21 @@ gh cannot read pull request #{}; check gh auth status and try again	o gh não co
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} falhou: {}; confira gh auth status
 GitHub failed to merge pull request #{}: {}; try again in a minute	o GitHub falhou ao fazer o merge do pull request #{}: {}; tente de novo em um minuto
 pick how to merge: merge, squash or rebase	escolha a forma de merge: merge, squash ou rebase
+pick what goes on without a person: merge, fix or off	escolha o que segue sem uma pessoa: merge, fix ou off
+Resolving the conflict on its own, try {} of {}	Resolvendo o conflito sozinho, tentativa {} de {}
+Fixing the failing checks on its own, try {} of {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}
+Resolving the conflict on its own, try {} of {}, risk {}	Resolvendo o conflito sozinho, tentativa {} de {}, risco {}
+Fixing the failing checks on its own, try {} of {}, risk {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}, risco {}
+The merge waits for you, it failed on its own: {}	O merge espera você, porque o automático falhou: {}
+The fix did not begin: a person stopped it	A correção não começou: uma pessoa a parou
+The fix did not begin: a person wrote first	A correção não começou: uma pessoa escreveu antes
+The fix did not begin: the server restarted	A correção não começou: o servidor reiniciou
+The fix did not begin: GitHub did not answer	A correção não começou: o GitHub não respondeu
+The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	A correção saiu da fila: o squad a desligou, ou o pull request ou a branch dele mudou enquanto isso
+The server restarted while it merged pull request #{}; GitHub did not confirm it yet	O servidor reiniciou enquanto fazia o merge do pull request #{}; o GitHub ainda não confirmou
+GitHub took pull request #{} to merge, but did not confirm it yet	O GitHub aceitou o merge do pull request #{}, mas ainda não o confirmou
+Pull request #{} is already merged; the server's own try was not confirmed	O pull request #{} já está integrado; a tentativa do servidor não foi confirmada
+Pull request #{} merged without a review, the risk is low: {}	Merge do pull request #{} feito sem revisão, o risco é baixo: {}
 pull request #{} is already merged	o merge do pull request #{} já foi feito
 pull request #{} is closed; reopen it on GitHub first	o pull request #{} está fechado; reabra-o no GitHub primeiro
 the checks of pull request #{} are failing; fix them before merging	as verificações do pull request #{} estão falhando; corrija-as antes do merge

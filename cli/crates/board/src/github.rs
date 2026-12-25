@@ -1,4 +1,5 @@
 use crate::machine::Programs;
+use crate::merging::METHODS;
 use crate::value::{cut, figure, list, object, string, text};
 use json::Value;
 use std::path::Path;
@@ -6,7 +7,10 @@ use std::sync::{Mutex, PoisonError};
 
 static LOOKING: Mutex<()> = Mutex::new(());
 
-const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid";
+const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid,baseRefName";
+const OPINIONS: &str = "query=query($url: URI!) { resource(url: $url) { ... on PullRequest { latestOpinionatedReviews(first: 100) { pageInfo { hasNextPage } nodes { state } } } } }";
+const CONTENT: [&str; 2] = ["APPROVED", "DISMISSED"];
+const METHOD: &str = "viewerDefaultMergeMethod";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 const REVIEWS: usize = 20;
 const CHECKS: usize = 30;
@@ -70,7 +74,11 @@ pub fn checks_of(rollup: &[Value]) -> &'static str {
     if any(&FAILED) {
         return "failing";
     }
-    if any(&WAITING) { "pending" } else { "passing" }
+    if any(&WAITING) {
+        return "pending";
+    }
+    let passed = passed_of(rollup) == rollup.len() as u64;
+    if passed { "passing" } else { "" }
 }
 
 pub fn passed_of(rollup: &[Value]) -> u64 {
@@ -78,6 +86,11 @@ pub fn passed_of(rollup: &[Value]) -> u64 {
         .iter()
         .filter(|each| PASSED.contains(&state(each).as_str()));
     passed.count() as u64
+}
+
+pub fn ran_of(rollup: &[Value]) -> u64 {
+    let ran = rollup.iter().filter(|each| state(each) == PASSED[0]);
+    ran.count() as u64
 }
 
 pub fn reviews_of(found: &[Value]) -> Value {
@@ -92,6 +105,11 @@ pub fn reviews_of(found: &[Value]) -> Value {
         (!by.is_empty()).then(|| object(fields))
     };
     Value::Array(found.iter().filter_map(review).take(REVIEWS).collect())
+}
+
+fn refused(found: &[Value]) -> bool {
+    let refuses = |each: &Value| text(each, "state") == "CHANGES_REQUESTED";
+    found.iter().any(refuses)
 }
 
 pub fn merged_at(found: &Value) -> String {
@@ -130,7 +148,8 @@ pub fn listed(rollup: &[Value]) -> Value {
         let state = match state.as_str() {
             state if FAILED.contains(&state) => "failed",
             state if WAITING.contains(&state) => "running",
-            _ => "passed",
+            state if PASSED.contains(&state) => "passed",
+            _ => "unknown",
         };
         let name = first(each, ["name", "context"]);
         let link = first(each, ["detailsUrl", "targetUrl"]);
@@ -167,6 +186,7 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
     let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
     let kept = |name: &str| found.get(name).cloned().unwrap_or(Value::Null);
     let rollup = list(&found, "statusCheckRollup");
+    let reviews = list(&found, "latestReviews");
     Some(object(vec![
         ("url", kept("url")),
         ("number", kept("number")),
@@ -175,14 +195,52 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("deletions", kept("deletions")),
         ("checks", string(checks_of(rollup))),
         ("checksPassed", figure(passed_of(rollup))),
+        ("checksRan", figure(ran_of(rollup))),
         ("checksTotal", figure(rollup.len() as u64)),
-        ("reviews", reviews_of(list(&found, "latestReviews"))),
+        ("reviews", reviews_of(reviews)),
+        ("refused", Value::Bool(refused(reviews))),
         ("commit", string(merged_at(&found))),
         ("mergeable", string(named(&found, "mergeable"))),
         ("mergeState", string(named(&found, "mergeStateStatus"))),
         ("checkList", listed(rollup)),
         ("head", string(hex(text(&found, "headRefOid")))),
+        ("base", string(text(&found, "baseRefName"))),
     ]))
+}
+
+fn opinions(programs: &Programs, path: &Path, url: &str) -> Option<Value> {
+    let host = url.strip_prefix("https://")?.split('/').next()?;
+    let about = format!("url={url}");
+    let mut asked = vec!["gh", "api", "graphql", "--hostname", host];
+    asked.extend(["-f", OPINIONS, "-f", &about]);
+    let ran = programs.run(&asked, path);
+    let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
+    let whole = found.get("errors").is_none();
+    let resource = found.get("data")?.get("resource")?;
+    let reviews = resource.get("latestOpinionatedReviews")?;
+    whole.then(|| reviews.clone())
+}
+
+pub fn unopposed(programs: &Programs, path: &Path, url: &str) -> bool {
+    let Some(reviews) = opinions(programs, path, url) else {
+        return false;
+    };
+    let more = reviews
+        .get("pageInfo")
+        .and_then(|page| page.get("hasNextPage"));
+    let Some(Value::Array(all)) = reviews.get("nodes") else {
+        return false;
+    };
+    let content = |each: &Value| CONTENT.contains(&text(each, "state"));
+    more == Some(&Value::Bool(false)) && all.iter().all(content)
+}
+
+pub fn usual_method(programs: &Programs, path: &Path) -> Option<&'static str> {
+    let asked = ["gh", "repo", "view", "--json", METHOD];
+    let ran = programs.run(&asked, path);
+    let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
+    let usual = text(&found, METHOD).to_lowercase();
+    METHODS.into_iter().find(|method| *method == usual)
 }
 
 #[cfg(test)]

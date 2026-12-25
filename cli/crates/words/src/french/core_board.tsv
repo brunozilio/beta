@@ -154,6 +154,21 @@ gh cannot read pull request #{}; check gh auth status and try again	gh ne peut p
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} a échoué : {} ; vérifiez gh auth status
 GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub n'a pas réussi à fusionner la pull request #{} : {} ; réessayez dans une minute
 pick how to merge: merge, squash or rebase	choisissez comment fusionner : merge, squash ou rebase
+pick what goes on without a person: merge, fix or off	choisissez ce qui avance sans personne : merge, fix ou off
+Resolving the conflict on its own, try {} of {}	Résolution automatique du conflit, essai {} sur {}
+Fixing the failing checks on its own, try {} of {}	Correction automatique des checks en échec, essai {} sur {}
+Resolving the conflict on its own, try {} of {}, risk {}	Résolution automatique du conflit, essai {} sur {}, risque {}
+Fixing the failing checks on its own, try {} of {}, risk {}	Correction automatique des checks en échec, essai {} sur {}, risque {}
+The merge waits for you, it failed on its own: {}	La fusion vous attend, l'automatique a échoué : {}
+The fix did not begin: a person stopped it	La correction n'a pas commencé : une personne l'a arrêtée
+The fix did not begin: a person wrote first	La correction n'a pas commencé : une personne a écrit avant
+The fix did not begin: the server restarted	La correction n'a pas commencé : le serveur a redémarré
+The fix did not begin: GitHub did not answer	La correction n'a pas commencé : GitHub n'a pas répondu
+The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	La correction a quitté la file : le squad l'a désactivée, ou la pull request ou sa branche a changé entre-temps
+The server restarted while it merged pull request #{}; GitHub did not confirm it yet	Le serveur a redémarré pendant le merge de la pull request #{} ; GitHub ne l'a pas encore confirmé
+GitHub took pull request #{} to merge, but did not confirm it yet	GitHub a accepté la fusion de la pull request #{}, mais ne l'a pas encore confirmée
+Pull request #{} is already merged; the server's own try was not confirmed	La pull request #{} est déjà fusionnée ; la tentative du serveur n'a pas été confirmée
+Pull request #{} merged without a review, the risk is low: {}	Pull request #{} fusionnée sans revue, le risque est faible : {}
 pull request #{} is already merged	la pull request #{} est déjà fusionnée
 pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub
 the checks of pull request #{} are failing; fix them before merging	les vérifications de la pull request #{} échouent ; corrigez-les avant de fusionner

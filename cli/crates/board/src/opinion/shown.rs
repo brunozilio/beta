@@ -2,6 +2,7 @@ use crate::threads::{HEAD, path_of, starts};
 
 const ALL: usize = 300_000;
 const LINE: usize = 20_000;
+const MOVED: &str = "rename from ";
 const KEPT: [&str; 4] = ["new", "deleted", "rename", "Binary"];
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -72,6 +73,11 @@ fn files(diff: &str) -> Vec<Shown> {
         }
     }
     found
+}
+
+pub fn moved(diff: &str) -> Vec<String> {
+    let from = diff.lines().filter_map(|line| line.strip_prefix(MOVED));
+    from.map(str::to_string).collect()
 }
 
 fn last(parts: &mut Vec<Part>, room: usize) -> &mut Part {

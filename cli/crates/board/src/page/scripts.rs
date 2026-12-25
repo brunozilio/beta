@@ -28,6 +28,7 @@ pub const SCRIPTS: &[Named] = named![".js";
     "auditquery",
     "auditview",
     "author",
+    "autonomy",
     "avatar",
     "background",
     "board",

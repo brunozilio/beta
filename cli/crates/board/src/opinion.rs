@@ -17,7 +17,9 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::again::failed;
 use crate::people::Person;
+use crate::resuming::plan_to_judge;
 use crate::reviewing::review_choice;
+use crate::risk;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
 use crate::threads::changed;
@@ -127,8 +129,9 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
     Ok(())
 }
 
-fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
+fn finished(reading: &Reading, found: checked::Checked, (cost, plan): (f64, &str)) -> Value {
     let mut opinion = object(vec![
+        (risk::FIELD, risk::judged(found.risk.as_ref(), plan)),
         ("id", string(&reading.id)),
         ("state", string("done")),
         ("model", string(&reading.model)),
@@ -170,16 +173,18 @@ impl Flow {
         };
         let mut threads = Vec::new();
         let closing = self.readers.closing();
+        let hands = self.hands_findings(id);
         let current = self.store.change(id, |card| {
             if !is_reading(card, &reading.id) {
                 return None;
             }
             match found {
                 Ok(found) => {
-                    card.set(KEY, finished(reading, found, cost));
+                    let done = finished(reading, found, (cost, &plan_to_judge(card)));
+                    card.set(KEY, done);
                     if !closing {
                         mending::told(card, &reading.diff);
-                        threads = alone::mends(card, reading, &lines);
+                        threads = alone::mends(card, (reading, hands), &lines);
                     }
                 }
                 Err(unread) => {

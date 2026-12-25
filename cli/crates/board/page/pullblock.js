@@ -6,7 +6,7 @@ import { askFix, chooseMethod, mergePulls, methodNow, openPull } from "./mergewa
 import { planWaits } from "./planbar.js";
 import { webLink } from "./prrows.js";
 import { brokenSteps, openingSteps } from "./pullsteps.js";
-import { FIXES, conflicted, failedNames, isOpen, pullNext, pullsOf, sentBack } from "./pulls.js";
+import { FIXES, calls, conflicted, failedNames, isOpen, passed, pullNext, pullsOf, sentBack } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { heldBy } from "./rights.js";
 import { many, t } from "./words.js";
@@ -41,6 +41,14 @@ export function linesOf(pull, fixing = "") {
     ...(fixing === "checks" ? [] : checkLines(pull)),
     ...reviews.map((review) => line(review.state === "CHANGES_REQUESTED" ? "wait" : "", avatar({ name: review.by }, { tag: "span.avatar.pl-who", people: state.people }), `${review.by} · ${REVIEWS[review.state]()}`)),
   ];
+}
+
+function calling(card, read) {
+  if (!calls(card) || passed(card, read) || !pullsOf(card).some(isOpen)) return null;
+  const { why, line: scores, judge } = card.opinion.risk;
+  const judges = { domain: t("Only a specialist can judge it"), outcome: t("Only a person can judge the result") }[judge];
+  const tip = [why, judges, scores ? `CIRK ${scores.split(",")[0]}` : t("The risk was not scored")].filter(Boolean).join(" · ");
+  return h("div.pl-line", {}, h("span.pl-call", { tabindex: "0", "aria-description": tip, "data-tip": tip, "data-side": "top" }, t("Needs you")));
 }
 
 const listOf = (lines) => (lines.length ? h("ul.pl-lines", {}, lines) : null);
@@ -140,12 +148,12 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     if (element.hidden) return;
     if (next !== shown) since = shown ? clock() : 0;
     shown = next;
-    const whole = JSON.stringify([pulls, next, theirs, state.may.manage, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, card.gate?.step, card.gate?.broke, busy, mayOn(cardOf(id)).drive, methodNow().short]);
+    const whole = JSON.stringify([pulls, next, theirs, state.may.manage, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, card.gate?.step, card.gate?.broke, card.opinion?.risk, passed(card, read()), busy, mayOn(cardOf(id)).drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
     const action = [actionOf(card, next), held(theirs)].flat().filter(Boolean);
     const failed = next === "reopen" && busy !== "open" ? brokenSteps(card.gate) || listOf([line("stop", glyph("fail"), card.gate.failed)]) : null;
-    keepFocus(element, () => replace(element, failed, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action.length ? h("div.pl-next", {}, action) : null));
+    keepFocus(element, () => replace(element, failed, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), calling(card, read()), action.length ? h("div.pl-next", {}, action) : null));
     if (method.isConnected) return;
     shut?.(false);
     shut = null;

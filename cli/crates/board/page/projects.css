@@ -80,7 +80,8 @@
 .sign-row { display: flex; align-items: center; gap: 18px; }
 .sq-face { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: hsl(var(--hue) 32% 18%); color: hsl(var(--hue) 65% 80%); font-size: 9px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
 [data-theme="light"] .sq-face { background: hsl(var(--hue) 80% 91%); color: hsl(var(--hue) 55% 28%); }
-.sq-limit { display: grid; gap: 10px; }
+.sq-limit, .sq-alone { display: grid; justify-items: start; gap: 10px; }
+.sq-limit > .sq-month { justify-self: stretch; }
 .sq-money { display: flex; align-items: center; gap: 10px; color: var(--text-3); }
 .sq-form .sq-money .input { width: 140px; font-variant-numeric: tabular-nums; }
 .sq-month { display: grid; gap: 8px; }

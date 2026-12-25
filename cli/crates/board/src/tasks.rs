@@ -6,6 +6,7 @@ use crate::machine::Programs;
 use crate::rewind::{self, Rewound};
 use crate::spent::spent;
 use crate::store::private_folder;
+use crate::syncing;
 use crate::value::{cut, list, object, string, text};
 use json::Value;
 use std::fs;
@@ -98,6 +99,20 @@ pub fn changes(programs: &Programs, card: &Card) -> String {
         git::changes(programs, &path_of(tree), shown)
     };
     trees_of(card).iter().map(each).collect()
+}
+
+pub fn changes_of(
+    programs: &Programs,
+    card: &Card,
+    (tree, sent): (&Value, Option<&str>),
+) -> Option<String> {
+    let shown = (text(tree, "base"), &*prefix_of(card, tree));
+    let path = path_of(tree);
+    if let Some(head) = sent {
+        return syncing::changes(programs, &path, shown, head);
+    }
+    let (diff, whole) = git::read(programs, &path, shown);
+    whole.then_some(diff)
 }
 
 pub fn files(programs: &Programs, card: &Card) -> Vec<String> {

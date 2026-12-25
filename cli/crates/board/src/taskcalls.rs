@@ -165,7 +165,7 @@ impl Board {
             | "POST /api/cards/:id/agent"
             | "DELETE /api/cards/:id/agent" => self.agent_call(call, card),
             "GET /api/cards/:id/job" | "DELETE /api/cards/:id/job" => self.job_call(call, card),
-            "POST /api/cards/:id/fix" => self.fix_call(call, card),
+            "POST /api/cards/:id/fix" => self.fix_call(call),
             "PUT /api/cards/:id/brief" => self.briefed(call),
             route if crate::opinion::ROUTES.contains(&route) => self.opinion_call(call, card),
             route if crate::threads::ROUTES.contains(&route) => self.talked(call, card),

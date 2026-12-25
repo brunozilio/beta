@@ -9,7 +9,7 @@ use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
 use crate::threads::Reply;
-use crate::value::{figure, holds, list, object, string, text, whole};
+use crate::value::{figure, holds, list, object, string, text, whole, within};
 use json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 const DUE: &str = "due";
 const TURN: &str = "turn";
 const DELIVERY: &str = "delivery";
+const MERGING: &str = "merge";
+pub const ASKED: &str = "asked";
 const SETTLING: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(20);
 
@@ -60,7 +62,7 @@ impl Drop for Errand {
     }
 }
 
-fn due(card: &Card) -> Option<&Value> {
+pub fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
 }
 
@@ -68,8 +70,16 @@ pub fn turning(card: &Card) -> bool {
     due(card).is_some_and(|due| text(due, "kind") == TURN)
 }
 
+pub fn landing(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == MERGING)
+}
+
+pub fn claim(card: &mut Card) -> Option<&mut Value> {
+    within(&mut card.0, DUE).filter(|due| text(due, "kind") == MERGING)
+}
+
 pub fn delivering(card: &Card) -> bool {
-    due(card).is_some_and(|due| text(due, "kind") == DELIVERY)
+    due(card).is_some_and(|due| [DELIVERY, MERGING].contains(&text(due, "kind")))
 }
 
 pub fn owed(card: &Card) -> bool {
@@ -152,13 +162,21 @@ pub fn dropped(card: &mut Card) {
     }
 }
 
-pub fn claimed(card: &mut Card) -> Option<String> {
+fn reserved(card: &mut Card, kind: &str) -> Option<String> {
     if owed(card) {
         return None;
     }
-    let (id, due) = marked(DELIVERY, Value::Null);
+    let (id, due) = marked(kind, Value::Null);
     card.set(DUE, due);
     Some(id)
+}
+
+pub fn claimed(card: &mut Card) -> Option<String> {
+    reserved(card, DELIVERY)
+}
+
+pub fn merging(card: &mut Card) -> Option<String> {
+    reserved(card, MERGING)
 }
 
 fn unmeasured(card: &Card) -> bool {
@@ -214,6 +232,9 @@ impl Flow {
         let (id, Some(due)) = (card.id(), due(card)) else {
             return;
         };
+        if text(due, "kind") == MERGING {
+            return self.lands_again(id, due);
+        }
         let ended = read(due.get("ended").unwrap_or(&Value::Null));
         match (text(due, "kind"), card.text("state")) {
             (TURN, "failed") => {
@@ -234,6 +255,7 @@ impl Flow {
     }
 
     pub(crate) fn recover(&self) {
+        self.drops_old_marks();
         let all = self.store.all();
         for card in all
             .iter()

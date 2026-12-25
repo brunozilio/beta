@@ -27,6 +27,20 @@ test("one opened by itself asks for the review until it was read or approved", (
   assert.equal(fixingOf(card({}, { state: "failed", fixing: { what: "conflict" } })), "");
 });
 
+test("a clean reading ends the review of a low risk, and any other still calls a person until they read it", () => {
+  const read = (needs, more = {}) => card({ checks: "passing" }, { gate: { print: "p" }, opinion: { id: "o", state: "done", print: "p", left: 0, findings: [], risk: { needs } }, ...more });
+  const who = { me: "ana", may: { approve: true, drive: true }, marks: null, now: 5 };
+  const waits = (each) => inboxOf([each], who).open.map((item) => item.kind);
+  assert.equal(pullNext(read(false)), "merge");
+  assert.equal(pullNext(read(true)), "review");
+  assert.deepEqual([waits(read(false)), waits(read(true))], [["merge"], ["review"]]);
+  assert.equal(pullNext(read(true, { gate: { print: "p", done: "p" } })), "merge");
+  assert.equal(pullNext(read(true, { pull: null })), "opening");
+  const older = read(true);
+  delete older.opinion.risk;
+  assert.equal(pullNext(older), "merge");
+});
+
 test("each repository brings its own pull request, and one in trouble is enough", () => {
   const trees = [{ name: "api", base: "origin/main", pull: { number: 1, state: "OPEN" } }, { name: "web", base: "origin/dev", pull: { number: 2, state: "OPEN", mergeable: "CONFLICTING" } }, { name: "docs", pull: null }];
   const both = card({}, { trees });

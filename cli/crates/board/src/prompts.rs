@@ -19,6 +19,15 @@ const DONE: &str = "End with a short summary of what you did and what the person
 const TRACK: &str = "Before the first change, load the steps of the plan into your list with TodoWrite: one item per step, in the plan's order, each named by a title of up to five words made from that step, in the language the plan is written in. The person follows the work by that list: mark a step in_progress when you begin it and completed as soon as it is done, never several at the end.";
 const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change, a section named Steps, a numbered list of what changes with one item per step, each opening with a title of up to five words in bold, and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
 const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work and a section named Steps, a numbered list of what will be done with one item per step, each opening with a title of up to five words in bold. If the person asks for changes, revise the plan and present it again.";
+const DISCOVER: &str = "Before you write the plan, score how much of the problem, not of the solution, is still to be discovered, from 1 to 3 on each dimension, the higher score when unsure:
+- I, intent: 1 clear and ready for a spec; 2 the goal is understood, the specifics are not; 3 the person cannot yet say the outcome they want.
+- D, domain: 1 general engineering knowledge is enough; 2 business rules or technical patterns of this team; 3 specialist knowledge, such as security, compliance, money, performance or the science of the domain.
+- S, stakeholders: 1 one person or team defines the problem; 2 two or three must agree; 3 several areas must align.
+- T, testability: 1 an agent can verify the outcome; 2 some of it needs a person's judgement; 3 the outcome is subjective and only a person can judge it.
+- P, precedent: 1 the same thing is done in this code already; 2 related work exists, with new aspects; 3 nothing like it was done here.
+- B, boundaries: 1 explicit in and out of scope; 2 the edges are fuzzy; 3 the scope itself is still to be discovered.
+The sum says how much to ask with AskUserQuestion before the plan, only what the code cannot answer: 6 to 8, with I and B at 1 and nothing at 3, is skip, no question; up to 11 is focused, one or two rounds on what scored the highest; 12 to 14 is structured, rounds on intent, then scope, then risks; 15 to 17 is iterative, one hypothesis at a time, proposing to split the problem; 18 is stabilize, asking how to contain it before any plan. I at 3 makes intent the first question and B at 3 makes scope the first. Score again after the answers, and close the plan with a section named Discovery that holds this line exactly in this form, with your scores, and one sentence for each score above 1:
+DD6: I1 D1 S1 T1 P1 B1 = 6, skip";
 const DRAW: &str = "When the task changes what a person sees on a screen, settle how it looks with them before you write the plan: read the project's own styles, tokens and components, then call DrawScreen with the one to three decisions that matter most, and write the plan once they picked. Never announce or explain the drawing, and never call it for a task that changes nothing visible. Only a screen of the product is drawn: never call it for a document, a README, an image, a recording or any text, where you decide the order yourself, use the real pictures and files there are and say in the plan what goes where.";
 pub const FILES: &str = "Files";
 pub const STEPS_SECTION: &str = "Steps";
@@ -149,7 +158,7 @@ pub fn planning(card: &Card, project: Option<&Project>) -> String {
         finish(project)
     );
     let work = match project {
-        Some(_) => format!("{work} {DRAW}"),
+        Some(_) => format!("{work} {DRAW}\n\n{DISCOVER}"),
         None => work.to_string(),
     };
     let lines = [

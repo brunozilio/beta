@@ -26,6 +26,8 @@ fn a_plan_is_asked_for_with_the_task_the_project_and_where_the_work_lives() {
     assert!(asked.contains("never call it for a document, a README"));
     let loose = planning(&card, None);
     assert!(loose.contains("belongs to no project") && !loose.contains("Conventional"));
+    let scored = "DD6: I1 D1 S1 T1 P1 B1 = 6, skip";
+    assert!(asked.contains(scored) && !loose.contains("DD6"));
     assert!(implementing(&card, None).starts_with("The plan is approved:\n\n"));
 }
 

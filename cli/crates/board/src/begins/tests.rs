@@ -10,6 +10,7 @@ fn work_that_waits_is_read_back_as_it_was() {
             item: "i-1".to_string(),
             said: true,
             after: 7,
+            fix: "f-1".to_string(),
         };
         assert_eq!(Work::read(&work.value()), work);
     }
