@@ -1,7 +1,6 @@
 use super::{CENTRAL, CHOSEN, MOST, busy};
 use crate::board::Board;
 use crate::flow::Flow;
-use crate::lanes::BUILD;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::value::{figure, object, string, text, whole};
 use json::Value;
@@ -55,7 +54,7 @@ impl Board {
             }
             object(told)
         });
-        let limit = self.flow.lanes.building();
+        let limit = self.flow.lanes.central();
         let mut central = vec![
             ("id", string(CENTRAL)),
             (
@@ -75,7 +74,7 @@ impl Board {
         let why = format!("choose a limit from 1 to {MOST}");
         let limit = limit.ok_or_else(|| refuse(400, &why))?;
         if text(body, "worker") == CENTRAL {
-            return self.lane_limited(BUILD, (limit > 0).then_some(limit));
+            return self.central_limited((limit > 0).then_some(limit));
         }
         if limit == 0 {
             return Err(refuse(400, &why));

@@ -133,6 +133,7 @@ fn access(call: &Call) -> Act {
     let role = ("as", cut(text(body, "role"), LONGEST));
     match (call.route, body.get("active")) {
         ("POST /api/people", _) => act("access add", vec![person, role]),
+        ("DELETE /api/people", _) => act("access remove", vec![person]),
         (_, Some(Value::Bool(true))) => act("access on", vec![person]),
         (_, Some(_)) => act("access off", vec![person]),
         _ => act("access role", vec![person, role]),
@@ -200,7 +201,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PATCH /api/cards/:id" => patched(&call.body),
         "POST /api/cards" => act("task create", moded(&call.body)),
         route if server::TAKES.contains(&route) => server::done(call),
-        "PUT /api/people" | "POST /api/people" => access(call),
+        "PUT /api/people" | "POST /api/people" | "DELETE /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),
         "POST /api/cards/:id/merge" => {

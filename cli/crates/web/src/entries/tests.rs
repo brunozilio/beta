@@ -162,3 +162,33 @@ fn a_person_s_eleventh_entry_takes_the_place_of_the_one_unused_the_longest() {
         assert!(entries.get(each).is_some());
     }
 }
+
+#[test]
+fn only_the_same_person_s_other_browsers_end_and_never_their_apps() {
+    let mut entries = Entries::default();
+    let bia = Principal {
+        id: "bia".to_string(),
+        ..ana()
+    };
+    let link = crate::links::Link {
+        id: "l1".to_string(),
+        client: "c1".to_string(),
+        name: "App".to_string(),
+        scopes: Vec::new(),
+        squad: None,
+        renews: true,
+    };
+    let entry = |person: Principal| Entry::renewing(person, "m".to_string());
+    let here = entries.put(entry(ana())).unwrap();
+    let there = entries.put(entry(ana())).unwrap();
+    let app = entries.put(entry(ana()).linked(link)).unwrap();
+    let other = entries.put(entry(bia)).unwrap();
+    entries.alone(&here, "ana");
+    assert!(entries.get(&there).is_none());
+    for kept in [&here, &app, &other] {
+        assert!(entries.get(kept).is_some());
+    }
+    entries.close("ana");
+    assert!(entries.get(&here).is_none() && entries.get(&app).is_none());
+    assert!(entries.get(&other).is_some());
+}

@@ -136,7 +136,7 @@ impl Board {
             "GET /api/server/engineer" => self.engineer(),
             "PUT /api/server/engineer" | "POST /api/server/engineer" => self.engineer_call(call),
             route if route.contains("/api/server") => self.server_call(call),
-            "GET /api/people" | "PUT /api/people" | "POST /api/people" => self.people_call(call),
+            route if route.contains("/api/people") => self.people_call(call),
             route if route.contains("/api/profile") => self.profile_call(call),
             route if route.contains("/api/github") => self.github_call(call),
             route if route.contains("/api/mine") => self.own_call(call),

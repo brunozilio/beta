@@ -9,7 +9,7 @@ globalThis.location = { origin: "https://b.test" };
 const app = `data:text/javascript,${encodeURIComponent("export const state = { lanes: {}, may: { drive: true } }; export const api = async () => ({}); export const attempt = (work) => work();")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { placeOf } = await import("../page/workers.js");
-const { commandFor, crewPart, nextLimit, sizeSaid } = await import("../page/crew.js");
+const { commandFor, crewPart, nextLimit } = await import("../page/crew.js");
 const { mountKeys } = await import("../page/keys.js");
 const { brand } = await import("../page/brand.js");
 const { waitsOf } = await import("../page/waiting.js");
@@ -32,27 +32,23 @@ test("a task whose worker is lost waits in the inbox once per loss and on its ca
   assert.equal(waitsOf({ ...card, away: null }).length, 0);
 });
 
-test("a worker's row shows its size, and its limit stays from one to eight", () => {
-  assert.equal(sizeSaid({ cores: 8, memory: 128 * 1024 ** 3 }), "Processor – 8 cores · Memory – 128 GB");
-  assert.equal(sizeSaid({ cores: 8 }), "Processor – 8 cores");
+test("a worker's limit stays from one to eight, and the central server may have none", () => {
   assert.deepEqual([nextLimit({ id: "a", limit: 1 }, -1), nextLimit({ id: "a", limit: 8 }, 1), nextLimit({ id: "server", limit: 8 }, 1)], [1, 8, 0]);
   assert.equal(commandFor("https://b.test"), "beta worker connect https://b.test");
 });
 
-test("a worker is disconnected only once it is confirmed, and the central server never", async () => {
+test("a worker says only its name, whether it is there and how many tasks it takes", async () => {
   const sent = [];
-  const told = { workers: [{ id: "server", limit: 4, online: true, cores: 2 }, { id: "a", name: "Mac", limit: 2, online: true, cores: 8, memory: 1024 ** 3, processor: 34 }] };
-  const part = crewPart({ api: async () => told, ask: async (...given) => (sent.push(given), { workers: told.workers.slice(0, 1) }), toast() {}, saved: { say() {} }, visit() {} });
+  const told = { workers: [{ id: "server", limit: 1, online: true, cores: 2 }, { id: "a", name: "Mac", limit: 2, online: false, cores: 8, memory: 1024 ** 3, processor: 34 }] };
+  const part = crewPart({ api: async () => told, ask: async (...given) => (sent.push(given), told), toast() {}, saved: { say() {} }, visit() {} });
   body.append(part.element);
   await settled();
-  const ends = () => part.element.querySelectorAll(".wk-end").filter((each) => each.tagName.toLowerCase() === "button");
-  assert.equal(ends().length, 1);
-  ends()[0].dispatchEvent(new Event("click"));
-  assert.equal(sent.length, 0);
-  ends()[0].dispatchEvent(new Event("click"));
+  const rows = part.element.querySelectorAll(".set-item").map((each) => each.textContent);
+  assert.deepEqual(rows, ["Central serverConnected1 task", "MacNo connection2 tasks"]);
+  const more = part.element.querySelectorAll(".icon-btn").at(-1);
+  more.dispatchEvent(new Event("click"));
   await settled();
-  assert.deepEqual(sent, [["DELETE", "/api/server/workers", { worker: "a" }]]);
-  assert.equal(ends().length, 0);
+  assert.deepEqual(sent, [["PUT", "/api/server/workers", { worker: "a", limit: 3 }]]);
   part.destroy();
 });
 
@@ -68,15 +64,22 @@ test("a new key is shown once and deleted after a confirmation", async () => {
   mountKeys(root, { ask, toast() {}, back() {} });
   await settled();
   assert.ok(!root.textContent.includes("secret"));
-  root.querySelector(".input").value = " Robot ";
-  root.querySelector(".key-form").dispatchEvent(new Event("submit", { cancelable: true }));
+  assert.ok(root.textContent.includes("https://b.test/mcp"));
+  root.querySelectorAll(".btn").find((each) => each.textContent === "New key").click();
+  body.querySelector(".key-form").querySelector(".input").value = " Robot ";
+  body.querySelector(".key-form").dispatchEvent(new Event("submit", { cancelable: true }));
   await settled();
   assert.deepEqual(sent[1], ["POST", "/api/keys", { name: "Robot" }]);
+  assert.equal(body.querySelector(".dlg"), null);
   assert.ok(root.textContent.includes("secret"));
-  const end = () => root.querySelectorAll(".btn").find((each) => ["Delete", "Confirm"].includes(each.textContent));
-  end().dispatchEvent(new Event("click"));
+  const now = performance.now;
+  root.querySelectorAll(".icon-btn").at(-1).click();
+  body.querySelector(".sel-row").click();
   assert.equal(sent.length, 2);
-  end().dispatchEvent(new Event("click"));
+  performance.now = () => now.call(performance) + 1000;
+  body.querySelector(".sel-row").click();
+  performance.now = now;
   await settled();
   assert.deepEqual(sent[2], ["POST", "/api/keys/end", { id: "k" }]);
+  assert.ok(!root.textContent.includes("secret"));
 });

@@ -1,10 +1,8 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
-import { agoOf } from "./figures.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
 import { toggleMenu } from "./menu.js";
 import { roleItems, roleName } from "./people.js";
-import { permissions } from "./permissions.js";
 import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
@@ -40,43 +38,36 @@ function face(person) {
   return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
 }
 
-export function noteOf(person, squads = []) {
-  if (person.active === false) return t("No access");
-  const last = person.seen ? t("Last access {}", agoOf(person.seen)) : t("No recent access");
-  const own = squads.filter((each) => each.members?.includes(person.id)).map((each) => each.name);
-  return [person.from === "sso" ? t("Company account") : "", last, ...own].filter(Boolean).join(" · ");
-}
-
-export function menuOf(person, people, change) {
+export function menuOf(person, people, change, remove) {
   const roles = whyRole(person, people) ? [] : roleItems(person.role, (role) => change({ role }));
-  const access = person.active === false ? { label: t("Restore access"), run: () => change({ active: true }) } : { label: t("Remove access"), sure: t("Confirm"), run: () => change({ active: false }) };
+  const access = person.active === false ? { label: t("Unblock access"), run: () => change({ active: true }) } : { label: t("Block access"), sure: t("Confirm"), run: () => change({ active: false }) };
   return [
     { label: t("Role"), items: roles },
-    { items: whyAccess(person, people) ? [] : [access] },
+    { items: whyAccess(person, people) ? [] : [access, { label: t("Delete user"), sure: t("Confirm"), run: remove }] },
   ].filter((group) => group.items.length);
 }
 
-function more(person, people, change) {
-  if (!menuOf(person, people, change).length) return h("i.set-gap");
+function more(person, people, change, remove) {
+  if (!menuOf(person, people, change, remove).length) return h("i.set-gap");
   const button = h("button.icon-btn.us-more", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": `${t("Actions")}: ${shownName(person)}`, "data-keep": `person:${person.id}` }, icon("more"));
-  button.addEventListener("click", () => toggleMenu({ anchor: button, label: t("Actions"), title: shownName(person), side: "bottom-end", groups: menuOf(person, people, change) }));
+  button.addEventListener("click", () => toggleMenu({ anchor: button, label: t("Actions"), title: shownName(person), side: "bottom-end", groups: menuOf(person, people, change, remove) }));
   return button;
 }
 
-function personRow(person, people, { below, squads, change }) {
+function personRow(person, people, { below, change, remove }) {
   const why = person.you ? "" : whyRole(person, people);
   const line = h(
     "div.set-line",
     {},
     face(person),
-    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person, squads))),
+    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null, person.active === false ? h("span.set-badge", {}, t("Blocked")) : null)),
     h("span.set-who", { "data-tip": why || null, "data-side": "top" }, person.role ? roleName(person.role) : ""),
-    more(person, people, change),
+    more(person, people, change, remove),
   );
   return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below);
 }
 
-export function mountPeople(box, { api, ask, toast, back, known }) {
+export function mountPeople(box, { api, ask, toast, back }) {
   let people = [];
   let line = null;
   let rows = [];
@@ -84,9 +75,9 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
   const came = new Map();
   const saved = savedMark();
   const list = h("ul.set-list");
-  const add = h("button.btn", { type: "button", disabled: true, onclick: () => (line ? close() : open()) });
+  const add = h("button.btn", { type: "button", hidden: true, onclick: () => (line ? close() : open()) });
   const body = h("div", {}, waitingLines(4));
-  replace(box, pageHead(t("People"), back, saved.element, add), body, permissions({ api, ask, saved }));
+  replace(box, pageHead(t("People"), back, saved.element, add), body);
   relabel();
 
   function relabel() {
@@ -130,9 +121,9 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
   function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
     const row = personRow(person, people, {
-      squads: known?.squads(),
       below: passwordRow(person.id, { toast, hidden }),
       change: (wanted) => change(person, wanted),
+      remove: () => remove(person),
     });
     return entering(person, row);
   }
@@ -147,7 +138,6 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
 
   function heard(told) {
     people = told.people;
-    add.disabled = false;
     if (!list.isConnected) replace(body, list);
     paint();
   }
@@ -161,10 +151,19 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
     if (document.activeElement === document.body) list.querySelector(`[data-keep="person:${CSS.escape(person.id)}"]`)?.focus({ preventScroll: true });
   }
 
+  async function remove(person) {
+    const told = await ask("DELETE", "/api/people", { name: person.id });
+    if (!told) return paint();
+    heard(told);
+    toast(t("{} was deleted", shownName(person)));
+  }
+
   async function load() {
+    const company = api("GET", "/api/company").then(({ kind }) => Boolean(kind) && kind !== "none", () => false);
     const told = await api("GET", "/api/people").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
-    if (told.value) heard(told.value);
-    else replace(body, broken(told.problem, load));
+    if (told.problem) return replace(body, broken(told.problem, load));
+    heard(told.value);
+    add.hidden = await company;
   }
 
   load();

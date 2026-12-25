@@ -16,7 +16,7 @@ use crate::value::{figure, object, set, string, within};
 use json::Value;
 
 impl Flow {
-    fn loads(&self, but: &str) -> [Load; 2] {
+    fn loads(&self, but: &str) -> [Load; 3] {
         self.store
             .look(|cards| LANES.map(|lane| load(cards, lane, but)))
     }
@@ -73,7 +73,7 @@ impl Flow {
         let mut told: Vec<(&str, Value)> = loads.map(each).collect();
         let by = if held.paused { "update" } else { "" };
         told.push((PAUSED, string(by)));
-        told.push(("workers", self.crew_told(held.limits.of(BUILD))));
+        told.push(("workers", self.crew_told(held.limits.central())));
         object(told)
     }
 
@@ -172,6 +172,7 @@ impl Flow {
             self.runner.acting(&id, &by);
             self.begun(&id, work);
         }
+        self.reviews_next();
     }
 
     pub(crate) fn builds_now(

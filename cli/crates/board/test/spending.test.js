@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { byMaker, makerOf, modelTitle } from "../page/makers.js";
 import { usageChart } from "../page/spendingchart.js";
 import { chosenIn, readUsage, usagePath, usageQuery } from "../page/spendingquery.js";
-import { accountName, chartOf, costOf, modelMenu, perTask, shownCost, squadName, topOf, windowOf } from "../page/spendingview.js";
+import { accountName, chartOf, costOf, modelMenu, perTask, shownCost, topOf } from "../page/spendingview.js";
 import { fakeDom } from "./fakedom.js";
 
 fakeDom();
@@ -53,21 +53,7 @@ test("the model menu is searched by the model and by its maker and marks the one
 });
 
 test("an account is named by its provider alone", () => {
-  assert.deepEqual(["claude", "kiro", "-"].map(accountName), ["Claude Code", "Kiro", "Account not recorded"]);
-});
-
-test("a squad is called one, unless its own name already says it", () => {
-  assert.deepEqual(["Beta", "Squad Pagamentos", "Payments squad", ""].map(squadName), ["Squad Beta", "Squad Pagamentos", "Payments squad", ""]);
-});
-
-test("an account shows the fullest window of the connected plans this page can read", () => {
-  const plan = (id, from, used, connected = true) => ({ id, from, connected, windows: [{ used }] });
-  const plans = { own: [plan("claude", "own", 20), plan("kiro", "server", 5)], server: [plan("claude", "server", 60), plan("claude", "server", 90, false)] };
-  assert.equal(windowOf("claude", plans).used, 60);
-  assert.equal(windowOf("claude", { own: plans.own, server: null }).used, 20);
-  assert.equal(windowOf("kiro", plans).used, 5);
-  assert.equal(windowOf("grok", plans), null);
-  assert.equal(windowOf("claude", { own: null, server: null }), null);
+  assert.deepEqual(["claude", "kiro"].map(accountName), ["Claude Code", "Kiro"]);
 });
 
 test("a call with no known price is never shown as costing nothing", () => {
@@ -108,4 +94,10 @@ test("the chart says its amounts as it is told to, and a bar with nothing known 
   assert.equal(labels()[0], "2 done, Shop 2 done");
   assert.equal(chart.element.querySelector(".ug-legend"), null);
   assert.deepEqual(chart.element.querySelectorAll(".hue-0").map((bar) => bar.style.height), ["50%"]);
+});
+
+test("what no account was kept for goes with the others and is never named", () => {
+  const drawn = chartOf({ series: ["-", "a", "b"], bars: [{ "-": [1, 1], a: [2, 9], b: [3, 9] }] });
+  assert.deepEqual(drawn.parts.map(({ id, look }) => [id, look]), [["a", "hue-0"], ["b", "hue-1"], ["rest", "hue-rest"]]);
+  assert.deepEqual(drawn.bars, [[2, 3, 1]]);
 });

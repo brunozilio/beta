@@ -7,10 +7,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-mod devices;
 mod linked;
-
-pub(crate) use devices::Device;
 
 pub(crate) const KEY: &str = "key";
 const MOST: usize = 1_000;
@@ -29,7 +26,6 @@ pub(crate) struct Entry {
     pub until: u64,
     pub made: u64,
     pub renews: bool,
-    pub device: String,
     pub link: Option<Link>,
 }
 
@@ -42,7 +38,6 @@ impl Entry {
             until: made + UNUSED,
             made,
             renews: true,
-            device: String::new(),
             link: None,
         }
     }
@@ -54,7 +49,6 @@ impl Entry {
             until,
             made: now(),
             renews: false,
-            device: String::new(),
             link: None,
         }
     }
@@ -130,7 +124,6 @@ fn read(value: &Value, now: u64) -> Option<(String, Entry)> {
         until,
         made: made.min(now),
         renews,
-        device: text(value, "device").unwrap_or_default(),
         link: value.get("link").map(Link::read).unwrap_or_default(),
     };
     if value.get("link").is_some() && entry.link.is_none() {
@@ -150,7 +143,6 @@ fn written((digest, entry): (&String, &Entry)) -> Value {
         ("made", Value::Number(entry.made as f64)),
         ("renews", Value::Bool(entry.renews)),
         ("used", Value::Number(entry.used() as f64)),
-        ("device", text(&entry.device)),
     ];
     if let Some(mark) = &entry.mark {
         fields.push(("mark", text(mark)));
@@ -245,16 +237,21 @@ impl Entries {
         }
     }
 
-    pub fn alone(&mut self, token: &str, id: &str) -> usize {
-        let own = sha256_hex(token.as_bytes());
+    fn end(&mut self, ends: impl Fn(&str, &Entry) -> bool) {
         let before = self.held.len();
-        self.held
-            .retain(|key, each| *key == own || each.principal.id != id);
-        let ended = before - self.held.len();
-        if ended > 0 {
+        self.held.retain(|key, each| !ends(key, each));
+        if self.held.len() < before {
             self.keep();
         }
-        ended
+    }
+
+    pub fn alone(&mut self, token: &str, person: &str) {
+        let own = sha256_hex(token.as_bytes());
+        self.end(|key, each| key != own && each.principal.id == person && each.link.is_none());
+    }
+
+    pub fn close(&mut self, person: &str) {
+        self.end(|_, each| each.principal.id == person);
     }
 
     pub fn remove(&mut self, token: &str) -> bool {

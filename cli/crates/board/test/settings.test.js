@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers } from "../page/accountview.js";
-import { hush, hushed, todosOf } from "../page/homeview.js";
+import { needing } from "../page/needs.js";
 import { nearLimit, stepOf } from "../page/setkit.js";
 import { groupsOf, pageAt, readSettings, settingsHash } from "../page/settingspages.js";
-import { fullest, inOrder, shortOf, shownOf } from "../page/providers.js";
+import { fullest, inOrder } from "../page/providers.js";
 import { hubAction, ownNotes, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
 import { rowState } from "../page/mcp.js";
-import { toggles } from "../page/permissions.js";
 
 const dialog = (id, kind, fields = {}, status = "pending") => ({ id, kind: "dialog", status, asked: id.length, dialog: { kind, ...fields } });
 
@@ -105,15 +104,6 @@ test("the MCP row says where its sign-in stands", () => {
   assert.deepEqual(rowState({ phase: "working" }, false), { text: "Connecting" });
 });
 
-test("the permissions are three switches, the person's own accounts needing the sandbox", () => {
-  const off = toggles({ tools: false, shared: true, sandboxed: false });
-  assert.deepEqual(off.map((each) => [each.id, each.on, each.needs]), [
-    ["tools", false, true],
-    ["shared", true, false],
-  ]);
-  assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
-});
-
 test("the AI providers keep one order, the ones it does not know after them as they came", () => {
   const ids = ["compatible", "kiro", "local", "openai", "claude", "grok", "antigravity", "copilot"].map((id) => ({ id }));
   assert.deepEqual(inOrder(ids).map((each) => each.id), ["claude", "openai", "copilot", "antigravity", "grok", "kiro", "compatible", "local"]);
@@ -123,32 +113,6 @@ test("a provider's row shows the plan window nearest its limit", () => {
   assert.equal(fullest([]), null);
   assert.equal(fullest(undefined), null);
   assert.equal(fullest([{ label: "Session", used: 12 }, { label: "Week", used: 62.4 }, { label: "Fable", used: "x" }]).label, "Week");
-});
-
-test("Claude's row shows the weekly limit beside its fullest model limit, and the session only when it is the nearest its limit", () => {
-  const windows = (session, week, fable) => [
-    { id: "five_hour", label: "Session", used: session },
-    { id: "seven_day", label: "Week", used: week },
-    { id: "seven_day_sonnet", label: "Week (Sonnet)", used: 1 },
-    { id: "seven_day_fable", label: "Week (Fable)", used: fable },
-  ];
-  const labels = (found) => shownOf(found).map((each) => each.label);
-  assert.deepEqual(labels(windows(12, 40, 100)), ["Week", "Week (Fable)"]);
-  assert.deepEqual(labels(windows(12, 90, 30)), ["Week", "Week (Fable)"]);
-  assert.deepEqual(labels(windows(95, 40, 60)), ["Session", "Week", "Week (Fable)"]);
-});
-
-test("a limit's short name is the model it is for, or its period without the length", () => {
-  assert.equal(shortOf({ id: "seven_day", label: "Semana" }), "Semana");
-  assert.equal(shortOf({ id: "seven_day_fable", label: "Semana (Fable)" }), "Fable");
-  assert.equal(shortOf({ id: "five_hour", label: "Sessão (5 h)" }), "Sessão");
-});
-
-test("a plan without a weekly limit of its own for a model shows only its fullest window", () => {
-  assert.deepEqual(shownOf(undefined), []);
-  const plain = [{ id: "primary", label: "Session", used: 12 }, { id: "secondary", label: "Week", used: 62 }];
-  assert.deepEqual(shownOf(plain).map((each) => each.label), ["Week"]);
-  assert.deepEqual(shownOf([{ id: "seven_day", label: "Week", used: 5 }]).map((each) => each.label), ["Week"]);
 });
 
 test("the GitHub row cancels a sign-in under way, disconnects one's own and connects only who may", () => {
@@ -162,16 +126,17 @@ test("the GitHub row cancels a sign-in under way, disconnects one's own and conn
 const ALL = { approve: true, drive: true, manage: true };
 const pages = (may) => groupsOf(may).map((group) => group.pages.map((page) => page.id));
 
-test("the menu has a part for you and one for everyone, which only an administrator sees", () => {
-  assert.deepEqual(pages(ALL), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "keys", "browser"], ["people", "signin", "queue", "server", "activity"]]);
-  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "keys", "browser"]]);
-  assert.deepEqual(pages({}), [["home"], ["profile", "alerts", "usage", "apps", "keys"]]);
+test("the menu goes by subject and shows each person only the pages they may open", () => {
+  assert.deepEqual(groupsOf(ALL).map((group) => group.name), ["Personal", "Connections", "Team", "Production"]);
+  assert.deepEqual(pages(ALL), [["profile", "alerts"], ["accounts", "keys", "browser"], ["people", "signin", "activity"], ["queue", "usage", "server"]]);
+  assert.deepEqual(pages({ drive: true }), [["profile", "alerts"], ["accounts", "keys", "browser"], ["usage"]]);
+  assert.deepEqual(pages({}), [["profile", "alerts"], ["keys"], ["usage"]]);
 });
 
-test("every address Settings ever had opens the page that holds it now, or the overview", () => {
-  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "server", users: "people", permissions: "people", audit: "activity", activity: "activity", gone: "home", "": "home" };
+test("every address Settings ever had opens the page that holds it now, or the profile", () => {
+  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "server", users: "people", permissions: "people", audit: "activity", activity: "activity", apps: "keys", home: "profile", gone: "profile", "": "profile" };
   for (const [old, now] of Object.entries(moved)) assert.equal(pageAt(ALL, old).id, now, old);
-  assert.equal(pageAt({ drive: true }, "audit").id, "home");
+  assert.equal(pageAt({ drive: true }, "audit").id, "profile");
   assert.deepEqual(readSettings("#/settings/activity?who=ana"), ["activity"]);
   assert.deepEqual(readSettings("#/settings").map(String), ["undefined"]);
   assert.equal(readSettings("#/settingsx"), null);
@@ -185,41 +150,18 @@ test("the arrows go around a row of choices and nothing else moves them", () => 
 
 const window = (used) => [{ id: "seven_day", label: "Week", used, resets: null }];
 const account = (id, more = {}) => ({ id, label: id, connected: true, from: "own", windows: window(10), ...more });
-const now = { may: ALL, allowed: { own: true, tools: true, sandboxed: true } };
-const todo = (told, more = {}, quiet = []) => todosOf(told, { ...now, ...more }, quiet).map((each) => each.id);
-
-test("the overview says only what the data shows: a broken account, a limit at hand, no passkey, no extension", () => {
-  const told = {
-    accounts: { accounts: [account("claude", { windows: window(93) }), account("grok", { error: "expired" }), account("openai")] },
-    keys: { passkeys: [], owner: false, why: null },
-    chrome: { allowed: true, paused: false, browsers: [] },
-  };
-  assert.deepEqual(todo(told), ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]);
-  assert.deepEqual(todo(told, {}, ["broken:grok", "limit:claude:seven_day:", "passkey", "chrome"]), ["broken:grok"]);
-  assert.deepEqual(todo({}), []);
+test("a page asks for attention only for what its person can mend", () => {
+  const found = (accounts) => ({ accounts: { accounts } });
+  assert.deepEqual(needing(found([account("claude"), account("openai")]), ALL), []);
+  assert.deepEqual(needing(found([account("claude", { windows: window(93) })]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([account("grok", { error: "expired" })]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([]), ALL), ["accounts"]);
+  assert.deepEqual(needing(found([]), { drive: true }), []);
+  assert.deepEqual(needing({}, ALL), []);
+  const chrome = (more) => ({ chrome: { allowed: true, browsers: [{ outdated: true }], ...more } });
+  assert.deepEqual(needing(chrome({}), { drive: true }), ["browser"]);
+  assert.deepEqual(needing(chrome({ paused: true }), { drive: true }), []);
   assert.equal(nearLimit(89), false);
-});
-
-test("nobody is asked for what they cannot do", () => {
-  const accounts = { accounts: [account("claude", { from: "server", error: "expired", windows: window(99) })] };
-  const operator = { may: { drive: true }, allowed: { own: true } };
-  assert.deepEqual(todo({ accounts }, operator), []);
-  assert.deepEqual(todo({ accounts: { accounts: [] } }, operator), []);
-  assert.deepEqual(todo({ accounts: { accounts: [] } }), ["none"]);
-  assert.deepEqual(todo({ keys: { passkeys: null } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], owner: true } }), []);
-  assert.deepEqual(todo({ keys: { passkeys: [], why: "no https" } }), []);
-  assert.deepEqual(todo({ chrome: { allowed: true, paused: true, browsers: [] } }), []);
-  assert.deepEqual(todo({ chrome: { allowed: true, browsers: [{ outdated: true }] } }), ["chrome:old"]);
-});
-
-test("what was put off is remembered, and a broken memory is an empty one", () => {
-  const kept = {};
-  const store = { getItem: (name) => kept[name] ?? null, setItem: (name, value) => (kept[name] = value) };
-  hush("passkey", store);
-  hush("passkey", store);
-  assert.deepEqual(hushed(store), ["passkey"]);
-  assert.deepEqual(hushed({ getItem: () => "{" }), []);
 });
 
 const own = {
@@ -272,4 +214,3 @@ test("what the server keeps off is said in a line, and nothing when all is allow
   assert.match(ownNotes({ tools: false, sandboxed: true })[0], /^Connectors: off/);
   assert.match(ownNotes({ sandboxed: false })[0], /sandbox/);
 });
-

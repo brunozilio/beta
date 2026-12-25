@@ -258,7 +258,7 @@ fn a_link_s_code_opens_only_a_one_time_code_never_someone_s_key() {
 #[test]
 fn the_sign_in_takes_the_board_s_theme_before_it_paints() {
     let server = site(None);
-    for page in ["/", "/own/account"] {
+    for page in ["/", "/own/authorize"] {
         let shown = asked(
             &server,
             &format!("GET {page} HTTP/1.1\r\nHost: localhost"),
@@ -325,26 +325,6 @@ fn a_company_sign_in_keeps_the_company_s_limit_however_much_it_is_used() {
     server.stop();
 }
 
-#[test]
-fn a_person_signs_out_of_their_other_devices_and_stays_on_this_one() {
-    let server = site(None);
-    let enter = || cookie(&asked(&server, &entering("localhost", HERE), ANA));
-    let (here, there) = (enter(), enter());
-    let me = |cookie: &str| {
-        let head = format!("GET /api/me HTTP/1.1\r\nHost: localhost\r\nCookie: {cookie}");
-        asked(&server, &head, "")
-    };
-    let others = |origin: &str, cookie: &str| {
-        asked(&server, &posting("/api/leave/others", origin, cookie), "")
-    };
-    assert!(others("http://localhost:81", &here).starts_with("HTTP/1.1 403"));
-    assert!(me(&there).contains(r#""id":"ana""#));
-    assert!(others(HERE, &here).contains(r#"{"ended":1}"#));
-    assert!(me(&here).contains(r#""name":"ana""#) && me(&there).contains(r#""name":null"#));
-    assert!(others(HERE, &there).starts_with("HTTP/1.1 401"));
-    server.stop();
-}
-
 #[derive(Default)]
 struct Spoken(Mutex<Vec<(String, String)>>);
 
@@ -358,6 +338,10 @@ impl People for Spoken {
     }
 
     fn admit(&self, _: &str, _: bool) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn remove(&self, _: &str) -> Result<(), String> {
         Ok(())
     }
 

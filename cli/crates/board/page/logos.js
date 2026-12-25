@@ -54,9 +54,3 @@ export function markOf({ mark, label, name }) {
   span.textContent = letter;
   return span;
 }
-
-export function passkeyMark(extra = "") {
-  const span = document.createElement("span");
-  span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.6" cy="8" r="2.8"/><path d="M8.4 8h5.2M11.4 8v2.2M13.6 8v1.6"/></svg>`;
-  return span.firstElementChild;
-}

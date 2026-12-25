@@ -1,4 +1,4 @@
-import { language, t } from "./words.js";
+import { language } from "./words.js";
 
 const OWN = new Set(["at", "id", "name", "did", "role", "via", "session", "project", "workspace"]);
 
@@ -12,25 +12,6 @@ export function countOf(count) {
 
 export function hourOf(at) {
   return new Intl.DateTimeFormat(language(), { hour: "2-digit", minute: "2-digit" }).format(new Date(at));
-}
-
-const SPANS = [
-  ["day", 86_400_000],
-  ["hour", 3_600_000],
-  ["minute", 60_000],
-];
-
-export function inOf(at, now = Date.now()) {
-  const left = new Date(at).getTime() - now;
-  if (Number.isNaN(left)) return String(at);
-  const [unit, size] = SPANS.find(([, each]) => left >= each) || SPANS[2];
-  return new Intl.RelativeTimeFormat(language(), { numeric: "auto" }).format(Math.max(1, Math.round(left / size)), unit);
-}
-
-export function agoOf(at, now = Date.now()) {
-  const past = now - at;
-  const [unit, size] = SPANS.find(([, each]) => past >= each) || SPANS[2];
-  return past < SPANS[2][1] ? t("now") : new Intl.RelativeTimeFormat(language(), { numeric: "auto" }).format(-Math.round(past / size), unit);
 }
 
 export function whenOf(at, now = new Date()) {

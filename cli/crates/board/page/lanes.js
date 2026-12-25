@@ -3,10 +3,20 @@ import { t } from "./words.js";
 
 const MOST = 8;
 
-export function stepped(limit, by) {
-  const at = limit || MOST + 1;
-  const next = Math.max(1, Math.min(MOST + 1, at + by));
-  return next > MOST ? 0 : next;
+export const workersOf = (lanes) => lanes?.workers || [];
+
+export function crewOf(lanes) {
+  const online = workersOf(lanes).filter((each) => each.online);
+  const sum = (part) => online.reduce((total, each) => total + part(each), 0);
+  return { limit: online.some((each) => !each.limit) ? null : sum((each) => each.limit), busy: sum((each) => each.busy || 0) };
+}
+
+export const roomOf = (lanes) => workersOf(lanes).reduce((total, each) => total + (each.limit || MOST), 0) || MOST;
+
+export function stepped(limit, by, most = MOST) {
+  const at = Math.min(limit || most + 1, most + 1);
+  const next = Math.max(1, Math.min(most + 1, at + by));
+  return next > most ? 0 : next;
 }
 
 export function queued(card) {
@@ -46,8 +56,8 @@ export function whyWaits(card, lanes, now = Date.now()) {
   if (!queued(card) || laterOf(card, now) || card.lane.full) return "";
   if (lanes?.paused === "update") return t("Queue paused by the update");
   if (card.lane.paused) return t("Queue paused");
-  const { limit, busy } = lanes?.[card.lane.name] || {};
-  return limit && busy >= limit ? t("Waiting for room: {} of {} in use", busy, limit) : "";
+  const said = ({ limit, busy }) => (limit && busy >= limit ? t("Waiting for room: {} of {} in use", busy, limit) : "");
+  return said(lanes?.[card.lane.name] || {}) || said(crewOf(lanes));
 }
 
 export function frontable(card) {
@@ -56,12 +66,6 @@ export function frontable(card) {
 
 export function lineOf(cards) {
   return cards.filter(queued).sort((one, two) => placeOf(one) - placeOf(two) || (one.lane.at || 0) - (two.lane.at || 0));
-}
-
-export function busySaid({ limit = null, busy = 0 }) {
-  if (!limit || busy <= limit) return t("{} now", busy);
-  const over = busy - limit;
-  return over === 1 ? t("{} now, back to {} once one finishes", busy, limit) : t("{} now, back to {} once some finish", busy, limit);
 }
 
 export function pausedIn(lanes, lane) {

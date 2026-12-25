@@ -27,9 +27,8 @@ registerHooks({
 });
 
 const { state } = await import("../page/app.js");
-const { accountDetail, accountRow } = await import("../page/accountrows.js");
+const { accountRow } = await import("../page/accountrows.js");
 const { mountAccounts } = await import("../page/accounts.js");
-const { mountHome } = await import("../page/home.js");
 const { createPulse } = await import("../page/pulse.js");
 
 const early = { accounts: [{ id: "claude", label: "Claude", connected: true, from: "server", reading: true }], tools: [], catalog: [] };
@@ -60,13 +59,12 @@ beforeEach(() => {
 
 test("the accounts show as soon as they are listed and are completed when the providers answer", async () => {
   const { box, pane } = opened(mountAccounts);
-  assert.equal(box.querySelectorAll(".set-open").length, 0);
+  assert.equal(box.querySelectorAll(".set-item").length, 0);
   await answer(true, early);
-  assert.equal(box.querySelectorAll(".set-open").length, 1);
-  assert.match(box.textContent, /Claude.*Loading…/);
+  assert.equal(box.querySelectorAll(".set-item").length, 1);
+  assert.match(box.textContent, /Claude/);
   await answer(false, whole);
-  assert.match(box.textContent, /Claude.*Max/);
-  assert.doesNotMatch(box.textContent, /Loading…/);
+  assert.doesNotMatch(box.textContent, /Max|Not used/);
   pane.destroy();
 });
 
@@ -82,9 +80,8 @@ test("the list stays with the problem when the whole answer fails, and trying ag
   const { box, pane } = opened(mountAccounts);
   await answer(true, early);
   await answer(false, { error: "no answer" }, 500);
-  assert.equal(box.querySelectorAll(".set-open").length, 1);
+  assert.equal(box.querySelectorAll(".set-item").length, 1);
   assert.match(box.querySelector(".set-broken").textContent, /no answer/);
-  assert.doesNotMatch(box.textContent, /Loading…/);
   box.querySelector(".set-broken").children[1].click();
   assert.deepEqual(waiting.map((each) => each.path.includes("listed=1")), [false]);
   await answer(false, whole);
@@ -92,24 +89,12 @@ test("the list stays with the problem when the whole answer fails, and trying ag
   pane.destroy();
 });
 
-test("an account being read does not say it was not used, nor does one that could not be read", () => {
-  const does = { busy: false };
-  const row = (account) => ({ key: "k", kind: "ai", who: "server", id: "claude", name: "Claude", account });
-  const said = (account) => accountDetail(row(account), {}, does).textContent;
-  assert.equal(said(early.accounts[0]), "Loading…");
-  assert.equal(said({ ...early.accounts[0], reading: undefined }), "");
-  assert.equal(said(whole.accounts[0]), "Max · Not used in 30 days");
-  assert.match(accountRow(row(early.accounts[0]), false, () => {}, false).textContent, /Loading…/);
+test("an account shows only its tightest limit, and what went wrong in its place", () => {
+  const row = (account) => [{ key: "k", kind: "ai", who: "server", id: "claude", name: "Claude", account }];
+  const said = (account) => accountRow(row(account), []).textContent;
+  const windows = [{ label: "Session", used: 12 }, { label: "Week", used: 61 }];
+  assert.equal(said({ plan: "Max", calls: 0, windows }), "ClaudeWeek61%");
+  assert.equal(said({ plan: "Max", calls: 0, windows: [] }), "Claude");
+  assert.equal(said({ error: "The sign-in expired", windows }), "ClaudeThe sign-in expired");
 });
 
-test("the overview has nothing to solve only after the whole answer", async () => {
-  const { box, pane, pulse } = opened(mountHome);
-  pulse.learn("keys", { owner: true });
-  pulse.learn("chrome", { allowed: false, browsers: [] });
-  await answer(true, early);
-  assert.match(box.textContent, /Claude.*Loading…/);
-  assert.equal(box.querySelector(".home-calm"), null);
-  await answer(false, whole);
-  assert.ok(box.querySelector(".home-calm"));
-  pane.destroy();
-});

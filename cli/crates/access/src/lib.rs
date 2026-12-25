@@ -130,42 +130,11 @@ pub trait Ledger: Send + Sync {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Passkey {
-    pub id: String,
-    pub key: Vec<u8>,
-    pub name: String,
-    pub count: u32,
-    pub added: u64,
-    pub used: u64,
-}
-
-impl Passkey {
-    pub fn goes_on(&self, count: u32) -> bool {
-        count > self.count || (count == 0 && self.count == 0)
-    }
-}
-
-pub trait Passkeys: Send + Sync {
-    fn handle(&self, person: &str) -> Option<Vec<u8>>;
-
-    fn of(&self, person: &str) -> Vec<Passkey>;
-
-    fn keep(&self, person: &str, passkey: Passkey) -> Result<(), String>;
-
-    fn forget(&self, person: &str, id: &str) -> Result<(), String>;
-
-    fn find(&self, id: &str) -> Option<(String, Passkey)>;
-
-    fn used(&self, id: &str, count: u32, at: u64) -> Result<String, String>;
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Member {
     pub name: String,
     pub role: Role,
     pub active: bool,
     pub password: bool,
-    pub passkeys: usize,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -183,6 +152,8 @@ pub trait People: Send + Sync {
     fn assign(&self, name: &str, role: Role) -> Result<(), String>;
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String>;
+
+    fn remove(&self, name: &str) -> Result<(), String>;
 
     fn barred(&self) -> Vec<String> {
         Vec::new()

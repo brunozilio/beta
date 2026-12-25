@@ -10,7 +10,7 @@ nobody who still has access asked for this turn, so the board tells it nothing; 
 the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	la rama {} tiene cambios en GitHub que chocan con los de esta tarea; pide al agente que los una
 this is the task you are working on; the person changes it on the board	esta es la tarea en la que estás trabajando; la persona la cambia en el tablero
 choose a limit from 1 to {}, or 0 for none	elige un límite de 1 a {}, o 0 para ninguno
-choose which limit to change: planning or working	elige qué límite cambiar: planning o working
+choose which limit to change: planning, working or review	elige qué límite cambiar: planning, working o review
 Code rewind successful	Código rebobinado
 Dismissed	Descartado
 Dismissed without an answer	Descartada sin respuesta
@@ -332,7 +332,7 @@ cannot move the task: {}	no se puede mover la tarea: {}
 choose a limit from 1 to {}	elige un límite de 1 a {}
 that worker is no longer connected	ese trabajador ya no está conectado
 that worker is no longer connected; choose another	ese trabajador ya no está conectado; elige otro
-choose which queue to pause: planning or working	elige qué cola pausar: planning o working
+choose which queue to pause: planning, working or review	elige qué cola pausar: planning, working o review
 name the message with letters, digits and hyphens	da al mensaje un nombre con letras, números y guiones
 Find out why {} fails	Averiguar por qué falla {}
 Find out why {} repeats	Averiguar por qué se repite {}

@@ -74,8 +74,18 @@ impl Roster {
             Some(kept) => *kept = met,
             None => known.push(met),
         }
+        let _ = self.keep(&known);
+    }
+
+    fn keep(&self, known: &[Known]) -> Result<(), String> {
         let all = Value::Array(known.iter().map(Known::value).collect());
-        let _ = write_whole(&self.file, &all.to_json());
+        write_whole(&self.file, &all.to_json())
+    }
+
+    pub fn forget(&self, id: &str) -> Result<(), String> {
+        let mut known = self.held();
+        known.retain(|each| each.id != id);
+        self.keep(&known)
     }
 
     pub fn all(&self) -> Vec<Known> {

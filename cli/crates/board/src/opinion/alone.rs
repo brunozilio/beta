@@ -126,15 +126,23 @@ impl Flow {
     fn begins_alone(&self, id: &str, reading: &mut Reading, owed: &Value) -> Result<Value, bool> {
         loop {
             self.readers.waits(id);
-            let begun = self.store.change(id, |card| {
+            let begun = self.review_room(id, |card, place| {
                 if self.readers.asked(id) {
                     return None;
                 }
                 let Some(model) = self.reviewer(card) else {
                     return Some(Err(true));
                 };
+                let Some(place) = place else {
+                    Flow::review_waits(card);
+                    return Some(Err(false));
+                };
                 reading.model = model;
-                Some(starts(card, reading, owed))
+                let begun = starts(card, reading, owed);
+                if begun.is_ok() {
+                    self.stationed(card, place, None);
+                }
+                Some(begun)
             });
             if let Some(begun) = begun.unwrap_or(Some(Err(false))) {
                 return begun;

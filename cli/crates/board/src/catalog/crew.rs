@@ -18,7 +18,7 @@ pub const ALL: &[Action] = &[
         "PUT /api/server/workers",
         "set_worker_limit",
         SETS,
-        "Change how many tasks a worker, or the central server, builds at the same time.",
+        "Change how many tasks a worker, or the central server, takes at the same time, whatever their stage.",
         &[WORKER, must("limit", Kind::Whole, "From 1 to 8")],
     ),
     tool(
@@ -32,9 +32,13 @@ pub const ALL: &[Action] = &[
         "PUT /api/server/queue",
         "pause_queue",
         SETS,
-        "Pause or resume the queue of one stage: while paused nothing new starts in it, what runs goes on and the other stage is left alone.",
+        "Pause or resume the queue of one stage: while paused nothing new starts in it, what runs goes on and the other stages are left alone.",
         &[
-            must("lane", Kind::Pick(&["planning", "working"]), "Which stage"),
+            must(
+                "lane",
+                Kind::Pick(&["planning", "working", "review"]),
+                "Which stage",
+            ),
             must("paused", Kind::Flag, "Whether it is paused"),
         ],
     ),

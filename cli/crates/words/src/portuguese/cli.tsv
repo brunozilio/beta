@@ -117,24 +117,6 @@ Could not open a browser here. Open this link on any device:	Não foi possível 
 Paste the address	Colar o endereço
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update traz este programa para a versão mais nova; para o servidor, use {0} cloud update.
 Cannot find this program to update it: {}	Não foi possível encontrar este programa para atualizá-lo: {}
-Passkeys work at the https address of this server, or at localhost.	As passkeys funcionam no endereço https deste servidor ou em localhost.
-This browser does not support passkeys.	Este navegador não aceita passkeys.
-The passkey was not used.	A passkey não foi usada.
-This passkey does not open this server. Sign in with your password and add it again.	Esta passkey não abre este servidor. Entre com a senha e adicione de novo.
-The passkey did not work. Try again.	A passkey não funcionou. Tente de novo.
-This device already has a passkey for your account.	Este dispositivo já tem uma passkey da sua conta.
-That is not your password.	Essa não é a sua senha.
-Your company account keeps your passkeys.	A conta da empresa guarda as suas passkeys.
-Add a passkey	Adicionar uma passkey
-Name of the passkey	Nome da passkey
-Added on {}	Adicionada em {}
-Last used on {}	Usada pela última vez em {}
-Passkey added.	Passkey adicionada.
-Passkey removed.	Passkey removida.
-Your account	Sua conta
-passkeys: {}	passkeys: {}
-{} has no passkeys.	{} não tem passkeys.
-That no longer opens this server for {}.	Isso não abre mais este servidor para {}.
 {} accounts [language] [listed] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days; with listed, only which accounts and tools are connected, without asking any provider.	{} accounts [idioma] [listed] mostra, em JSON, quanto do plano cada conta conectada usou e o que ela gastou nos últimos 30 dias; com listed, só quais contas e ferramentas estão conectadas, sem consultar nenhum provedor.
 {0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /provider <provider>) so the copy never renews the sign-in of this machine.	{0} sign-in <provider> imprime o login desse provedor guardado nesta máquina, para emprestá-lo a uma execução em outro lugar, como o CI: guarde o que ele imprime num secret e defina-o como a variável que ele nomeia. Uma execução que encontra a variável conecta o provedor com ela e não salva nada. Faça o login antes numa pasta só dele ({1}=<pasta> {0}, depois /provider <provider>) para que a cópia nunca renove o login desta máquina.
 Server	Servidor
@@ -159,7 +141,7 @@ See and connect AI providers, GitHub and services	Ver e conectar provedores de I
 Use your Chrome, where you are signed in	Usar o seu Chrome, onde você já está conectado
 Manage the server	Administrar o servidor
 Change squads, people, permissions and the console	Mudar squads, pessoas, permissões e o console
-{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list mostra quem pode entrar neste servidor; {0} access add <name> viewer|approver|operator|admin dá a alguém uma senha própria, para assistir, também aprovar ou fazer tudo; {0} access remove <name> a retira e encerra o acesso da pessoa; {0} access password <name> [role] lê da entrada padrão uma senha para ela; {0} access passkeys <name> lista as passkeys dela, e remove <passkey> ou remove all depois disso as tira.
+{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input.	{0} access list mostra quem pode entrar neste servidor; {0} access add <name> viewer|approver|operator|admin dá a alguém uma senha própria, para assistir, também aprovar ou fazer tudo; {0} access remove <name> a retira e encerra o acesso da pessoa; {0} access password <name> [role] lê da entrada padrão uma senha para ela.
 {0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.	{0} daemon status mostra o programa que roda a página web e os watches em segundo plano; {0} daemon stop o encerra; {0} daemon restart o inicia de novo; {0} daemon logs mostra as últimas linhas dele.
 {0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	O {0} roda em um servidor e é usado no navegador.\n\n{0} server o roda aqui, e {0} web abre a página dele.\n{0} cloud install monta um servidor passo a passo; {0} cloud --help diz o que cuida dele.\n{0} worker connect <endereço> torna esta máquina um trabalhador de um servidor.\n{0} access list mostra quem pode entrar; {0} access password <name> troca uma senha.\n{0} daemon status mostra o que roda em segundo plano.\n{0} plugins, {0} workflow, {0} mail e {0} sign-in são para scripts.\n{0} -p <prompt> responde uma vez e sai.\n{0} update traz este programa para a versão mais nova, e {0} --version diz qual é.
 Pages of plugins: {}	Páginas de plugins: {}
@@ -188,3 +170,4 @@ the answer came from another server; try again	a resposta veio de outro servidor
 Connected to {}	Conectado a {}
 Cannot reach {}, trying again: {}	Não deu para alcançar {}, tentando de novo: {}
 {0} worker connect <address> makes this machine a worker of that server: it signs in through the browser and runs the commands of its tasks in containers until you stop it; with --key <API key>, or the key in {1}, it opens no browser, as on a server; {0} worker goes on with the server it already knows; {0} worker disconnect forgets it.	{0} worker connect <endereço> torna esta máquina um trabalhador daquele servidor: entra pelo navegador e roda os comandos das tarefas dele em contêineres até você parar; com --key <chave de API>, ou a chave em {1}, não abre navegador, como em um servidor; {0} worker continua com o servidor que já conhece; {0} worker disconnect o esquece.
+Install	Instalar

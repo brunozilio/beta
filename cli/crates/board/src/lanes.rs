@@ -16,9 +16,10 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod gate;
 mod limits;
+mod reviews;
 mod serving;
 
-pub use limits::{BUILD, LANES, Limits, MOST, PLAN, lane_of, placed};
+pub use limits::{BUILD, LANES, Limits, MOST, PLAN, REVIEW, lane_of, placed, seated};
 
 const FIELD: &str = "lane";
 const FULL: &str = "full";
@@ -86,7 +87,7 @@ pub fn left(card: &mut Card) -> bool {
 fn load(cards: &[Card], lane: &str, but: &str) -> Load {
     let others = cards.iter().filter(|card| card.id() != but);
     others.fold(Load::default(), |mut load, card| {
-        load.working += usize::from(placed(card) == Some(lane));
+        load.working += usize::from(seated(card) == Some(lane));
         load.queued += usize::from(waiting_in(card, lane));
         load
     })
@@ -176,8 +177,8 @@ impl Lanes {
         std::mem::replace(&mut self.held().paused, on)
     }
 
-    pub(crate) fn building(&self) -> Option<usize> {
-        self.held().limits.of(BUILD)
+    pub(crate) fn central(&self) -> Option<usize> {
+        self.held().limits.central()
     }
 
     pub fn full(&self) -> bool {
@@ -201,12 +202,11 @@ impl Held {
 
     fn room(&self, card: &Card, lane: &str, (cards, places): (&[Card], &[Place])) -> Option<Place> {
         let load = load(cards, lane, card.id());
-        let plans = lane == PLAN;
-        let limit = self.limits.of(lane).filter(|_| plans);
+        let limit = self.limits.of(lane);
         if !self.opens(lane) || limit.is_some_and(|limit| load.working >= limit) {
             return None;
         }
-        picked(card, places, (&busy(cards, card.id()), !plans))
+        picked(card, places, (&busy(cards, card.id()), true))
     }
 
     fn pausing(&self, lane: &str) -> bool {

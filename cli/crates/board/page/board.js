@@ -250,7 +250,7 @@ export function mountBoard(root) {
     const next = empty ? [] : columnsOf(cards, viewer()).map((each) => ({ ...each, tiles: each.cards.map((card) => tiled(card, times, seen)) }));
     made.clear();
     for (const [id, each] of seen) made.set(id, each);
-    const lanes = JSON.stringify([state.lanes?.paused, state.lanes?.planning?.paused, state.lanes?.working?.paused, state.may.manage]);
+    const lanes = JSON.stringify([state.lanes?.paused, state.lanes?.planning?.paused, state.lanes?.working?.paused, state.lanes?.review?.paused, state.may.manage]);
     const same = (now, was) => was && was.lanes === lanes && was.shut === folded(`column:${now.spec.id}`) && was.tiles.length === now.tiles.length && now.tiles.every((tile, at) => tile === was.tiles[at]);
     const changed = next.length !== shown.length || next.some((each, at) => !same(each, shown[at]));
     if (!changed) return;

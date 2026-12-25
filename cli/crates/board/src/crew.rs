@@ -1,5 +1,5 @@
 use crate::card::Card;
-use crate::lanes::{BUILD, placed};
+use crate::lanes;
 use crate::store::{private_folder, write_whole};
 use crate::value::{figure, object, string, text, whole};
 use json::Value;
@@ -18,7 +18,7 @@ pub const CENTRAL: &str = "server";
 pub const AUTO: &str = "auto";
 const KEPT: &str = "workers.json";
 const FOLDER: &str = "placed";
-const MOST: usize = 8;
+pub(crate) const MOST: usize = 8;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Seen {
@@ -229,8 +229,8 @@ impl Crew {
 
 pub(crate) fn busy(cards: &[Card], but: &str) -> HashMap<String, usize> {
     let mut busy = HashMap::new();
-    let build = cards.iter().filter(|card| placed(card) == Some(BUILD));
-    for card in build.filter(|card| card.id() != but) {
+    let held = cards.iter().filter(|card| lanes::seated(card).is_some());
+    for card in held.filter(|card| card.id() != but) {
         *busy.entry(place_of(card)).or_default() += 1;
     }
     busy

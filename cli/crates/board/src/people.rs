@@ -11,7 +11,7 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 38] = [
+const ADMIN: [&str; 39] = [
     crate::everyone::TAKES,
     "GET /api/server/version",
     "PUT /api/server/version",
@@ -43,6 +43,7 @@ const ADMIN: [&str; 38] = [
     "GET /api/people",
     "PUT /api/people",
     "POST /api/people",
+    "DELETE /api/people",
     "POST /api/projects",
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",

@@ -208,3 +208,16 @@ fn the_page_speaks_the_language_its_person_saved_whatever_the_browser_asks() {
     assert_eq!(words("ana"), ("en".to_string(), false));
     board.stop();
 }
+
+#[test]
+fn only_who_has_a_password_here_is_told_so() {
+    let folder = Scratch::new("profile-password");
+    let folk = Arc::new(Folk::with(&[("bia", Role::Viewer)]));
+    let board = opened(&folder, folk);
+    let own = |id: &str, role: Role| {
+        let (_, told) = call(&board, &person(id, role), ("GET /api/profile", ""));
+        told.get("password") == Some(&Value::Bool(true))
+    };
+    assert!(own("bia", Role::Viewer));
+    assert!(!own("sso:1", Role::Viewer) && !own("owner", Role::Owner));
+}

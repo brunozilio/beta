@@ -27,6 +27,13 @@ pub fn step(card: &Card, name: &str) -> Option<Value> {
     found.filter(|step| **step != Value::Null).cloned()
 }
 
+pub fn marked(card: &mut Card, name: &str, (field, value): (&str, Value)) {
+    let step = within(&mut card.0, OWING).and_then(|owing| within(owing, name));
+    if let Some(step) = step.filter(|step| **step != Value::Null) {
+        set(step, field, value);
+    }
+}
+
 pub fn ranked(card: &mut Card) {
     if step(card, TITLE).is_none() {
         card.usual();

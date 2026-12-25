@@ -80,11 +80,8 @@ pub struct Served {
 impl Served {
     pub fn new(home: &str) -> Served {
         let home = PathBuf::from(home);
-        let identity = people::Keyed { home: home.clone() };
-        let people = Arc::new(identity);
-        let door = Door::new(people.clone())
-            .passkeys(people)
-            .remembering(Arc::new(Signed { home: home.clone() }));
+        let people = Arc::new(people::Keyed { home: home.clone() });
+        let door = Door::new(people).remembering(Arc::new(Signed { home: home.clone() }));
         let directory = Arc::new(Kept::new(home.clone()));
         directory.enforce(provisioning(&configured(&home)).is_some());
         let door = door.standing(standing(Arc::clone(&directory)));

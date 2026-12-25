@@ -1,26 +1,36 @@
 import { t } from "./words.js";
 
-export const HOME = "home";
-const MOVED = { account: "profile", models: "accounts", connectors: "accounts", users: "people", permissions: "people", audit: "activity" };
+const MOVED = { account: "profile", apps: "keys", models: "accounts", connectors: "accounts", users: "people", permissions: "people", audit: "activity" };
 
 export function groupsOf(may) {
-  const own = [
-    { id: "profile", name: t("Profile"), icon: "person" },
-    { id: "alerts", name: t("Alerts"), icon: "bell" },
-    may.drive && { id: "accounts", name: t("Accounts"), icon: "link" },
-    { id: "usage", name: t("Usage"), icon: "chart" },
-    { id: "apps", name: t("Connected apps"), icon: "sparkle" },
-    { id: "keys", name: t("API keys"), icon: "code" },
-    may.drive && { id: "browser", name: t("Browser"), icon: "globe" },
-  ].filter(Boolean);
-  const all = [
-    { id: "people", name: t("People"), icon: "team" },
-    { id: "signin", name: t("Sign-in|page"), icon: "lock" },
-    { id: "queue", name: t("Queue|page"), icon: "lines" },
-    { id: "server", name: t("Server"), icon: "monitor" },
-    { id: "activity", name: t("Activity"), icon: "history" },
+  const groups = [
+    {
+      name: t("Personal"),
+      pages: [
+        { id: "profile", name: t("Profile"), icon: "person" },
+        { id: "alerts", name: t("Alerts"), icon: "bell" },
+      ],
+    },
+    {
+      name: t("Connections"),
+      pages: [may.drive && { id: "accounts", name: t("Accounts"), icon: "link" }, { id: "keys", name: t("API keys"), icon: "code" }, may.drive && { id: "browser", name: t("Browser"), icon: "globe" }],
+    },
+    {
+      name: t("Team"),
+      pages: may.manage
+        ? [
+            { id: "people", name: t("People"), icon: "team" },
+            { id: "signin", name: t("Sign-in|page"), icon: "lock" },
+            { id: "activity", name: t("Activity"), icon: "history" },
+          ]
+        : [],
+    },
+    {
+      name: t("Production"),
+      pages: [may.manage && { id: "queue", name: t("Queue|page"), icon: "lines" }, { id: "usage", name: t("Usage"), icon: "chart" }, may.manage && { id: "server", name: t("Server"), icon: "monitor" }],
+    },
   ];
-  return [{ pages: [{ id: HOME, name: t("Overview"), icon: "home" }] }, { name: t("For you"), pages: own }, ...(may.manage ? [{ name: t("For everyone"), pages: all }] : [])];
+  return groups.map((group) => ({ ...group, pages: group.pages.filter(Boolean) })).filter((group) => group.pages.length);
 }
 
 export function pagesOf(may) {

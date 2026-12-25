@@ -1,7 +1,8 @@
 use super::{changed, invited, listed};
+use crate::lanes::tests::{asked, opened, task, who};
 use crate::people::Person;
 use crate::roster::Known;
-use crate::testing::{Folk, parsed};
+use crate::testing::{Folk, Scratch, parsed};
 use crate::value::{list, text};
 use access::{People, Role};
 use json::Value;
@@ -98,8 +99,12 @@ fn nobody_changes_their_own_the_owner_or_the_role_of_a_company_account() {
         &parsed(r#"{"name":"ana","active":false}"#),
     );
     assert_eq!(status(own), 403);
+    let met = [Known {
+        id: "sso:x1".to_string(),
+        name: "cid@acme.com".to_string(),
+    }];
     let company = changed(
-        (&folk, &[]),
+        (&folk, &met),
         &ana,
         &parsed(r#"{"name":"sso:x1","role":"viewer"}"#),
     );
@@ -211,4 +216,41 @@ fn a_company_account_met_here_loses_its_access_and_gets_it_back_but_never_by_its
     assert_eq!(active(), Some(Value::Bool(false)));
     assert_eq!(turn(&ana, &id, true), 200);
     assert_eq!(active(), Some(Value::Bool(true)));
+}
+
+#[test]
+fn a_deleted_person_leaves_the_list_and_a_blocked_company_account_stays_blocked() {
+    let folder = Scratch::new("members-delete");
+    let board = opened(&folder);
+    let ana = who("ana", Role::Admin);
+    let cid = who("sso:x1", Role::Operator);
+    board.flow.roster.meet(&cid);
+    let delete = |id: &str| {
+        let body = format!(r#"{{"name":"{id}"}}"#);
+        asked(&board, &ana, ("DELETE /api/people", &body))
+    };
+    let names = |told: &Value| -> Vec<String> {
+        let rows = list(told, "people").iter();
+        rows.map(|row| text(row, "id").to_string()).collect()
+    };
+    let task = task(&board, "hold");
+    assert_eq!(delete("ana").0, 403);
+    assert_eq!(delete("owner").0, 409);
+    assert_eq!(delete("nobody").0, 404);
+    let block = r#"{"name":"sso:x1","active":false}"#;
+    assert_eq!(asked(&board, &ana, ("PUT /api/people", block)).0, 200);
+    let (status, told) = delete("sso:x1");
+    assert_eq!(status, 200);
+    assert!(!names(&told).contains(&"sso:x1".to_string()));
+    assert_eq!(board.people.barred(), ["sso:x1"]);
+    let back = r#"{"name":"sso:x1","active":true}"#;
+    assert_eq!(asked(&board, &ana, ("PUT /api/people", back)).0, 200);
+    assert!(board.people.barred().is_empty());
+    assert!(board.flow.store.get(&task).is_some());
+    let operator = who("bia", Role::Operator);
+    let body = r#"{"name":"ana"}"#;
+    assert_eq!(
+        asked(&board, &operator, ("DELETE /api/people", body)).0,
+        403
+    );
 }

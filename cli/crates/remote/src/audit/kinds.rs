@@ -15,7 +15,7 @@ pub enum Outcome {
 }
 
 const OTHER: u32 = 99;
-const ACTIVITIES: [(Class, u32, &str); 20] = [
+const ACTIVITIES: [(Class, u32, &str); 18] = [
     (Class::Authentication, 1, "Logon"),
     (Class::Authentication, 2, "Logoff"),
     (Class::UserManagement, 1, "Create"),
@@ -23,8 +23,6 @@ const ACTIVITIES: [(Class, u32, &str); 20] = [
     (Class::UserManagement, 3, "Delete"),
     (Class::UserManagement, 4, "Enable"),
     (Class::UserManagement, 5, "Disable"),
-    (Class::UserManagement, 12, "Enable MFA Factors"),
-    (Class::UserManagement, 13, "Disable MFA Factors"),
     (Class::UserManagement, 16, "Assign Roles"),
     (Class::RoleManagement, 2, "Update"),
     (Class::EntityManagement, 1, "Create"),
@@ -37,21 +35,13 @@ const ACTIVITIES: [(Class, u32, &str); 20] = [
     (Class::ApiActivity, 3, "Update"),
     (Class::ApiActivity, 4, "Delete"),
 ];
-const SIGN_INS: [&str; 6] = [
-    "enter",
-    "enter with a passkey",
-    "password",
-    "passkey",
-    "directory",
-    "connect",
-];
-const PEOPLE: [(&str, u32); 10] = [
+const SIGN_INS: [&str; 4] = ["enter", "password", "directory", "connect"];
+const PEOPLE: [(&str, u32); 9] = [
     ("access add", 1),
     ("access on", 4),
     ("access off", 5),
     ("access role", 16),
-    ("passkey added", 12),
-    ("passkey removed", 13),
+    ("access remove", 6),
     ("profile name", 2),
     ("profile email", 2),
     ("profile photo", 2),
@@ -205,7 +195,7 @@ pub fn classify(act: &str, fields: &[(&str, &str)]) -> (Class, u32) {
             Class::EntityManagement,
             if act == "connect" { 8 } else { 9 },
         ),
-        "leave" | "leave others" | "disconnect" => (Class::Authentication, 2),
+        "leave" | "disconnect" => (Class::Authentication, 2),
         "permissions change" => (Class::RoleManagement, 2),
         _ if SIGN_INS.contains(&act) => (Class::Authentication, 1),
         _ => match (listed(&PEOPLE), listed(&ENTITIES)) {

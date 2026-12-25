@@ -1,4 +1,4 @@
-use super::{BUILD, LANES, Limits, PLAN, left, placed, queued};
+use super::{BUILD, LANES, Limits, PLAN, REVIEW, left, placed, queued, seated};
 use crate::board::Asked;
 use crate::card::Card;
 use crate::people::Person;
@@ -349,7 +349,7 @@ fn pause(board: &Board, lane: &str, on: bool) -> Value {
     call(board, "PUT /api/server/queue", &body)
 }
 
-fn stopped(told: &Value) -> [bool; 2] {
+fn stopped(told: &Value) -> [bool; 3] {
     let lanes = told.get("lanes").unwrap();
     LANES.map(|lane| lanes.get(lane).unwrap().get("paused") == Some(&Value::Bool(true)))
 }
@@ -366,7 +366,7 @@ fn a_paused_queue_starts_nothing_until_resumed_and_what_runs_goes_on() {
         let board = opened(&folder);
         let runs = task(&board, "hold");
         until(&board, &runs, is("running"));
-        assert_eq!(stopped(&pause(&board, PLAN, true)), [true, false]);
+        assert_eq!(stopped(&pause(&board, PLAN, true)), [true, false, false]);
         let waiting = task(&board, "hold later");
         let held = until(&board, &waiting, at(1));
         assert!(held.to_json().contains(r#""paused":true"#));
@@ -380,9 +380,12 @@ fn a_paused_queue_starts_nothing_until_resumed_and_what_runs_goes_on() {
         waiting
     };
     let board = opened(&folder);
-    assert_eq!(stopped(&call(&board, "GET /api/state", "")), [true, false]);
+    assert_eq!(
+        stopped(&call(&board, "GET /api/state", "")),
+        [true, false, false]
+    );
     until(&board, &waiting, at(1));
-    assert_eq!(stopped(&pause(&board, PLAN, false)), [false, false]);
+    assert_eq!(stopped(&pause(&board, PLAN, false)), [false, false, false]);
     until(&board, &waiting, is("running"));
     let acts = folder.read("acts");
     assert!(acts.contains(r#"ana lanes pause [("lane", "planning")]"#));
@@ -461,8 +464,8 @@ fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
     }
     let ana = who("ana", Role::Admin);
     for bad in [
-        r#"{"lane":"review","limit":2}"#,
-        r#"{"lane":"working","limit":9}"#,
+        r#"{"lane":"done","limit":2}"#,
+        r#"{"lane":"working","limit":65}"#,
         r#"{"lane":"working","limit":-1}"#,
         r#"{"lane":"working"}"#,
     ] {
@@ -493,14 +496,40 @@ fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
 #[test]
 fn a_file_of_limits_that_cannot_be_read_leaves_the_usual_ones() {
     let folder = Scratch::new("lanes-file");
-    for text in ["", "{", r#"{"working":40}"#] {
+    for text in ["", "{", r#"{"working":40}"#, r#"{"working":90,"server":9}"#] {
         folder.write("lanes.json", text);
         let kept = Limits::load(&folder.0);
-        assert_eq!((kept.of(PLAN), kept.of(BUILD)), (None, Some(4)), "{text}");
+        assert_eq!(LANES.map(|lane| kept.of(lane)), [None; 3], "{text}");
+        assert_eq!(kept.central(), Some(4), "{text}");
     }
-    folder.write("lanes.json", r#"{"planning":3,"working":null}"#);
+}
+
+#[test]
+fn the_build_limit_of_an_older_version_is_the_one_of_the_central_server() {
+    let folder = Scratch::new("lanes-older");
+    folder.write("lanes.json", r#"{"planning":3,"working":2}"#);
     let kept = Limits::load(&folder.0);
     assert_eq!((kept.of(PLAN), kept.of(BUILD)), (Some(3), None));
+    assert_eq!(kept.central(), Some(2));
+    kept.save(&folder.0).unwrap();
+    assert_eq!(Limits::load(&folder.0), kept);
+    folder.write("lanes.json", r#"{"working":null}"#);
+    assert_eq!(Limits::load(&folder.0).central(), None);
+}
+
+#[test]
+fn a_worker_s_limit_counts_plans_builds_and_reviews_together() {
+    let folder = Scratch::new("lanes-together");
+    let board = opened(&folder);
+    let body = r#"{"worker":"server","limit":1}"#;
+    call(&board, "PUT /api/server/workers", body);
+    let build = planned(&board, "One");
+    let plan = task(&board, "hold");
+    until(&board, &plan, is("running"));
+    accept(&board, &build);
+    until(&board, &build, at(1));
+    on(&board, &plan, "stop", "{}");
+    until(&board, &build, is("running"));
 }
 
 #[test]
@@ -522,6 +551,8 @@ fn only_a_working_agent_or_one_on_its_way_holds_a_place() {
     );
     let turn = r#"{"state":"idle","column":"working","due":{"kind":"turn"}}"#;
     assert_eq!(holds(turn), Some(BUILD));
+    let read = made(r#"{"state":"idle","column":"review","opinion":{"state":"running"}}"#);
+    assert_eq!((placed(&read), seated(&read)), (None, Some(REVIEW)));
     let mut waits =
         made(r#"{"state":"idle","column":"working","lane":{"kind":"say","text":"go"}}"#);
     assert!(queued(&waits) && placed(&waits).is_none());

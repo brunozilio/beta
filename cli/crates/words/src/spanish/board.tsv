@@ -1,4 +1,3 @@
-30 days: {}	30 días: {}
 Action	Acción
 Actions	Acciones
 Add comment	Añadir comentario
@@ -35,7 +34,6 @@ Code	Código
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
-Connect their own tools	Conectar sus propias herramientas
 Console	Consola
 Containers could not be read	No se pudieron leer los contenedores
 Context	Contexto
@@ -104,7 +102,6 @@ From the server	Del servidor
 Getting the link…	Obteniendo el enlace…
 Has a question	Tiene una pregunta
 High	Alto
-Install	Instalar
 Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
@@ -135,7 +132,6 @@ None	Ninguno
 None connected	Nada conectado
 Not answered	Sin responder
 Not found	No encontrada
-Not used in 30 days	Sin uso en 30 días
 On this computer	En este equipo
 Only admins can run commands	Solo los administradores pueden ejecutar comandos
 Open console	Abrir la consola
@@ -162,7 +158,6 @@ Remove the comment	Quitar el comentario
 Remove this folder	Quitar esta carpeta
 Remove {}	Quitar {}
 Repositories	Repositorios
-Resets {}	Se renueva: {}
 Resize the task list	Cambiar el tamaño de la lista de tareas
 Review|column	Revisión
 Revised	Revisado
@@ -238,7 +233,6 @@ open|pull	abierto
 {} more lines	{} líneas más
 {} new task	{} tarea nueva
 {} new tasks	{} tareas nuevas
-{} now	{} ahora
 {} repositories	{} repositorios
 {} repository	{} repositorio
 {} tokens	{} tokens
@@ -330,8 +324,6 @@ Only administrators manage squads	Solo los administradores gestionan squads
 Search repositories…	Buscar repositorios…
 Search…	Buscar…
 Set by the company account	Lo define la cuenta de la empresa
-Added {} · Last used {}	Añadida el {} · Último uso el {}
-Added {} · Never used	Añadida el {} · Nunca usada
 Administrator	Administrador
 Approver	Aprobador
 Dark	Oscuro
@@ -342,20 +334,17 @@ Light	Claro
 My account	Mi cuenta
 Operator	Operador
 Owner	Propietario
-Passkeys	Llaves de acceso
 Role	Rol
 Role of {}	Rol de {}
 The last administrator stays active	El último administrador sigue activo
 The last administrator stays an administrator	El último administrador sigue siendo administrador
 The owner always has access	El propietario siempre tiene acceso
-The owner keeps no passkeys	El propietario no guarda passkeys
 The owner's role cannot change	El rol del propietario no puede cambiar
 Theme	Tema
 Viewer	Lector
 You	Tú
 You cannot change your own role	No puedes cambiar tu propio rol
 You cannot deactivate yourself	No puedes desactivarte a ti mismo
-The company account keeps no passkeys	La cuenta de la empresa no guarda passkeys
 Password of {}, shown only now	Contraseña de {}, se muestra solo ahora
 Resize the stages	Cambiar el tamaño de las etapas
 System	Sistema
@@ -505,13 +494,7 @@ What should change, and why?	¿Qué debe cambiar y por qué?
 Resize the squads	Redimensionar los equipos
 Add person…	Añadir persona…
 People	Personas
-Add	Añadir
-Add a passkey	Añadir una passkey
 Email	Correo electrónico
-Name of the passkey	Nombre de la passkey
-Passkey added	Passkey añadida
-Passkey removed	Passkey quitada
-Your password	Tu contraseña
 {} deleted	{} eliminado
 Squad actions	Acciones del squad
 Delete squad	Eliminar squad
@@ -700,47 +683,28 @@ Change photo	Cambiar foto
 Chrome disconnected	Chrome desconectado
 Clear filters	Borrar filtros
 Company account	Cuenta de la empresa
-Connect account	Conectar cuenta
 Connect again	Conectar de nuevo
-Connect another account	Conectar otra cuenta
 Connect for everyone	Conectar para todos
-Create passkey	Crear passkey
 Day	Día
 Everyone	Todos
-Everyone may	Todos pueden
-For everyone	Para todos
-For you	Para ti
 How people sign in	Cómo entran las personas
 Install extension	Instalar extensión
 Kind	Tipo
-Let {} test screens in Chrome	Deja que {} pruebe pantallas en Chrome
 MCP server	Servidor MCP
 Needs attention	Necesita atención
-No AI connected	Ninguna IA conectada
-Not now	Ahora no
-Nothing to solve	Nada por resolver
 Nothing with these filters	Nada con estos filtros
 Only me	Solo yo
-Overview	Resumen
 Password	Contraseña
-Password or passkey	Contraseña o passkey
-People with a passkey	Personas con passkey
 Photo	Foto
 Profile	Perfil
-Remove access	Quitar el acceso
-Restore access	Devolver el acceso
 {} can enter again	{} puede entrar de nuevo
 {} has no access	{} no tiene acceso
 Save anyway	Guardar de todos modos
 Saved	Guardado
 Search the activity	Buscar en la actividad
-Sign in without a password	Entra sin contraseña
 Sign-in|page	Acceso
 Test and save	Probar y guardar
-The Chrome extension has an update	La extensión de Chrome tiene una actualización
 Turn off company sign-in	Desactivar el acceso de la empresa
-Which service?	¿Qué servicio?
-Who may use it	Quién puede usarla
 Whole record	Registro completo
 Yesterday	Ayer
 You add each person	Tú añades a cada persona
@@ -749,19 +713,11 @@ Your profile did not load	Tu perfil no se cargó
 {} action	{} acción
 {} actions	{} acciones
 {} can use your Chrome	{} puede usar tu Chrome
-{} is near its limit	{} está cerca de su límite
-{} needs attention	{} necesita atención
 {} not done	{} no realizadas
-{} of {}	{} de {}
-{} reached its limit	{} llegó a su límite
-{} thing to solve	{} cosa por resolver
-{} things to solve	{} cosas por resolver
 Details	Detalles
 signed in	entró
-signed in with a passkey	entró con una passkey
 signed out	salió
 confirmed the password	confirmó la contraseña
-used a passkey	usó una passkey
 called the company directory	llamó al directorio de la empresa
 connected|act	conectó
 disconnected|act	desconectó
@@ -773,11 +729,8 @@ restored the access of	devolvió el acceso de
 removed the access of	quitó el acceso de
 changed the role of	cambió el rol de
 made a new password for	creó una contraseña nueva para
-removed the passkeys of	eliminó las passkeys de
 removed the person	eliminó a la persona
 changed what everyone may do	cambió lo que todos pueden hacer
-added a passkey	añadió una passkey
-removed a passkey	eliminó una passkey
 changed their name	cambió su nombre
 changed their email	cambió su correo
 changed their photo	cambió su foto
@@ -936,12 +889,6 @@ the base	la base
 {} checks passed	{} checks pasaron
 asked to fix the pull request	pidió corregir el pull request
 Answer the agent first	Responde primero al agente
-Sign out of other devices	Cerrar sesión en los otros dispositivos
-Devices	Dispositivos
-Signed out of {} other device	Sesión cerrada en {} dispositivo más
-Signed out of {} other devices	Sesión cerrada en {} dispositivos más
-No other device was signed in	Ningún otro dispositivo tenía la sesión abierta
-signed out of their other devices	cerró sesión en sus otros dispositivos
 Back to delivery	Volver a la entrega
 went back to the delivery	volvió a la entrega
 Read the output of	Leyó la salida de
@@ -1019,15 +966,6 @@ reopened a review	reabrió una revisión
 Reading failed	Lectura fallida
 Passed|tests	Pasaron
 Failed|tests	Fallaron
-Connected apps	Aplicaciones conectadas
-No app is connected yet	Aún no hay aplicaciones conectadas
-Your connected apps did not load	Tus aplicaciones conectadas no se cargaron
-{} disconnected	{} desconectado
-Disconnect {}	Desconectar {}
-View tasks	Ver tareas
-Work on tasks	Trabajar en tareas
-Approve and deliver	Aprobar y entregar
-Manage the server	Administrar el servidor
 connected an app	conectó una aplicación
 disconnected an app	desconectó una aplicación
 Review|verb	Revisar
@@ -1041,21 +979,14 @@ Squad|one	Squad
 Account	Cuenta
 Not recorded	Sin registrar
 Model not recorded	Modelo sin registrar
-Account not recorded	Cuenta sin registrar
 No squad	Sin squad
 Deleted squad	Squad eliminado
 Nothing used yet	Aún no hay uso
 Cost per day	Coste por día
 Estimated cost over time	Coste estimado a lo largo del tiempo
 Tokens over time	Tokens a lo largo del tiempo
-Tasks that used most	Tareas que más usaron
-Squad {}	Squad {}
 Per task	Por tarea
 Untitled	Sin título
-Deleted tasks	Tareas eliminadas
-Their sessions are kept, their names are not	Sus sesiones se conservan, sus nombres no
-Outside a task	Fuera de una tarea
-The settings and other sessions	Los ajustes y otras sesiones
 Show more	Mostrar más
 The oldest usage was not read	El uso más antiguo no se leyó
 Usage	Uso
@@ -1120,7 +1051,6 @@ Same error {} times	El mismo error {} veces
 Task	Tarea
 {} not found	{} no encontrado
 Conversations	Conversaciones
-Use everyone's tools	Usar las herramientas de todos
 Only {} may change this task	Solo {} puede cambiar esta tarea
 Take over task	Asumir tarea
 took over the task	asumió la tarea
@@ -1199,25 +1129,17 @@ Waiting for the queue	Espera la cola
 Queue paused by the update	Cola en pausa por la actualización
 Queue paused	Cola en pausa
 Waiting for room: {} of {} in use	Espera un lugar: {} de {} en uso
-{} now, back to {} once one finishes	{} ahora, vuelve a {} cuando termine una
-{} now, back to {} once some finish	{} ahora, vuelve a {} cuando terminen algunas
 Moved to the front of the queue	Pasó al frente de la cola
 Taken out of the queue	Salió de la cola
 Take out of the queue	Sacar de la cola
 Resume the queue	Reanudar la cola
 Pause the queue	Pausar la cola
 Resume	Reanudar
-Running|queue	En marcha
 Paused|queue	En pausa
-The next one starts when there is room	La siguiente empieza cuando haya lugar
 Paused by the update	En pausa por la actualización
-It resumes by itself after the update	Se reanuda sola después de la actualización
 Move to front	Pasar al frente
-No tasks waiting	Ninguna tarea en espera
 Queue|page	Cola
-State	Estado
 At the same time	Al mismo tiempo
-Waiting|queue	En espera
 When nothing runs	Cuando nada corra
 {} task is running	{} tarea está en marcha
 {} tasks are running	{} tareas están en marcha
@@ -1228,7 +1150,6 @@ Wait and update	Esperar y actualizar
 paused the queue	pausó la cola
 resumed the queue	reanudó la cola
 moved to the front of the queue	pasó al frente de la cola
-Only what already runs goes on	Solo sigue lo que ya está en marcha
 Click again: loses {} line	Haz clic de nuevo: pierde {} línea
 Click again: loses {} lines	Haz clic de nuevo: pierde {} líneas
 Click again: stops the agent, loses {} line	Haz clic de nuevo: para el agente, pierde {} línea
@@ -1279,18 +1200,11 @@ How	Cómo
 Workers	Trabajadores
 Central server	Servidor central
 No connection	Sin conexión
-Processor – {} cores	Procesador – {} núcleos
-Memory – {}	Memoria – {}
-Processor: {}	Procesador: {}
 Connect worker	Conectar trabajador
 Create an API key	Crear una clave de API
 API keys	Claves de API
-What it is for	Para qué sirve
 Name of the key	Nombre de la clave
-Create key	Crear clave
-Copy it now; it is not shown again	Cópiala ahora; no se vuelve a mostrar
 Copy the key	Copiar la clave
-Created on {}	Creada el {}
 No API key yet	Aún no hay claves de API
 Your API keys did not load	Tus claves de API no se cargaron
 {} lost its connection	{} perdió la conexión
@@ -1301,42 +1215,20 @@ disconnected a worker	desconectó un trabajador
 created an API key	creó una clave de API
 deleted an API key	eliminó una clave de API
 Delete	Eliminar
-Delete {}	Eliminar {}
 Run it on the other computer	Ejecútalo en el otro ordenador
 With no browser	Sin navegador
 Needs Docker or Podman	Necesita Docker o Podman
-Connects workers and apps with no browser	Conecta trabajadores y aplicaciones sin navegador
 Moves by itself after 15 minutes	Se mueve sola después de 15 minutos
 Tasks at the same time	Tareas al mismo tiempo
 Search settings	Buscar ajuste
 AI models	Modelos de IA
 Tools	Herramientas
-Resets {}|soon	Se renueva {}
-Needs the sandbox, which is off	Requiere el sandbox, que está apagado
-Needs the sandbox, which is on	Requiere el sandbox, que está encendido
-Sees	Ve
-The tabs it opens, signed in as you	Las pestañas que abre, con tu sesión
-Never touches	Nunca toca
-Your other tabs	Tus otras pestañas
-Follow and run tasks from another AI app	Sigue y ejecuta tareas desde otra app de IA
-Open the app's connector settings	Abre los conectores en los ajustes de la app
-Add a custom connector	Agrega un conector personalizado
-Paste this address	Pega esta dirección
-Run in the terminal	Ejecuta en la terminal
-Connected|apps	Conectadas
-This device	Este dispositivo
-Last used {}	Usado {}
-Unknown device	Dispositivo desconocido
-Signed out	Sesión cerrada
 Change password	Cambiar la contraseña
 Current password	Contraseña actual
 New password, 10 characters or more	Contraseña nueva, 10 caracteres o más
 Password changed; other devices signed out	Contraseña cambiada; los demás dispositivos salieron
-Last access {}	Último acceso {}
-No recent access	Sin acceso reciente
 Address people open	Dirección que abre la gente
 New in {}	Nuevo en {}
-signed out of a device	cerró la sesión de un dispositivo
 changed their password	cambió su contraseña
 Resumed	Reanudada
 Move to	Mover a
@@ -1374,3 +1266,21 @@ paused the engineer	pausó al ingeniero
 resumed the engineer	reanudó al ingeniero
 put a case of the engineer first	puso primero un caso del ingeniero
 dismissed a case of the engineer	descartó un caso del ingeniero
+Block access	Bloquear acceso
+Blocked	Bloqueado
+Commit author	Autor de los commits
+Connect provider	Conectar proveedor
+Connect tool	Conectar herramienta
+Connections	Conexiones
+Created|key	Creada
+Delete user	Eliminar usuario
+Keys	Claves
+MCP address	Dirección MCP
+New key	Nueva clave
+Personal	Personal
+Production	Producción
+Team	Equipo
+Unblock access	Desbloquear acceso
+{} task	{} tarea
+{} tasks	{} tareas
+{} was deleted	{} se eliminó

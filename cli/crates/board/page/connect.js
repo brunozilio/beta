@@ -1,3 +1,4 @@
+import { dialogBox } from "./box.js";
 import { h, icon, replace } from "./dom.js";
 import { dialogCard } from "./dialogs.js";
 import { t } from "./words.js";
@@ -174,26 +175,10 @@ function middle(now, act) {
 }
 
 export function connectBox(title, mark, act) {
-  const box = h("div.dlg", { role: "dialog", "aria-modal": "true", "aria-label": title });
-  const back = h("div.dlg-back", { onpointerdown: (event) => event.target === back && act.close() }, box);
-  const before = document.activeElement;
+  const shell = dialogBox(title, () => act.close());
+  const { box } = shell;
   let shown = "";
   let drawn = "";
-
-  function trap(event) {
-    if (event.key !== "Tab") return;
-    const stops = [...box.querySelectorAll("a[href], button:not(:disabled), input, textarea, summary")];
-    if (!stops.length) return;
-    const [first, last] = [stops[0], stops[stops.length - 1]];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-  box.addEventListener("keydown", trap);
 
   function paint(now) {
     const whole = JSON.stringify([now.phase, now.step, now.steps, now.url, now.code, now.problem, now.text, now.item?.id, now.item?.dialog?.problem]);
@@ -221,11 +206,8 @@ export function connectBox(title, mark, act) {
   }
 
   return {
-    element: back,
+    element: shell.element,
     paint,
-    close: () => {
-      back.remove();
-      if (before?.isConnected) before.focus({ preventScroll: true });
-    },
+    close: shell.close,
   };
 }

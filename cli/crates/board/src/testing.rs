@@ -117,7 +117,6 @@ impl Folk {
             role: *role,
             active: true,
             password: true,
-            passkeys: 0,
         };
         Folk(
             std::sync::Mutex::new(people.iter().map(each).collect()),
@@ -160,6 +159,15 @@ impl access::People for Folk {
         if !active {
             barred.push(name.to_string());
         }
+        Ok(())
+    }
+
+    fn remove(&self, name: &str) -> Result<(), String> {
+        if !name.starts_with("sso:") {
+            self.changed(name, |each| each.active = false)?;
+        }
+        self.0.lock().unwrap().retain(|each| each.name != name);
+        self.1.lock().unwrap().retain(|(each, _)| each.id != name);
         Ok(())
     }
 

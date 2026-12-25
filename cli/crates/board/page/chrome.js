@@ -92,11 +92,6 @@ export function mountChrome(box, ctx) {
     return steps.length ? h("ol.cn-steps", {}, steps.map((each, at) => step(each, at, toast))) : null;
   }
 
-  function facts() {
-    const line = (glyphed, lead, small) => h("li.set-item", {}, h("div.set-line", {}, icon(glyphed), h("span.set-two", {}, h("strong", {}, lead), h("small", {}, small))));
-    return h("ul.set-list.web-facts", {}, line("check", t("Sees"), t("The tabs it opens, signed in as you")), line("x", t("Never touches"), t("Your other tabs")));
-  }
-
   function blank(now, actions) {
     const name = guiding ? t("Waiting for the extension") : now.paused ? t("Chrome disconnected") : t("{} can use your Chrome", brand.title);
     return h("div.web-blank", {}, h("div.web-lead", {}, icon("globe"), h("h2", {}, name), actions.map((each) => button(each, ".solid"))), guide(now));
@@ -117,7 +112,7 @@ export function mountChrome(box, ctx) {
     drawn = shape;
     const { off, rows, actions } = chromeRows(now, guiding);
     if (off) return replace(body, h("p.set-quiet", {}, t("Off on this server")));
-    repaint(body, () => replace(body, rows.some((each) => each.on) ? connected(rows, actions, now) : blank(now, actions), facts()));
+    repaint(body, () => replace(body, rows.some((each) => each.on) ? connected(rows, actions, now) : blank(now, actions)));
     if (act && actions.includes(act)) run(act);
     act = "";
   }

@@ -201,7 +201,7 @@ fn an_entry_being_used_still_ends_at_once_with_the_access_and_after_leaving() {
 }
 
 #[test]
-fn signing_out_of_other_devices_ends_only_the_person_s_own_others_and_their_codes() {
+fn closing_a_person_ends_all_of_theirs_and_their_codes_and_nobody_else_s() {
     let paper = Arc::new(Paper::default());
     let (door, _) = door();
     let door = door.remembering(paper.clone());
@@ -219,22 +219,20 @@ fn signing_out_of_other_devices_ends_only_the_person_s_own_others_and_their_code
     };
     let asked = (link, "r1".to_string(), crate::oauth::challenge("mine"));
     let pending = door.promise(&there, asked).unwrap().unwrap();
-    let (person, ended) = door.alone(&here).unwrap();
-    assert_eq!((person.name.as_str(), ended), ("ana", 1));
-    assert_eq!(door.inside(&there), None);
+    door.close("ana");
+    assert!(door.inside(&here).is_none() && door.inside(&there).is_none());
     let proof = crate::oauth::Proof {
         client: "c1",
         redirect: "r1",
         verifier: "mine",
     };
     assert!(door.exchanged(&pending, &proof).unwrap().is_none());
-    assert!(door.inside(&here).is_some() && door.inside(&company).is_some());
+    assert!(door.inside(&company).is_some());
     assert!(door.redeem(&owner).unwrap().is_some());
-    assert_eq!(door.alone(&there), None);
     let (again, _) = self::door();
     let again = again.remembering(paper);
-    assert_eq!(again.inside(&there), None);
-    assert!(again.inside(&here).is_some());
+    assert!(again.inside(&here).is_none() && again.inside(&there).is_none());
+    assert!(again.inside(&company).is_some());
 }
 
 const VERIFIER: &str = "a-verifier-that-only-the-client-knows-0123456789";
