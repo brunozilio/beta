@@ -77,9 +77,7 @@ fn side(value: &Value, name: &str, (least, most): (usize, usize)) -> Result<usiz
 
 fn idea(value: &Value) -> Result<Idea, String> {
     let name = named(value)?;
-    let html = text(value, "html");
-    checked(&without_meta(html)).map_err(|why| format!("{name}: {why}"))?;
-    let html = html.to_string();
+    let html = text(value, "html").to_string();
     Ok(Idea { name, html })
 }
 
@@ -101,18 +99,18 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     }
     let decisions: Vec<Decision> = given.iter().map(decision).collect::<Result<_, _>>()?;
     apart(decisions.iter().map(|decision| decision.name.as_str()))?;
-    let screen = text(value, "screen");
-    checked(&without_meta(screen)).map_err(|why| format!("screen: {why}"))?;
     let written = Drawing {
-        screen: screen.to_string(),
+        screen: text(value, "screen").to_string(),
         width: side(value, "width", WIDE)?,
         height: side(value, "height", TALL)?,
         decisions,
     };
-    let drawing = written.clone().without_meta();
+    let drawing = written.without_meta();
     drawing.whole()?;
-    for page in written.pages() {
-        checked(&without_meta(&page))?;
+    if drawing != written {
+        for picks in written.combined() {
+            checked(&without_meta(&written.composed(&picks)))?;
+        }
     }
     Ok(drawing)
 }
@@ -136,8 +134,12 @@ fn string(text: &str) -> Value {
 
 impl Drawing {
     fn whole(&self) -> Result<(), String> {
-        let ideas = self.decisions.iter().flat_map(|each| &each.options);
-        let size: usize = ideas.map(|idea| idea.html.len()).sum();
+        let mut size = 0;
+        for idea in self.decisions.iter().flat_map(|each| &each.options) {
+            checked(&idea.html).map_err(|why| format!("{}: {why}", idea.name))?;
+            size += idea.html.len();
+        }
+        checked(&self.screen).map_err(|why| format!("screen: {why}"))?;
         if size + self.screen.len() > LARGEST {
             return Err(format!(
                 "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
@@ -151,23 +153,39 @@ impl Drawing {
                 ));
             }
         }
-        for page in self.pages() {
-            checked(&page)?;
+        for option in 0..OPTIONS {
+            checked(&self.composed(&vec![option; self.decisions.len()]))?;
         }
         Ok(())
     }
 
-    fn pages(&self) -> impl Iterator<Item = String> {
-        (0..OPTIONS).map(|option| self.composed(&vec![option; self.decisions.len()]))
+    fn combined(&self) -> Vec<Vec<usize>> {
+        let mut all = vec![Vec::new()];
+        for decision in &self.decisions {
+            let options = 0..decision.options.len();
+            let with = |option: usize| {
+                let each = |picks: &Vec<usize>| [picks.as_slice(), &[option]].concat();
+                all.iter().map(each).collect::<Vec<_>>()
+            };
+            all = options.flat_map(with).collect();
+        }
+        all
     }
 
-    fn without_meta(mut self) -> Drawing {
-        self.screen = without_meta(&self.screen);
-        let options = self.decisions.iter_mut().flat_map(|each| &mut each.options);
-        for idea in options {
-            idea.html = without_meta(&idea.html);
+    fn without_meta(&self) -> Drawing {
+        let idea = |idea: &Idea| Idea {
+            name: idea.name.clone(),
+            html: without_meta(&idea.html),
+        };
+        let decision = |each: &Decision| Decision {
+            name: each.name.clone(),
+            options: each.options.iter().map(idea).collect(),
+        };
+        Drawing {
+            screen: without_meta(&self.screen),
+            decisions: self.decisions.iter().map(decision).collect(),
+            ..*self
         }
-        self
     }
 
     pub fn composed(&self, picks: &[usize]) -> String {

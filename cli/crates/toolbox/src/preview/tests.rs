@@ -16,6 +16,7 @@ fn only_whole_meta_tags_are_taken_out() {
         ("<!-- <style> --><meta><p>b</p>", "<!-- <style> --><p>b</p>"),
         ("<!-- it's <b --><meta><p>b</p>", "<!-- it's <b --><p>b</p>"),
         ("<!-- <meta> --><p>b</p>", "<p>b</p>"),
+        ("<!-- <meta charset=utf-8 --><p>b</p>", "<p>b</p>"),
         ("<!--><p>b</p><meta><!-- c -->", "<!--><p>b</p><!-- c -->"),
         ("<style>a{}</style\n><meta>", "<style>a{}</style\n>"),
         (

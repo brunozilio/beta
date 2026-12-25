@@ -73,6 +73,16 @@ fn a_meta_tag_an_option_shows_as_text_is_refused_and_never_cut() {
 }
 
 #[test]
+fn a_meta_tag_that_only_some_picks_together_show_as_text_is_refused() {
+    let box_ = r#"{"name":"Box","options":[{"name":"Open","html":"<textarea>"},{"name":"Shut","html":"<textarea></textarea>"}]}"#;
+    let list = LIST.replace("<ol></ol>", "Use <meta>");
+    let page = "{{Box}}{{List}}</textarea>";
+    let why = drawn(page, &format!("[{box_},{list}]")).unwrap_err();
+    assert!(why.contains("<meta>"), "{why}");
+    assert!(drawn(page, &format!("[{box_},{LIST}]")).is_ok());
+}
+
+#[test]
 fn a_drawing_that_is_wrong_says_what_to_change() {
     let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
     assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));
