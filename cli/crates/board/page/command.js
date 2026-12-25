@@ -53,7 +53,7 @@ function places() {
     { group, label: t("Inbox"), keys: "G I", icon: inboxIcon(), run: () => goTo("inbox") },
     { group, label: t("Board"), keys: "G B", icon: "board", run: () => goTo("board") },
     state.may.manage && { group, label: t("Dashboard"), keys: "G D", icon: "chart", run: () => goTo("dashboard") },
-    state.may.manage && { group, label: t("Engineer"), keys: "G E", icon: glyph("tool", 18), run: () => goTo("engineer") },
+    state.may.manage && { group, label: t("Maintenance"), keys: "G M", icon: glyph("tool", 18), run: () => goTo("engineer") },
     state.may.manage && { group, label: t("Squads"), keys: "G S", icon: "team", run: () => goTo("projects") },
     state.may.drive && { group, label: t("Settings"), keys: "G ,", icon: "gear", run: () => goTo("settings") },
     { group, label: t("Profile"), icon: "person", run: () => goTo("account") },
