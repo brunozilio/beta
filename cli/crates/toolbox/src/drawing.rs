@@ -24,6 +24,11 @@ impl Decision {
     pub fn open(&self) -> bool {
         self.options.len() > 1
     }
+
+    fn html(&self, pick: Option<&usize>) -> &str {
+        let pick = pick.and_then(|pick| self.options.get(*pick));
+        pick.or(self.options.first()).map_or("", |idea| &idea.html)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,10 +114,19 @@ pub fn read(value: &Value) -> Result<Drawing, String> {
     drawing.whole()?;
     if drawing != written {
         for picks in written.combined() {
-            checked(&without_meta(&written.composed(&picks)))?;
+            checked(&without_meta(&written.fitting(&picks)?))?;
         }
     }
     Ok(drawing)
+}
+
+fn within(size: usize) -> Result<(), String> {
+    match size <= LARGEST {
+        true => Ok(()),
+        false => Err(format!(
+            "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
+        )),
+    }
 }
 
 fn slot(name: &str) -> String {
@@ -140,11 +154,7 @@ impl Drawing {
             size += idea.html.len();
         }
         checked(&self.screen).map_err(|why| format!("screen: {why}"))?;
-        if size + self.screen.len() > LARGEST {
-            return Err(format!(
-                "the drawing is over {LARGEST} bytes; share the styles in screen and keep each option to its own part"
-            ));
-        }
+        within(size + self.screen.len())?;
         for decision in &self.decisions {
             if !self.screen.contains(&slot(&decision.name)) {
                 return Err(format!(
@@ -153,8 +163,8 @@ impl Drawing {
                 ));
             }
         }
-        for option in 0..OPTIONS {
-            checked(&self.composed(&vec![option; self.decisions.len()]))?;
+        for picks in self.combined() {
+            checked(&self.fitting(&picks)?)?;
         }
         Ok(())
     }
@@ -188,14 +198,21 @@ impl Drawing {
         }
     }
 
+    fn fitting(&self, picks: &[usize]) -> Result<String, String> {
+        let mut screen = self.screen.clone();
+        for (at, decision) in self.decisions.iter().enumerate() {
+            let (slot, html) = (slot(&decision.name), decision.html(picks.get(at)));
+            let slots = screen.matches(&slot).count();
+            within(screen.len() - slots * slot.len() + slots * html.len())?;
+            screen = screen.replace(&slot, html);
+        }
+        Ok(screen)
+    }
+
     pub fn composed(&self, picks: &[usize]) -> String {
         let mut screen = self.screen.clone();
         for (at, decision) in self.decisions.iter().enumerate() {
-            let pick = picks.get(at).and_then(|pick| decision.options.get(*pick));
-            let html = pick
-                .or(decision.options.first())
-                .map_or("", |idea| &idea.html);
-            screen = screen.replace(&slot(&decision.name), html);
+            screen = screen.replace(&slot(&decision.name), decision.html(picks.get(at)));
         }
         screen
     }

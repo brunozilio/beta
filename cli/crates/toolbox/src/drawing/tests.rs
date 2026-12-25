@@ -96,6 +96,35 @@ fn a_meta_tag_that_only_some_picks_together_show_as_text_is_refused() {
 }
 
 #[test]
+fn no_mix_of_picks_puts_a_refused_tag_together() {
+    let two = |name: &str, (one, other): (&str, &str)| {
+        format!(
+            r#"{{"name":"{name}","options":[{{"name":"A","html":"{one}"}},{{"name":"B","html":"{other}"}}]}}"#
+        )
+    };
+    for (screen, first, second, tag) in [
+        ("<meta>{{One}}{{Two}}", ("<me", "x"), ("y", "ta>"), "<meta>"),
+        ("{{One}}{{Two}}", ("<me", "x"), ("y", "ta>"), "<meta>"),
+        ("{{One}}{{Two}}", ("x", "<scr"), ("ipt>", "y"), "<script>"),
+    ] {
+        let decisions = format!("[{},{}]", two("One", first), two("Two", second));
+        let why = drawn(screen, &decisions).unwrap_err();
+        assert!(why.contains(tag), "{screen}: {why}");
+    }
+}
+
+#[test]
+fn a_page_that_grows_past_the_limit_is_refused_before_it_is_put_together() {
+    let html = "a".repeat(LARGEST / 2);
+    let list = LIST.replace("<ol></ol>", &html);
+    let many = "{{List}}".repeat(10_000);
+    for screen in [format!("<meta content='{many}'>{{{{List}}}}"), many] {
+        let why = drawn(&screen, &format!("[{list}]")).unwrap_err();
+        assert!(why.contains("the drawing is over"), "{why}");
+    }
+}
+
+#[test]
 fn a_drawing_that_is_wrong_says_what_to_change() {
     let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
     assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));
