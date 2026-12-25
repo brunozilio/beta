@@ -33,14 +33,19 @@ pub fn without_meta(html: &str) -> String {
         let start = at + found;
         let tag = &lower[start + 1..];
         at = start + 1;
-        if !tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
+        let comment = tag.starts_with("!--");
+        if !comment && !tag.starts_with(|first: char| first.is_ascii_alphabetic()) {
             continue;
         }
-        let Some(size) = closing(tag) else {
+        let size = match comment {
+            true => tag[1..].find("-->").map(|end| end + 4),
+            false => closing(tag),
+        };
+        let Some(size) = size else {
             break;
         };
         at += size;
-        if names(tag, "meta") {
+        if called(tag, "meta") || (comment && opens(&tag[..size], "meta")) {
             kept.push_str(&html[from..start]);
             from = at;
         } else {
@@ -52,10 +57,18 @@ pub fn without_meta(html: &str) -> String {
 }
 
 fn literal(tag: &str, after: &str) -> usize {
-    let found = LITERAL.iter().find(|name| names(tag, name));
-    found.map_or(0, |name| {
-        after.find(&format!("</{name}")).unwrap_or(after.len())
-    })
+    let Some(name) = LITERAL.iter().find(|name| called(tag, name)) else {
+        return 0;
+    };
+    let mut ends = after.match_indices("</");
+    let end = ends.find(|(at, _)| called(&after[at + 2..], name));
+    end.map_or(after.len(), |(at, _)| at)
+}
+
+fn called(rest: &str, name: &str) -> bool {
+    let end = |next: char| next.is_ascii_whitespace() || matches!(next, '/' | '>');
+    rest.strip_prefix(name)
+        .is_some_and(|rest| rest.starts_with(end))
 }
 
 fn closing(tag: &str) -> Option<usize> {

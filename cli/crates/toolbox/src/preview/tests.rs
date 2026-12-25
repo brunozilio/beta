@@ -13,6 +13,11 @@ fn only_whole_meta_tags_are_taken_out() {
             "<title>a</title><meta><style>a>b{}</style><meta>",
             "<title>a</title><style>a>b{}</style>",
         ),
+        ("<!-- <style> --><meta><p>b</p>", "<!-- <style> --><p>b</p>"),
+        ("<!-- it's <b --><meta><p>b</p>", "<!-- it's <b --><p>b</p>"),
+        ("<!-- <meta> --><p>b</p>", "<p>b</p>"),
+        ("<!--><p>b</p><meta><!-- c -->", "<!--><p>b</p><!-- c -->"),
+        ("<style>a{}</style\n><meta>", "<style>a{}</style\n>"),
     ] {
         assert_eq!(without_meta(html), left, "{html}");
     }
@@ -27,6 +32,10 @@ fn a_meta_tag_left_open_or_written_as_text_stays_and_is_refused() {
         "<STYLE>p::after{content:'<meta>'}</STYLE>",
         "<title><meta></title>",
         "<textarea><meta></textarea>",
+        "<textarea></textareaX><meta></textarea>",
+        "<textarea></textarea-x><meta></textarea>",
+        "<textarea></textarea_x><meta></textarea>",
+        "<!-- <meta>",
         "<p title=\"<meta>\">a</p>",
     ] {
         assert_eq!(without_meta(html), html);
