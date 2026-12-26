@@ -2,17 +2,18 @@
 set -eu
 
 scripts=$(cd "$(dirname "$0")" && pwd)
+folder=$(git rev-parse --path-format=absolute --git-common-dir)
+head=$(git rev-parse HEAD)
 if [ "${1:-}" != alone ]; then
-  one="$(git rev-parse --absolute-git-dir)/review.lock"
+  mkdir -p "$folder/reviews"
+  one="$folder/reviews/$head.lock"
   if command -v lockf >/dev/null; then
     exec lockf -k "$one" sh "$scripts/review.sh" alone
   fi
   exec flock -o "$one" sh "$scripts/review.sh" alone
 fi
 
-folder=$(git rev-parse --path-format=absolute --git-common-dir)
 branch=$(git symbolic-ref --short HEAD)
-head=$(git rev-parse HEAD)
 log="$folder/reviews.tsv"
 reader=$(git config deliver.reviewer || true)
 wait_seconds=${REVIEW_WAIT:-600}
@@ -57,9 +58,11 @@ serious)
     say "the serious points left are dismissed: $why"
     exit 0
   fi
-  cat "$points" 2>/dev/null || true
-  say "this commit was read and its serious points are still open" >&2
-  held
+  if [ -f "$points" ]; then
+    cat "$points"
+    say "this commit was read and its serious points are still open" >&2
+    held
+  fi
   ;;
 esac
 if [ "${DELIVER_REVIEW:-yes}" = no ]; then skipped "DELIVER_REVIEW is no" refused; fi
@@ -122,7 +125,6 @@ if [ "$serious" -eq 0 ]; then
   say "read in $took seconds, nothing serious"
   exit 0
 fi
-mkdir -p "$folder/reviews"
 cp "$work/points" "$points"
 noted serious "$serious" "$minor" "$took"
 say "$serious serious points in read $(stops) of $rounds; prove each one" >&2

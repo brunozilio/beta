@@ -65,10 +65,14 @@ mod tests {
         }
 
         fn read_with(&self, settings: &[(&str, &str)]) -> Output {
+            self.read_at("tree", settings)
+        }
+
+        fn read_at(&self, at: &str, settings: &[(&str, &str)]) -> Output {
             let mut command = Command::new("sh");
             Self::bare(&mut command)
                 .arg(rules::root().join("scripts/review.sh"))
-                .current_dir(self.folder.join("tree"))
+                .current_dir(self.folder.join(at))
                 .env_remove("DELIVER_REVIEW")
                 .envs(settings.iter().copied())
                 .output()
@@ -166,7 +170,7 @@ mod tests {
     }
 
     #[test]
-    fn two_deliveries_of_one_commit_at_once_share_one_read() {
+    fn two_deliveries_of_one_commit_at_once_share_one_read_even_from_two_worktrees() {
         if !has_jq() {
             return;
         }
@@ -175,12 +179,31 @@ mod tests {
         let folder = change.folder.to_string_lossy();
         let reader = format!("sh -c 'cat >/dev/null; sleep 2; cat \"{folder}/answer\"'");
         change.git("tree", &["config", "deliver.reviewer", &reader]);
+        change.git("tree", &["worktree", "add", "-q", "-b", "twin", "../twin"]);
+        let change = &change;
         let went = std::thread::scope(|scope| {
-            let both = [scope.spawn(|| change.read()), scope.spawn(|| change.read())];
-            both.map(|one| one.join().unwrap())
+            let both = ["tree", "twin"].map(|at| scope.spawn(move || change.read_at(at, &[])));
+            both.map(|one| one.join().unwrap().status.success())
         });
         assert_eq!(went, [false, false]);
         assert_eq!(change.outcomes(), ["serious"]);
+    }
+
+    #[test]
+    fn a_stop_whose_points_were_not_kept_is_read_again() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("older");
+        change.answers(GRAVE);
+        assert!(!change.read());
+        for kept in std::fs::read_dir(change.folder.join("tree/.git/reviews")).unwrap() {
+            std::fs::remove_file(kept.unwrap().path()).unwrap();
+        }
+        let again = change.read_with(&[]);
+        assert!(!again.status.success());
+        assert!(String::from_utf8_lossy(&again.stdout).contains("Loses the file"));
+        assert_eq!(change.outcomes(), ["serious", "serious"]);
     }
 
     #[test]
