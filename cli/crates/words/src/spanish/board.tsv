@@ -1220,6 +1220,8 @@ With no browser	Sin navegador
 Needs Docker or Podman	Necesita Docker o Podman
 Moves by itself after 15 minutes	Se mueve sola después de 15 minutos
 Tasks at the same time	Tareas al mismo tiempo
+{} of {} in use	{} de {} en uso
+{} in use	{} en uso
 Search settings	Buscar ajuste
 AI models	Modelos de IA
 Tools	Herramientas

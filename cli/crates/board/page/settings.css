@@ -260,11 +260,12 @@
 .wk-add .app-way { margin: 0; }
 .wk-add .app-way strong { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--type-ui); font-weight: 500; }
 .wk-add .cn-in { justify-content: space-between; }
+.wk-use { flex: none; width: 120px; display: grid; gap: 6px; font-size: var(--type-meta); line-height: 18px; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .wk-link { font-size: var(--type-meta); font-weight: 400; color: var(--link); }
 @media (max-width: 700px) {
   .wk-line { flex-wrap: wrap; }
   .wk-line .set-two { flex: 1 1 calc(100% - 60px); }
-  .wk-line .sv-step { margin-right: auto; }
+  .wk-line .wk-use { flex: 1 1 80px; }
 }
 section.app-way { gap: 0; margin: 0; }
 
