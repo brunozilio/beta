@@ -766,6 +766,10 @@ fn a_permission_or_a_question_cut_by_a_restart_is_asked_again_and_never_taken_as
         let asked = until(&board, id, |card| asks(card).len() == 2);
         assert_eq!(asks(&asked), ["expired", "pending"]);
         assert_eq!((text(&asked, "state"), restarts(&asked)), ("waiting", 1));
+        let number = crate::value::whole(list(&asked, "items").last().unwrap(), "asked").unwrap();
+        let stale = format!(r#"{{"asked":{number},"choice":"yes"}}"#);
+        let line = format!("POST /api/cards/{id}/answer");
+        assert_eq!(call(&board, &admin(), (&line, &stale)).0, 409);
     }
     assert_eq!(runs(&folder), before + 2);
     board.stop();

@@ -37,6 +37,18 @@ pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
     waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
 }
 
+pub fn meant(card: &Card, asked: i64, item: &str) -> bool {
+    let same = |each: &&Value| text(each, "kind") == "ask" && whole(each, "asked") == Some(asked);
+    let Some(ask) = pending(card, Some(asked)) else {
+        return true;
+    };
+    let mut before = card.items().iter().filter(same);
+    match item {
+        "" => !before.any(|each| text(each, "status") == "expired"),
+        item => text(ask, "id") == item,
+    }
+}
+
 pub fn reserve(card: &mut Card, id: &str) -> bool {
     let waits = |item: &Value| text(item, "id") == id && text(item, "status") == "pending";
     card.items().iter().any(waits) && card.mark(id, "answered", None)

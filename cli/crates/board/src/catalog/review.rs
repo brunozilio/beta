@@ -48,6 +48,11 @@ pub const ALL: &[Action] = &[
                 "The number of the question, from get_task",
             ),
             may(
+                "item",
+                Kind::Text,
+                "The id of what you read there, so only that is answered",
+            ),
+            may(
                 "choice",
                 Kind::Pick(&["yes", "always", "rule", "instead", "no"]),
                 "For a permission; instead needs a text",

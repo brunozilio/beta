@@ -63,7 +63,7 @@ function head(item) {
 }
 
 async function answer(item, body) {
-  return attempt(() => api("POST", `/api/cards/${item.card.id}/answer`, { asked: item.ask.asked, ...body }));
+  return attempt(() => api("POST", `/api/cards/${item.card.id}/answer`, { asked: item.ask.asked, item: item.ask.id, ...body }));
 }
 
 function permission(item, held) {

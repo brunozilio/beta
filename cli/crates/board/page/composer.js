@@ -558,7 +558,7 @@ function createDock() {
     const alone = text && !images?.length;
     if (planWaits(card) && alone && !isCommand(text)) return judge(id, "keep", text);
     const asking = pendingAsk(card);
-    if (asking?.ask === "permission" && alone) return attempt(() => api("POST", `/api/cards/${id}/answer`, { asked: asking.asked, choice: "instead", text }));
+    if (asking?.ask === "permission" && alone) return attempt(() => api("POST", `/api/cards/${id}/answer`, { asked: asking.asked, item: asking.id, choice: "instead", text }));
     return attempt(() => api("POST", `/api/cards/${id}/message`, { id: name, text, images, effort }));
   }
 
