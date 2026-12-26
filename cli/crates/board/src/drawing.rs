@@ -1,10 +1,14 @@
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, whole, within};
+pub use grafting::{ungrafted, untold};
 use json::Value;
 pub use sealing::{fits, sealed, unsealed};
-use toolbox::drawing::{Drawing, TOOL};
+use toolbox::{drawing, prototype};
 
+mod grafting;
 mod keeping;
+mod prompts;
+mod prototyped;
 mod sealing;
 mod serving;
 
@@ -15,8 +19,12 @@ const PICKS: &str = "picks";
 const PICKED: &str = "picked";
 const LEFT: &str = "left";
 
+fn ours(tool: &str) -> bool {
+    [drawing::TOOL, prototype::TOOL].contains(&tool)
+}
+
 pub fn is(item: &Value) -> bool {
-    text(item, "kind") == "tool" && text(item, "name") == TOOL
+    text(item, "kind") == "tool" && ours(text(item, "name"))
 }
 
 fn input<'a>(item: &'a Value, name: &str) -> &'a [Value] {
@@ -36,19 +44,21 @@ pub fn latest(card: &Card) -> Option<&Value> {
     items.find(|item| is(item) && !file(item).is_empty() && !refused(item))
 }
 
-fn summed(name: &str, drawing: &Drawing) -> Value {
+type Named<'a> = (&'a str, Vec<&'a str>);
+
+fn summed(name: &str, (width, height): (usize, usize), decisions: &[Named]) -> Value {
     let figure = |size: usize| Value::Number(size as f64);
-    let decisions = drawing.decisions.iter().map(|decision| {
-        let options = decision.options.iter().map(|idea| string(&idea.name));
+    let decisions = decisions.iter().map(|(name, options)| {
+        let options = options.iter().map(|option| string(*option));
         object(vec![
-            ("name", string(&decision.name)),
+            ("name", string(*name)),
             ("options", Value::Array(options.collect())),
         ])
     });
     object(vec![
         (FILE, string(name)),
-        ("width", figure(drawing.width)),
-        ("height", figure(drawing.height)),
+        ("width", figure(width)),
+        ("height", figure(height)),
         ("decisions", Value::Array(decisions.collect())),
     ])
 }
@@ -128,12 +138,15 @@ fn covers(item: &Value, questions: &[Value]) -> bool {
 }
 
 pub fn asked(items: &[Value], event: &Value) -> Option<Value> {
-    if text(event, "tool") != TOOL {
+    let tool = text(event, "tool");
+    if !ours(tool) {
         return None;
     }
     let questions = list(event, "questions");
     let own = |item: &&Value| {
-        is(item) && runs(item) && unasked(items, text(item, "id")) && covers(item, questions)
+        let id = text(item, "id");
+        let runs = is(item) && text(item, "name") == tool && runs(item);
+        runs && unasked(items, id) && covers(item, questions)
     };
     items.iter().rev().find(own)?.get("id").cloned()
 }
@@ -251,6 +264,16 @@ fn unpick(item: &mut Value, (at, option): (usize, usize), before: Option<usize>)
         picks[at] = before;
         keep(item, &picks);
     }
+}
+
+pub fn picture(card: &Card) -> Option<String> {
+    let item =
+        latest(card).filter(|item| text(item, "name") == prototype::TOOL && complete(item))?;
+    let sizes = input(item, "decisions").iter().zip(picks(item));
+    let at = sizes.fold(0, |at, (decision, pick)| {
+        at * list(decision, "options").len() + pick.unwrap_or(0)
+    });
+    crate::images::names(item).get(at).cloned()
 }
 
 fn numbered(body: &Value, name: &str) -> Option<usize> {

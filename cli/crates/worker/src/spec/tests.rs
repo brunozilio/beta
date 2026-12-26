@@ -1,4 +1,6 @@
 use super::Spec;
+use local::capture::Shot;
+use local::sandbox::Posture;
 
 pub(crate) fn spec() -> Spec {
     Spec {
@@ -33,6 +35,39 @@ fn a_command_that_could_reach_the_worker_s_own_machine_is_refused() {
     ];
     for change in odd {
         let mut asked = spec();
+        change(&mut asked);
+        assert!(Spec::read(&asked.value()).is_err(), "{asked:?}");
+    }
+}
+
+fn draft() -> Spec {
+    Spec {
+        posture: Posture::Draft,
+        shot: Some(Shot {
+            port: 5173,
+            path: "/a?p=1".to_string(),
+            width: 1280,
+            height: 800,
+        }),
+        ..spec()
+    }
+}
+
+#[test]
+fn a_draft_crosses_whole_and_an_older_worker_reads_it_as_frozen() {
+    let told = draft().value();
+    assert_eq!(Spec::read(&told).unwrap(), draft());
+    assert_eq!(told.get("frozen"), Some(&json::Value::Bool(true)));
+}
+
+#[test]
+fn a_picture_is_taken_only_in_a_draft_and_of_a_page_there() {
+    let odd: [fn(&mut Spec); 2] = [
+        |spec| spec.posture = Posture::Open,
+        |spec| spec.shot.as_mut().unwrap().path = "@evil.example".to_string(),
+    ];
+    for change in odd {
+        let mut asked = draft();
         change(&mut asked);
         assert!(Spec::read(&asked.value()).is_err(), "{asked:?}");
     }

@@ -1,6 +1,6 @@
 use super::{End, Hub, Link, Seen};
 use crate::spec::plain;
-use crate::value::{number, object, string, text};
+use crate::value::{number, object, string, text, texts};
 use encoding::base64::encode;
 use json::Value;
 use std::collections::VecDeque;
@@ -11,6 +11,7 @@ const LOOK: Duration = Duration::from_secs(1);
 const PIECE: usize = 2 * 1024 * 1024;
 const NAME: usize = 60;
 const LACKS: usize = 200;
+const KNOWS: usize = 16;
 
 pub type Answer = (u16, Value);
 
@@ -30,6 +31,11 @@ fn lacks(body: &Value) -> String {
     let lacks = text(body, "lacks");
     let lacks = lacks.chars().filter(|each| !each.is_control());
     lacks.take(LACKS).collect()
+}
+
+fn knows(body: &Value) -> Vec<String> {
+    let known = texts(body, "knows").into_iter();
+    known.filter(|each| plain(each)).take(KNOWS).collect()
 }
 
 fn named(body: &Value) -> String {
@@ -65,6 +71,7 @@ impl Hub {
             processor: number(asked, "processor").min(100),
             used: number(asked, "used"),
             lacks: lacks(asked),
+            knows: knows(asked),
         };
         if !plain(&id) || !plain(&boot) {
             return false;

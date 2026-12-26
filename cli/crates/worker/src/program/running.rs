@@ -4,9 +4,10 @@ use crate::spec::Spec;
 use crate::value::{figure, holds, object, string, text};
 use encoding::base64::decode;
 use json::Value;
-use local::sandbox::{Beyond, inside};
+use local::capture;
+use local::sandbox::inside;
 use std::io::{Read, Write};
-use std::process::{Child, ChildStdin, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -20,10 +21,12 @@ const GATHER: Duration = Duration::from_millis(40);
 const LOOK: Duration = Duration::from_millis(100);
 const FAILED: i32 = 125;
 
+type Ending = Box<dyn Fn() + Send>;
+
 #[derive(Default)]
 pub struct Running {
     stopped: AtomicBool,
-    beyond: Mutex<Option<Beyond>>,
+    ending: Mutex<Option<Ending>>,
 }
 
 fn fed(line: &Line, run: &str, mut input: ChildStdin) {
@@ -72,9 +75,9 @@ fn heard(output: &mut impl Read, sender: &SyncSender<Vec<u8>>) {
 impl Running {
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::SeqCst);
-        let beyond = self.beyond.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(beyond) = beyond.as_ref() {
-            beyond.end();
+        let ending = self.ending.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(end) = ending.as_ref() {
+            end();
         }
     }
 
@@ -84,6 +87,13 @@ impl Running {
 
     fn began(&self, (houses, run): (&Houses, &str), spec: &Spec) -> Result<Child, String> {
         let container = houses.house(spec)?;
+        if let Some(shot) = &spec.shot {
+            capture::ready(&houses.runtime, &|| self.stopped())?;
+            let mark = format!("{}={}", houses.label, spec.task);
+            let place = (houses.runtime.as_str(), container.as_str());
+            let (line, once) = capture::command(place, (&spec.user, &[mark]), shot)?;
+            return self.spawned(line, Box::new(move || once.end()));
+        }
         let env: Vec<(&str, &str)> = spec
             .env
             .iter()
@@ -91,14 +101,18 @@ impl Running {
             .collect();
         let place = (houses.runtime.as_str(), container.as_str(), run);
         let said = (spec.script.as_str(), spec.command.as_str());
-        let (mut line, beyond) = inside(place, said, (&spec.folder, &env));
+        let (line, beyond) = inside(place, said, (&spec.folder, &env));
+        self.spawned(line, Box::new(move || beyond.end()))
+    }
+
+    fn spawned(&self, mut line: Command, ending: Ending) -> Result<Child, String> {
         let child = line
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|error| format!("cannot run {}: {error}", houses.runtime))?;
-        *self.beyond.lock().unwrap_or_else(PoisonError::into_inner) = Some(beyond);
+            .map_err(|error| format!("cannot run the containers of this machine: {error}"))?;
+        *self.ending.lock().unwrap_or_else(PoisonError::into_inner) = Some(ending);
         if self.stopped() {
             self.stop();
         }

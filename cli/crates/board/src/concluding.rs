@@ -104,6 +104,9 @@ impl Flow {
         if queued(&card) {
             return Ok(());
         }
+        if card.is("state", "idle") && self.uncleaned(&card) {
+            return Ok(());
+        }
         let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
         match pull && card.is("state", "idle") {
             true => {

@@ -1,4 +1,5 @@
 use crate::card::{Card, spoken};
+use crate::drawing::untold;
 use crate::fixing::{attempt, spoken_over};
 use crate::flow::Flow;
 use crate::images;
@@ -226,6 +227,7 @@ impl Flow {
         let commands = commanded(&words);
         if !commands && building(&self.card(id)?) {
             self.renews(id)?;
+            self.grafts(id);
         }
         let card = self.card(id)?;
         let taken = tasks::snapshot(&self.programs, &card);
@@ -252,13 +254,15 @@ impl Flow {
             true => standing(&self.programs, &card),
             false => String::new(),
         };
-        let drawn = if fresh {
+        let (drawn, shots) = if fresh || untold(&card) {
             self.drawn(&card)
         } else {
-            String::new()
+            Default::default()
         };
+        let images = [images, shots].concat();
         let told = following(&card, (&words, &standing), project.as_ref());
         self.turn(id, informed(&card, told) + &drawn, &images)?;
+        self.grafts_told(id);
         if let Some((what, line)) = fix {
             self.tells_fix(id, (what, &line));
         }
@@ -268,6 +272,7 @@ impl Flow {
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {
         rework::resumed(&self.store, id);
+        self.grafts(id);
         let card = self.card(id)?;
         let project = self.projects.of(&card);
         let prompt = match card.text("session") {
@@ -276,7 +281,10 @@ impl Flow {
             }
             _ => work.to_string(),
         };
-        self.turn(id, prompt + &self.drawn(&card), &[])
+        let (drawn, shots) = self.drawn(&card);
+        self.turn(id, prompt + &drawn, &shots)?;
+        self.grafts_told(id);
+        Ok(())
     }
 }
 

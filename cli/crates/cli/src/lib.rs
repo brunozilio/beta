@@ -8,6 +8,7 @@ mod installer;
 pub mod installing;
 pub mod mail;
 pub mod print;
+mod prototype;
 pub mod served;
 pub mod service;
 pub mod signin;

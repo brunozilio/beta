@@ -22,8 +22,9 @@ fn a_plan_is_asked_for_with_the_task_the_project_and_where_the_work_lives() {
     assert!(asked.contains(":\n1. uses sh\n\nWhen you learn"));
     assert!(asked.contains("`remember <number>: <fact>`") && asked.contains("`forget: <number>`"));
     assert!(asked.contains("one git worktree per repository") && asked.contains("Conventional"));
-    assert!(asked.contains("Only a screen of the product is drawn"));
-    assert!(asked.contains("never call it for a document, a README"));
+    assert!(asked.contains("with Prototype when it is offered"));
+    assert!(asked.contains("Only a screen of the product is shown so"));
+    assert!(asked.contains("never do it for a document, a README"));
     let loose = planning(&card, None);
     assert!(loose.contains("belongs to no project") && !loose.contains("Conventional"));
     let scored = "DD6: I1 D1 S1 T1 P1 B1 = 6, skip";

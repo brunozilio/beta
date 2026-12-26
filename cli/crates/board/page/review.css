@@ -206,6 +206,7 @@
 .rv-shot-title { margin: 0 0 10px; font-size: var(--type-ui); font-weight: 500; color: var(--text); }
 .rv-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 900px; }
 .rv-pair.alone { grid-template-columns: minmax(0, 442px); }
+.rv-pair.three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1040px; }
 .rv-shot { position: relative; display: grid; }
 .rv-shot-frame { position: relative; margin: 0; border-radius: 14px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--ring); overflow: hidden; transition: transform var(--press) var(--ease-out); }
 .rv-screen-bar { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: var(--bg-selected); }

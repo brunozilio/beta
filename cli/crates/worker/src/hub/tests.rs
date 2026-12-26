@@ -1,8 +1,9 @@
-use super::{End, Hub, Said};
+use super::{Closed, End, Hub, Said};
 use crate::spec::Spec;
 use crate::spec::tests::spec;
 use crate::value::{number, object, string, text};
 use json::Value;
+use local::sandbox::Posture;
 use std::time::Duration;
 
 const SOON: Duration = Duration::from_millis(50);
@@ -36,7 +37,7 @@ fn order(each: &Value) -> &Value {
 #[test]
 fn a_command_goes_to_its_worker_and_its_output_and_status_come_back() {
     let hub = Hub::default();
-    assert!(hub.open("w", &spec()).is_none());
+    assert!(hub.open("w", &spec()).is_err());
     joined(&hub);
     let handle = hub.open("w", &spec()).unwrap();
     let asked = orders(&hub, &said("w", "b1", 0.0));
@@ -121,4 +122,26 @@ fn a_worker_reaches_only_its_own_commands() {
         410
     );
     assert_eq!(handle.next(SOON), None);
+}
+
+#[test]
+fn a_draft_never_reaches_a_worker_that_does_not_know_it() {
+    let hub = Hub::default();
+    joined(&hub);
+    let draft = Spec {
+        posture: Posture::Draft,
+        ..spec()
+    };
+    let Err(Closed::Old(why)) = hub.open("w", &draft) else {
+        panic!("an older worker took a draft");
+    };
+    assert!(why.contains("Mac") && why.contains("update"), "{why}");
+    assert!(orders(&hub, &said("w", "b1", 0.0)).is_empty());
+    let Value::Object(mut newer) = said("w", "b1", 0.0) else {
+        return;
+    };
+    let knows = Value::Array(vec![string("draft")]);
+    newer.push(("knows".to_string(), knows));
+    hub.arrived("l", &Value::Object(newer));
+    assert!(hub.open("w", &draft).is_ok());
 }

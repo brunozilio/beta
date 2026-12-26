@@ -146,6 +146,9 @@ impl Flow {
                 issuing::due(card, Stage::Finished, None);
             }
         });
+        if before == "planning" && column != before {
+            self.unprototyped(id);
+        }
         if before == "backlog" && column == "planning" && !self.runner.running(id) {
             self.start(id, (String::new(), true));
         }
@@ -218,15 +221,23 @@ impl Flow {
             self.planned(&card, ended);
             return Ok(());
         }
+        self.goes_on(&card, result.unwrap_or(""))
+    }
+
+    fn goes_on(&self, card: &Card, result: &str) -> Result<(), String> {
+        let id = card.id();
+        if self.uncleaned(card) {
+            return Ok(());
+        }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
             self.delivery.publish(self, id)?;
             return match card.is("column", "working") {
-                true => self.delivery.deliver(self, id, result.unwrap_or("")),
+                true => self.delivery.deliver(self, id, result),
                 false => Ok(()),
             };
         }
         let builds = card.is("column", "working") && card.is("planState", "accepted");
-        if builds || reviews(&card) || self.regrown(&card) {
+        if builds || reviews(card) || self.regrown(card) {
             return self.begin_review(id);
         }
         Ok(())

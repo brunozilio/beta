@@ -1,8 +1,8 @@
 use crate::jobs::Jobs;
 use crate::process::Opened;
-use crate::sandbox::{Beyond, Sandbox};
+use crate::sandbox::{Beyond, Postures, Sandbox};
 pub use crate::started::Grant;
-use crate::started::{Started, stop_group};
+use crate::started::{Started, stop_group, timed_out};
 use sdk::ports::{self, Job, Output, Printed, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
@@ -18,7 +18,7 @@ const REPORT: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
-const NO_FROZEN: &str =
+const NO_SANDBOX: &str =
     "plan mode runs commands only in a sandbox; turn the sandbox on, or wait for the approval";
 const STOPPED: i32 = 130;
 
@@ -38,8 +38,7 @@ enum Streams {
 pub struct Shell {
     jobs: Jobs,
     environment: Vec<(String, String)>,
-    sandbox: Option<Sandbox>,
-    frozen: Option<Sandbox>,
+    postures: Option<Postures>,
     grant: Grant,
 }
 
@@ -53,10 +52,13 @@ impl Shell {
 
     pub fn confined(self, sandbox: Sandbox) -> Shell {
         Shell {
-            frozen: Some(sandbox.frozen()),
-            sandbox: Some(sandbox),
+            postures: Some(Postures::of(sandbox)),
             ..self
         }
+    }
+
+    pub fn draft(&self) -> Option<Sandbox> {
+        self.postures.as_ref().map(|each| each.draft.clone())
     }
 
     pub fn grant(&self) -> Grant {
@@ -69,14 +71,14 @@ impl Shell {
         folder: &str,
         env: &[(&str, &str)],
     ) -> Result<(Command, Option<Beyond>), String> {
-        let frozen = toolbox::tasks::frozen();
-        if env.iter().any(|(name, _)| *name == frozen) {
-            let sandbox = self.frozen.as_ref().ok_or(NO_FROZEN)?;
+        let postures = self.postures.as_ref();
+        if let Some(marked) = Postures::marked(env) {
+            let sandbox = postures.ok_or(NO_SANDBOX)?.at(marked);
             return sandbox.command((script, command), folder, env);
         }
         let ours = self.grant.taken(command);
-        if let Some(sandbox) = self.sandbox.as_ref().filter(|_| !ours) {
-            return sandbox.command((script, command), folder, env);
+        if let Some(postures) = postures.filter(|_| !ours) {
+            return postures.open.command((script, command), folder, env);
         }
         let mut line = Command::new("/bin/sh");
         line.args(["-c", script, "sh", command])
@@ -97,7 +99,7 @@ impl Shell {
         if command.trim().is_empty() || command.contains('\0') {
             return Err("the command is empty or has a NUL byte; give a command line".to_string());
         }
-        if self.sandbox.is_none() && !Path::new(folder).is_dir() {
+        if self.postures.is_none() && !Path::new(folder).is_dir() {
             return Err(format!(
                 "{folder} is not a folder; run the command in an existing folder"
             ));
@@ -191,8 +193,8 @@ impl Shell {
         timeout_ms: u64,
         watch: &Watch,
     ) -> Result<Output, String> {
-        if let Some(sandbox) = &self.sandbox {
-            sandbox.awaited(watch.stop)?;
+        if let Some(postures) = &self.postures {
+            postures.open.awaited(watch.stop)?;
         }
         let mut child = self.spawn(command, folder, env, Streams::Merged)?;
         let (heard, reader) = collect(&mut child)?;
@@ -211,16 +213,6 @@ impl Shell {
             Ended::TimedOut => Err(timed_out(timeout_ms, &text)),
         }
     }
-}
-
-fn timed_out(timeout_ms: u64, text: &str) -> String {
-    let said = format!(
-        "the command timed out after {timeout_ms} ms and was killed; raise the timeout or run something shorter"
-    );
-    if text.trim().is_empty() {
-        return said;
-    }
-    format!("{said}; it printed this before:\n{text}")
 }
 
 impl ports::Shell for Shell {
@@ -280,7 +272,7 @@ impl ports::Shell for Shell {
     }
 
     fn keep(&self, text: &str) -> Option<String> {
-        match self.sandbox {
+        match self.postures {
             Some(_) => None,
             None => crate::kept::keep(text),
         }

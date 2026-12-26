@@ -24,6 +24,7 @@ const LOOKS: [(&str, &[&str]); 12] = [
             "monitor {} ({}): {} new line{}",
             "Compaction skipped: {}",
             "The review map was not kept: {}",
+            "The prototype's code was not left to read: {}",
             "The review map named {}, which is not among the task's changes{}",
             "A capture was left out of the review map: {}",
             "A hook changed the arguments of {} into text that is not JSON{}",

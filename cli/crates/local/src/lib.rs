@@ -1,5 +1,7 @@
+pub mod beneath;
 pub mod browser;
 pub mod callback;
+pub mod capture;
 pub use machine::{clock, http, log, private_folder, random};
 pub mod environment;
 pub mod files;

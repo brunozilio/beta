@@ -1,7 +1,8 @@
-use super::Sandbox;
+use super::{Posture, Sandbox};
+use crate::capture::Shot;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -72,7 +73,11 @@ impl Sandbox {
         let mut line = Command::new(program.ok_or("no program runs commands on a worker")?);
         line.args(["worker", "run", &worker.id, &worker.name, &self.root]);
         line.args([folder, &self.settings.image, script, command]);
-        line.args(["--frozen"].iter().filter(|_| self.frozen));
+        line.args(match self.posture {
+            Posture::Open => None,
+            Posture::Frozen => Some("--frozen"),
+            Posture::Draft => Some("--draft"),
+        });
         let offline = self.settings.network == super::network::Network::Off;
         line.args(["--offline"].iter().filter(|_| offline));
         for folder in &self.settings.mounts {
@@ -84,6 +89,20 @@ impl Sandbox {
             line.args(["--env", name]).env(name, value);
         }
         Ok(line)
+    }
+
+    pub(crate) fn pictured(&self, shot: &Shot) -> Result<Option<Command>, String> {
+        let Some(worker) = self.away.as_ref().and_then(Away::worker) else {
+            return Ok(None);
+        };
+        let mut line = self.sent(&worker, ("", ""), &self.root, &[])?;
+        let sizes = [shot.width, shot.height].map(|size| size.to_string());
+        line.args(["--shot", &shot.port.to_string(), &shot.path])
+            .args(sizes)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        Ok(Some(line))
     }
 }
 

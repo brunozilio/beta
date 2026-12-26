@@ -1,8 +1,10 @@
 mod archive;
+#[cfg(any(test, feature = "testing"))]
+pub mod bridge;
 pub mod errand;
 mod frames;
 pub mod hub;
-mod laying;
+pub mod laying;
 pub mod program;
 pub mod relay;
 mod scripts;

@@ -5,6 +5,11 @@ pub const BOARD: &str = "board";
 pub const FOLDER: &str = "tasks";
 pub const REVIEWED: &str = "reviewed";
 pub const LOGS: &str = "logs";
+const PROTOTYPE: &str = "prototype";
+const PROTOTYPES: &str = "prototypes";
+const COPIES: &str = "copies";
+const SHOWN: &str = "shown";
+pub const ANSWER: &str = "answer";
 
 pub fn variable() -> String {
     sys::brand::variable("TASK")
@@ -12,6 +17,27 @@ pub fn variable() -> String {
 
 pub fn frozen() -> String {
     sys::brand::variable("FROZEN")
+}
+
+pub fn draft() -> String {
+    sys::brand::variable("DRAFT")
+}
+
+pub fn prototype(root: &Path) -> PathBuf {
+    root.join(crate::brand::folder()).join(PROTOTYPE)
+}
+
+pub fn prototypes(board: &Path, root: &Path) -> PathBuf {
+    let task = root.file_name().unwrap_or_default();
+    board.join(PROTOTYPES).join(task)
+}
+
+pub fn copies(board: &Path, root: &Path) -> PathBuf {
+    prototypes(board, root).join(COPIES)
+}
+
+pub fn shown(board: &Path, root: &Path) -> PathBuf {
+    prototypes(board, root).join(SHOWN)
 }
 
 pub fn repositories(home: &Path, root: &Path) -> Vec<String> {

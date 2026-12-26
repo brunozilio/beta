@@ -1,4 +1,5 @@
 use crate::card::Card;
+use crate::drawing::ungrafted;
 use crate::flow::Flow;
 use crate::rewind::Rewound;
 use crate::tasks;
@@ -44,6 +45,7 @@ impl Flow {
             self.runner.halt(id);
         }
         let kept = tasks::rewind(&self.programs, &card, &at)?;
+        self.store.edit(id, ungrafted);
         self.note(id, "Code rewind successful");
         if !kept.is_empty() {
             let kept = kept.join(", ");

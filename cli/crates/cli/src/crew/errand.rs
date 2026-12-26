@@ -1,3 +1,5 @@
+use local::capture::Shot;
+use local::sandbox::Posture;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -5,6 +7,22 @@ use worker::Spec;
 use worker::errand::Errand;
 
 const WRONG: &str = "this word is how the program sends a task's command to a worker";
+
+fn shot<'a>(rest: &mut impl Iterator<Item = &'a String>) -> Result<Shot, String> {
+    let mut next = || rest.next().ok_or(WRONG);
+    let (port, path) = (next()?.parse(), next()?.clone());
+    let (width, height) = (next()?.parse(), next()?.parse());
+    let (Ok(port), Ok(width), Ok(height)) = (port, width, height) else {
+        return Err(WRONG.to_string());
+    };
+    let shot = Shot {
+        port,
+        path,
+        width,
+        height,
+    };
+    shot.checked().map(|()| shot)
+}
 
 pub fn read(words: &[String]) -> Result<Errand, String> {
     let [
@@ -31,7 +49,9 @@ pub fn read(words: &[String]) -> Result<Errand, String> {
     let (mut brought, mut rest) = (Vec::new(), rest.iter());
     while let Some(word) = rest.next() {
         match word.as_str() {
-            "--frozen" => spec.frozen = true,
+            "--frozen" => spec.posture = Posture::Frozen,
+            "--draft" => spec.posture = Posture::Draft,
+            "--shot" => spec.shot = Some(shot(&mut rest)?),
             "--offline" => spec.offline = true,
             "--with" => brought.push(PathBuf::from(rest.next().ok_or(WRONG)?)),
             "--env" => {

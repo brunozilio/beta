@@ -1,5 +1,6 @@
 pub const STATE: &str = "/.sync";
 pub const STALE: i32 = 97;
+pub const LARGE: i32 = 96;
 
 const LISTS: &str = r##"set -f
 S=/.sync
@@ -7,13 +8,25 @@ export LC_ALL=C GIT_OPTIONAL_LOCKS=0
 umask 022
 each() { xargs -0 -r stat -c "%f %s %.9Y %.9Z|$1%n" -- 2>/dev/null; }
 inside() { printf '%s' "$1" | sed 's/%/%%/g'; }
+drafted() {
+  [ -n "$PROTOTYPE" ] && [ -d "$PROTOTYPE" ] && [ ! -h "$PROTOTYPE" ] || return 0
+  t=$(printf '%s\n' "$TREES" | head -n 1)
+  g=$(cd "$t" && git -c safe.directory='*' rev-parse --absolute-git-dir) || return 0
+  ( cd "$PROTOTYPE" && git -c core.fsmonitor=false -c safe.directory='*' --git-dir "$g" --work-tree . ls-files -z -co --exclude-standard | each "$(inside "$PROTOTYPE")/" )
+  printf '%s\n' "$TREES" | while IFS= read -r t; do
+    p="$PROTOTYPE/${t##*/}"
+    [ -n "$t" ] && [ -d "$p" ] && [ ! -h "$p" ] || continue
+    ( cd "$t" && git -c core.fsmonitor=false -c safe.directory='*' ls-files -z -c ) | ( cd "$p" && each "$(inside "$p")/" )
+  done
+}
 list() {
   printf '%s\n' "$TREES" | while IFS= read -r t; do
     [ -n "$t" ] || continue
     ( cd "$t" && git -c core.fsmonitor=false -c safe.directory='*' ls-files -z -co --exclude-standard | each "$(inside "$t")/" )
   done
   if [ -n "$LOOSE" ]; then
-    find "$LOOSE" -mindepth 1 -type d -exec test -e '{}/.git' ';' -prune -o '(' -type f -o -type l ')' -print0 | each ''
+    find "$LOOSE" -mindepth 1 -type d '(' -path "$PROTOTYPE" -o -exec test -e '{}/.git' ';' ')' -prune -o '(' -type f -o -type l ')' -print0 | each ''
+    drafted
   fi
   printf '%s\n' "$GITS" | while IFS= read -r g; do
     [ -e "$g" ] || continue
@@ -53,6 +66,10 @@ printf '%s' "$GENERATION" > "$S/generation"
 const BRINGS: &str = r##"[ "$(cat "$S/generation" 2>/dev/null)" = "$GENERATION" ] || exit 97
 listed > "$S/next"
 comm -13 "$S/seen" "$S/next" | names > "$S/names"
+if [ -n "$MOST" ]; then
+  size=$(comm -13 "$S/seen" "$S/next" | awk 'index($0, "|" ENVIRON["PROTOTYPE"] "/") { all += $2 } END { printf "%d", all }')
+  [ "$size" -le "$MOST" ] || { rm -f "$S/next"; exit 96; }
+fi
 names < "$S/seen" > "$S/before"
 names < "$S/next" | comm -23 "$S/before" - > "$S/gone"
 sed 's|^/||' "$S/names" | tr '\n' '\0' > "$S/members"

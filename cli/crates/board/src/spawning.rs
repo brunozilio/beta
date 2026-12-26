@@ -89,6 +89,9 @@ impl Runner {
 impl Flow {
     pub(crate) fn turn(&self, id: &str, prompt: String, images: &[String]) -> Result<(), String> {
         let card = self.card(id)?;
+        if !matches!(card.text("column"), "backlog" | "planning") {
+            self.unprototyped(id);
+        }
         let opening = match card.text("session").is_empty() {
             true => images::names(&card.0),
             false => Vec::new(),

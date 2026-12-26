@@ -1,4 +1,4 @@
-use crate::spec::Spec;
+use crate::spec::{DRAFT, Spec};
 use crate::value::{figure, number, object, string, text};
 use houses::Houses;
 use json::Value;
@@ -11,6 +11,7 @@ use std::time::Duration;
 mod gauge;
 mod houses;
 mod line;
+mod mounting;
 mod running;
 mod stock;
 
@@ -90,6 +91,8 @@ impl Worker {
             houses: Arc::clone(&houses),
             runs: Runs::default(),
         };
+        let drafts = mounting::parts((&self.runtime, &houses.label));
+        let knows: Vec<Value> = drafts.then(|| string(DRAFT)).into_iter().collect();
         let boot = crate::relay::random()?;
         let (mut heard, mut reached) = (0, None);
         loop {
@@ -104,6 +107,7 @@ impl Worker {
                 ("used", figure(used)),
                 ("heard", figure(heard)),
                 ("lacks", string(&houses.stock.lacking())),
+                ("knows", Value::Array(knows.clone())),
             ]);
             match line.ask("next", &asked) {
                 Ok(told) => {

@@ -45,6 +45,8 @@ test("only a cluster with captures or flows offers those tabs, and stepping stay
   assert.deepEqual(tabsOf(clusters[0]).map(([id]) => id), ["code"]);
   assert.deepEqual(tabsOf(clusters[1]).map(([id]) => id), ["code", "preview", "flows"]);
   assert.deepEqual(picturesOf(clusters[1]).map((each) => `${each.index}:${each.side}:${each.name}`), ["0:before:a.png", "0:after:b.png", "1:after:c.png"]);
+  const picked = { captures: [{ before: "a.png", after: "b.png", picked: "p.png" }, { picked: "q.png" }] };
+  assert.deepEqual(picturesOf(picked).map((each) => `${each.index}:${each.side}`), ["0:before", "0:picked", "0:after", "1:picked"]);
   assert.equal(stepped(3, 2, 1), 2);
   assert.equal(stepped(3, 0, -1), 0);
   assert.equal(stepped(3, 1, 1), 2);

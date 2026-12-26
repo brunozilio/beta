@@ -1,3 +1,4 @@
+use super::grafting::grafted;
 use super::{ASKS, FILE, input, is, keep, latest, picks, summed};
 use crate::card::Card;
 use crate::flow::Flow;
@@ -8,17 +9,36 @@ use crate::value::{object, set, string, text};
 use json::Value;
 use std::fs;
 use std::path::Path;
-use toolbox::drawing::{Drawing, read};
+use toolbox::drawing::{Drawing, TOOL, read};
+use toolbox::prototype::Shown;
 
-pub(super) fn kept((data, id): (&Path, &str), name: &str) -> Option<Drawing> {
+pub(super) enum Kept {
+    Drawn(Drawing),
+    Shown(Shown),
+}
+
+impl Kept {
+    pub(super) fn value(&self) -> Value {
+        match self {
+            Kept::Drawn(drawing) => drawing.value(),
+            Kept::Shown(shown) => shown.value(),
+        }
+    }
+}
+
+pub(super) fn kept((data, id): (&Path, &str), name: &str) -> Option<Kept> {
     if name.is_empty() || name.contains(['/', '\\']) {
         return None;
     }
     let text = fs::read_to_string(shelf(data, id).join(name)).ok()?;
-    read(&json::parse(&text).ok()?).ok()
+    let value = json::parse(&text).ok()?;
+    match value.get("shots") {
+        Some(_) => Shown::read(&value).ok().map(Kept::Shown),
+        None => read(&value).ok().map(Kept::Drawn),
+    }
 }
 
-pub(super) fn of(data: &Path, card: &Card, item: &Value) -> Option<Drawing> {
+pub(super) fn of(data: &Path, card: &Card, item: &Value) -> Option<Kept> {
     kept((data, card.id()), super::file(item))
 }
 
@@ -33,6 +53,11 @@ impl Flow {
         }
         let mut told = event.clone();
         let input = event.get("input").unwrap_or(&Value::Null);
+        if text(event, "name") != TOOL {
+            let action = input.get("action").cloned().unwrap_or(Value::Null);
+            set(&mut told, "input", object(vec![("action", action)]));
+            return Some(told);
+        }
         let input = self
             .sketched(id, input)
             .unwrap_or_else(|_| object(Vec::new()));
@@ -47,7 +72,7 @@ impl Flow {
         let asks = drawing.decisions.iter().filter(|each| each.open());
         let asks = Value::Array(asks.map(|each| string(&each.name)).collect());
         let before = latest(&card).and_then(|item| of(&self.data, &card, item));
-        if let Some(before) = before {
+        if let Some(Kept::Drawn(before)) = before {
             let joined = drawing.clone().carrying(&before);
             drawing = read(&joined.value()).map_or(drawing, |_| joined);
         }
@@ -55,7 +80,18 @@ impl Flow {
         private_folder(&folder)?;
         let name = format!("{}.json", self.random.uuid());
         write_whole(&folder.join(&name), &drawing.value().to_json())?;
-        let mut input = summed(&name, &drawing);
+        let mut input = summed(
+            &name,
+            (drawing.width, drawing.height),
+            &drawing
+                .decisions
+                .iter()
+                .map(|each| {
+                    let options = each.options.iter().map(|idea| idea.name.as_str());
+                    (each.name.as_str(), options.collect())
+                })
+                .collect::<Vec<_>>(),
+        );
         set(&mut input, ASKS, asks);
         let mut item = object(vec![("input", input)]);
         let picks: Vec<Option<usize>> = settled.iter().map(|one| one.then_some(0)).collect();
@@ -63,16 +99,22 @@ impl Flow {
         Ok(item.get("input").cloned().unwrap_or(Value::Null))
     }
 
-    pub(crate) fn drawn(&self, card: &Card) -> String {
+    pub(crate) fn drawn(&self, card: &Card) -> (String, Vec<String>) {
         let Some(item) = latest(card).filter(|item| super::complete(item)) else {
-            return String::new();
+            return Default::default();
         };
         let Some(drawing) = of(&self.data, card, item) else {
-            return String::new();
+            return Default::default();
         };
         let picks: Vec<usize> = picks(item).into_iter().flatten().collect();
-        let page = drawing.composed(&picks);
-        pictured(&super::lines(item).join("\n"), (drawing.width, &page))
+        let said = super::lines(item).join("\n");
+        match drawing {
+            Kept::Drawn(drawing) => {
+                let page = drawing.composed(&picks);
+                (pictured(&said, (drawing.width, &page)), Vec::new())
+            }
+            Kept::Shown(shown) => grafted(card, (&said, &shown.switch)),
+        }
     }
 }
 

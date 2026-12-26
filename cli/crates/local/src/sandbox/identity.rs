@@ -63,7 +63,7 @@ impl Sandbox {
             return Vec::new();
         };
         let given = |target: &String| {
-            let brought = &self.settings.mounts;
+            let brought = self.brought();
             !brought.iter().any(|each| under(each, target))
         };
         let targets = ["passwd", "group"].map(|name| (name, format!("/etc/{name}")));

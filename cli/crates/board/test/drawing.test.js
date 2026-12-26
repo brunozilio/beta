@@ -315,3 +315,18 @@ test("a decision holds the plan only while its question waits for an answer", ()
   ask.status = "expired";
   assert.equal(drawingOpen(card, new Set()), false);
 });
+
+test("a prototype shows the picture of each mix, and one that failed is no drawing", async () => {
+  state.may = { approve: true, drive: true };
+  const { card, item } = carded([1, null], { name: "Prototype" });
+  const shots = ["a.png", "b.png", "c.png", "d.png"];
+  state.drawing = { shots, decisions: DRAWING.decisions };
+  const again = new Set();
+  drawingView(card, item, { again });
+  await settle();
+  const view = drawingView(card, item, { again });
+  const names = view.querySelectorAll(".draw-shot").map((each) => new URL(each.getAttribute("src"), "http://b").searchParams.get("name"));
+  assert.deepEqual(names, ["c.png", "d.png"]);
+  assert.ok(view.querySelectorAll(".preview").every(({ children: [each] }) => each.tagName === "IMG"));
+  assert.equal(drawingOf({ items: [{ ...item, input: { action: "show" } }] }), null);
+});

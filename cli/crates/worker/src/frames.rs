@@ -3,6 +3,7 @@ use std::io::{self, Read, Write};
 pub const OUTPUT: u8 = b'o';
 pub const ENDED: u8 = b'x';
 pub const LOST: u8 = b'l';
+pub const REFUSED: u8 = b'r';
 pub const INPUT: u8 = b'i';
 pub const CLOSED: u8 = b'c';
 const LONGEST: u32 = 16 * 1024 * 1024;

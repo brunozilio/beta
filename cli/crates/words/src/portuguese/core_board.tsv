@@ -337,3 +337,9 @@ name the message with letters, digits and hyphens	dê à mensagem um nome com le
 Find out why {} fails	Descobrir por que {} falha
 Find out why {} repeats	Descobrir por que {} se repete
 Prove the cause, fix it with a test that failed before and wait for a person to approve it.	Provar a causa, corrigir com um teste que falhava antes e esperar uma pessoa aprovar.
+it names other files	ele indica outros arquivos
+its changes are over 1 MB	as alterações passam de 1 MB
+{} is not a PNG picture	{} não é uma imagem PNG
+The prototype is still in the changes: {}	O protótipo ainda está nas mudanças: {}
+The prototype's code was not left to read: {}	O código do protótipo não ficou para leitura: {}
+The changes could not be searched for what is left of the prototype; send a message to try again	Não deu para procurar nas mudanças o que restou do protótipo; envie uma mensagem para tentar de novo

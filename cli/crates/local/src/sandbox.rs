@@ -9,12 +9,12 @@ use std::time::{Duration, Instant};
 mod away;
 mod ending;
 mod entering;
-mod frozen;
 mod identity;
 mod linked;
 mod mounts;
 pub mod network;
 mod places;
+mod posture;
 mod shared;
 
 use crate::gauges::label;
@@ -24,6 +24,8 @@ pub use entering::inside;
 pub use identity::{groups, people};
 use network::{Block, Network};
 use places::{HOME, complained, drain, under, unique};
+pub use posture::Posture;
+pub(crate) use posture::Postures;
 use shared::{LAY, VARIABLE};
 
 pub const PROCESSES: &str = "1024";
@@ -54,15 +56,18 @@ struct Running {
     _open: Option<ChildStdin>,
 }
 
+type Held = Arc<Mutex<Option<Running>>>;
+
 #[derive(Clone)]
 pub struct Sandbox {
     settings: Settings,
     root: String,
     hidden: Vec<String>,
     block: Block,
-    frozen: bool,
+    posture: Posture,
     away: Option<Away>,
-    running: Arc<Mutex<Option<Running>>>,
+    running: Held,
+    beside: Option<Held>,
     runs: Arc<AtomicU64>,
 }
 
@@ -73,9 +78,10 @@ impl Sandbox {
             root: root.to_string(),
             hidden: Vec::new(),
             block: Block::default(),
-            frozen: false,
+            posture: Posture::Open,
             away: None,
             running: Arc::default(),
+            beside: None,
             runs: Arc::default(),
         }
     }
@@ -193,6 +199,11 @@ impl Sandbox {
         {
             return Ok(kept.name.clone());
         }
+        let mut open = self.beside.as_ref().map(|open| {
+            let held = open.lock();
+            held.unwrap_or_else(PoisonError::into_inner)
+        });
+        drop(open.as_mut().and_then(|open| open.take()));
         let started = self.started()?;
         let name = started.name.clone();
         *running = Some(started);
@@ -214,7 +225,7 @@ impl Sandbox {
             .map_err(|error| format!("cannot enter {folder}: {error}"))?
             .to_string_lossy()
             .into_owned();
-        let mut held = std::iter::once(&self.root).chain(&self.settings.mounts);
+        let mut held = std::iter::once(&self.root).chain(self.brought());
         if held.any(|each| under(each, &folder)) {
             return Ok(());
         }

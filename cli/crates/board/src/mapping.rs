@@ -6,6 +6,7 @@ use crate::machine::now;
 use crate::runner::Ended;
 use crate::tasks;
 use crate::value::{figure, holds, list, object, string, text, whole};
+pub(crate) use captured::held;
 use captured::{Shelf, shelved};
 pub use checked::path as plain_path;
 use checked::{Capture, Cluster, Map, read};
@@ -199,13 +200,14 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         };
         clusters.push(seen(&other, &[], true));
     }
-    told(kept, start, clusters)
+    told((card, kept), start, clusters)
 }
 
-fn told(kept: &Value, start: usize, clusters: Vec<Value>) -> Value {
+fn told((card, kept): (&Card, &Value), start: usize, mut clusters: Vec<Value>) -> Value {
     if clusters.is_empty() {
         return Value::Null;
     }
+    picked::beside(card, (&mut clusters, start));
     let at = kept.get("at").cloned().unwrap_or(Value::Null);
     object(vec![
         ("at", at),
@@ -223,7 +225,7 @@ pub fn early(card: &Card) -> Value {
         return Value::Null;
     };
     let clusters = map.clusters.iter().map(|each| seen(each, &[], false));
-    told(kept, map.start, clusters.collect())
+    told((card, kept), map.start, clusters.collect())
 }
 
 fn unkept(card: &Card) -> Option<&Value> {
@@ -289,6 +291,7 @@ impl Flow {
 mod captured;
 mod checked;
 mod completing;
+mod picked;
 mod pieces;
 
 #[cfg(test)]

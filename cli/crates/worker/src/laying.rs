@@ -4,7 +4,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use toolbox::worktree::{Linked, POINTER, linked};
+use toolbox::worktree::{Linked, POINTER, linked, plain};
 
 pub mod bringing;
 pub mod kept;
@@ -82,6 +82,29 @@ impl Place {
         (!whole).then_some(self.root.as_path())
     }
 
+    pub fn prototype(&self) -> Option<PathBuf> {
+        let loose = self.loose().filter(|_| !self.trees.is_empty())?;
+        Some(toolbox::tasks::prototype(loose))
+    }
+
+    fn drafted(&self) -> Result<Vec<PathBuf>, String> {
+        let written = self.prototype().filter(|folder| plain(folder));
+        let Some((folder, admin)) = written.zip(self.admins.first()) else {
+            return Ok(Vec::new());
+        };
+        let mut git = quiet(&folder);
+        git.arg("--git-dir").arg(admin).args(["--work-tree", "."]);
+        let fresh = names(git, &folder, "-co")?;
+        let mut found: Vec<PathBuf> = fresh.iter().map(|name| folder.join(name)).collect();
+        for tree in &self.trees {
+            let copy = folder.join(tree.file_name().unwrap_or_default());
+            let known = names(quiet(tree), tree, "-c")?;
+            found.extend(known.iter().map(|name| copy.join(name)));
+        }
+        found.retain(|path| path.parent().is_some_and(plain));
+        Ok(found)
+    }
+
     pub fn folders(&self) -> Vec<String> {
         let all = std::iter::once(&self.root).chain(&self.commons);
         all.chain(&self.brought).map(|each| shown(each)).collect()
@@ -103,9 +126,13 @@ impl Place {
             }
         }
         if let Some(loose) = self.loose() {
+            let apart = self.prototype();
             walked(&mut found, loose, &|path| {
-                self.trees.iter().any(|each| each == path)
+                self.trees.iter().any(|each| each == path) || apart.as_deref() == Some(path)
             });
+            for path in self.drafted()? {
+                added(&mut found, &path);
+            }
         }
         let shared = self.commons.iter();
         let shared = shared.flat_map(|common| SHARED.map(|name| common.join(name)));
@@ -167,9 +194,13 @@ fn quiet(tree: &Path) -> Command {
     git
 }
 
-fn tracked(tree: &Path) -> Result<Vec<String>, String> {
-    let ran = quiet(tree)
-        .args(["ls-files", "-z", "-co", "--exclude-standard"])
+pub fn tracked(tree: &Path) -> Result<Vec<String>, String> {
+    names(quiet(tree), tree, "-co")
+}
+
+fn names(mut git: Command, tree: &Path, which: &str) -> Result<Vec<String>, String> {
+    let ran = git
+        .args(["ls-files", "-z", which, "--exclude-standard"])
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !ran.status.success() {

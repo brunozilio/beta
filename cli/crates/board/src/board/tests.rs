@@ -48,6 +48,21 @@ case "$prompt" in
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *prototype*)
+    drawing=p1 named=Prototype
+    said '{"type":"tool_use","id":"p0","name":"Prototype","input":{"action":"show","drawing":"x.json","decisions":[{"name":"List","options":["Table","By day"]}]}}'
+    said '{"type":"tool_result","id":"p0","name":"Prototype","ok":false,"text":"failed"}'
+    said '{"type":"tool_use","id":"p1","name":"Prototype","input":{"action":"show"}}'
+    hands="$(cd ../.. && pwd)/prototypes/$(basename "$PWD")/shown"
+    mkdir -p "$hands" "$hands/../copies/api" .agents/prototype/api
+    for at in 0 1; do printf '\211PNG\r\n\032\n%s' "$at" > "$hands/$at.png"; done
+    case "$prompt" in *broken*) echo text > "$hands/1.png" ;; esac
+    cp "$LOG.diff" "$hands/changes.diff" 2>/dev/null || printf 'diff --git a/a b/a\n' > "$hands/changes.diff"
+    said '{"type":"prototype","shown":{"repository":"api","switch":"prototype_1a2b3c4d","width":1280,"height":800,"decisions":[{"name":"List","options":["Table","By day"]}],"shots":["0.png","1.png"],"patch":"changes.diff"}}'
+    while [ ! -f "$hands/answer" ]; do sleep 0.02; done
+    why=$(cat "$hands/answer"); rm -rf "$hands"
+    if [ -n "$why" ]; then said '{"type":"tool_result","id":"p1","name":"Prototype","ok":false,"text":"refused"}'; finish; else
+    said '{"type":"question","id":5,"tool":"Prototype","questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false}]}'; fi ;;
   *redrawn*)
     drawing=d2
     said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]}]}}'
@@ -121,7 +136,7 @@ while IFS= read -r line; do
       said '{"type":"tool_result","name":"ReviewMap","ok":true,"text":"Recorded"}'
       finish ;;
     *'"id":5'*)
-      said '{"type":"tool_result","id":"'"$drawing"'","name":"DrawScreen","ok":true,"text":"picked"}'
+      said '{"type":"tool_result","id":"'"$drawing"'","name":"'"${named:-DrawScreen}"'","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
     *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
@@ -309,6 +324,10 @@ fn addresses_lead_to_their_routes_and_nothing_else_does() {
 }
 
 fn started(folder: &Scratch, board: &Board) -> String {
+    started_as(folder, board, "Ship it")
+}
+
+fn started_as(folder: &Scratch, board: &Board, title: &str) -> String {
     repository(&folder.0.join("repos/api"));
     let origin = folder.0.join("origin").to_string_lossy().into_owned();
     for line in [
@@ -323,7 +342,7 @@ fn started(folder: &Scratch, board: &Board) -> String {
     let (status, project) = call(board, &admin(), ("POST /api/projects", &body));
     assert_eq!(status, 200, "{}", project.to_json());
     let body = format!(
-        r#"{{"title":"Ship it","project":"{}","effort":"low","start":true}}"#,
+        r#"{{"title":"{title}","project":"{}","effort":"low","start":true}}"#,
         text(&project, "id")
     );
     let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
@@ -3128,6 +3147,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod prototyping;
 mod returning;
 mod reviving;
 mod reworked;

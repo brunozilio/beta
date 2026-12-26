@@ -148,6 +148,7 @@ Each part of the server has its rules in one file of `cli/docs/`. Before you cha
 | `docs/server.md` | `crates/remote`, `web`, `access`, `saml`, `scim`, `cli/src/cloud`, `updating`: the daemon, who enters, connected apps, keys, containers, the audit, updates |
 | `docs/board.md` | `crates/board`: the server side of the board and its program per card |
 | `docs/tasks.md` | `crates/board`: stages, pieces, languages, workers, accounts, issues, images, GitHub, commit authors |
+| `docs/prototypes.md` | `crates/cli/src/prototype*`, `local/src/capture.rs`, `board/src/drawing/prototyped.rs` and `grafting.rs`: a screen shown on the real front end while planning, and the build that begins from it |
 | `docs/page.md` | `crates/board/page/`: the sidebar, the phone, the Dashboard, Settings |
 | `docs/review.md` | `crates/board/src/opinion*`, `risk.rs`, `autonomy*`: the review a model does and what it lets through |
 | `docs/supervising.md` | `crates/board/src/supervising*` |

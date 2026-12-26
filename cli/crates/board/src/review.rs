@@ -162,14 +162,16 @@ impl Flow {
             return self.replied(by, &card, (ask, given));
         }
         let goes_on = || self.replied(by, &card, (ask, given.clone()));
-        let went = match self.hands_over(&card) {
+        let went = match self.hands_over(&card) || self.starts_over(&card) {
             true => None,
             false => self.builds_now(id, goes_on),
         };
-        went.unwrap_or_else(|| {
+        let done = went.unwrap_or_else(|| {
             self.handed(by, id, (ask, &given));
             Ok(())
-        })
+        });
+        self.unprototyped(id);
+        done
     }
 
     fn replied(&self, by: &Person, card: &Card, (ask, mut given): (&Value, Answered)) -> Told {
@@ -243,21 +245,23 @@ impl Flow {
             card.say("column", "working");
             approved(card, (by, "Approved"), changed.as_ref());
         });
+        self.unprototyped(id);
         Ok(())
     }
 
     pub fn dismiss(&self, by: &Person, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if let Some(asked) = self.review(&card) {
-            return self.judged(by, (id, asked), vec![("verdict", string("dismiss"))]);
-        }
-        if !card.is("planState", "pending") {
+            self.judged(by, (id, asked), vec![("verdict", string("dismiss"))])?;
+        } else if card.is("planState", "pending") {
+            self.store.change(id, |card| {
+                unplanned(card);
+                card.push(spoken("user", "Dismissed"));
+            });
+        } else {
             return Err(NO_PLAN.to_string());
         }
-        self.store.change(id, |card| {
-            unplanned(card);
-            card.push(spoken("user", "Dismissed"));
-        });
+        self.unprototyped(id);
         Ok(())
     }
 

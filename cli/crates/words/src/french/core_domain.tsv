@@ -9,6 +9,7 @@ a connector is named `{}`; use lower-case letters, digits and _	un connecteur s'
 A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Une question à part ne peut pas utiliser d'outils ; demandez dans la conversation principale tout ce qui nécessite des fichiers, des commandes ou des recherches.
 After changing code, run it or its tests and read the output before saying it works.	Après avoir modifié du code, exécutez-le ou ses tests et lisez la sortie avant d'affirmer qu'il fonctionne.
 Background command {} ({}) exited with status {}. Read its output with TaskOutput if needed.	La commande en arrière-plan {} ({}) s'est terminée avec le statut {}. Lisez sa sortie avec TaskOutput si besoin.
+the prototype cannot be written in {}, which is not a plain folder; remove what stands there	le prototype ne peut pas être écrit dans {}, qui n'est pas un dossier ordinaire ; retirez ce qui s'y trouve
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	cette version n'intègre pas de serveur de langage {} pour cette plateforme ; il les fournit pour darwin-arm64, darwin-x64, linux-x64 et linux-arm64
 callback_port `{}` is not a port; set a number from 0 to 65535 in the provider settings	callback_port `{}` n'est pas un port ; indiquez un nombre de 0 à 65535 dans les réglages du fournisseur
 checks {} {}	vérifie {} {}

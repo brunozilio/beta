@@ -17,7 +17,7 @@ use sdk::Provider;
 use sdk::ports::Files;
 use std::env;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 pub struct Prepared {
     pub root: String,
@@ -30,12 +30,17 @@ pub struct Prepared {
     pub sandbox: Option<Sandbox>,
     pub given: Vec<(String, Value)>,
     pub trail: Arc<Trail>,
+    pub draft: OnceLock<Sandbox>,
 }
 
 impl Prepared {
     pub fn machine(&self) -> Arc<local::Machine> {
         let machine = local::Machine::new(self.passed.variables.clone());
-        Arc::new(machine.confined(self.sandbox.clone()))
+        let machine = machine.confined(self.sandbox.clone());
+        if let Some(draft) = machine.shell.draft() {
+            let _ = self.draft.set(draft);
+        }
+        Arc::new(machine)
     }
 }
 
@@ -167,6 +172,7 @@ pub fn prepare(
         passed,
         lending,
         given: Vec::new(),
+        draft: OnceLock::new(),
     })
 }
 
@@ -219,8 +225,10 @@ pub(crate) fn session<'a>(
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
+    let mut prototype = None;
     if super::sandbox::contains(host.config.as_ref(), prepared.sandbox.as_ref()) {
         mode.contained().begin();
+        prototype = prepared.draft.get().cloned();
     }
     if prepared.sandbox.is_some() {
         mode.contained().enter();
@@ -233,6 +241,9 @@ pub(crate) fn session<'a>(
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     parts.tools.extend(screen);
+    parts
+        .tools
+        .extend(crate::prototype::offer(prototype, &host.home, &mode));
     parts.tools.extend(builtin::tools::workflow::tools(desk));
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());

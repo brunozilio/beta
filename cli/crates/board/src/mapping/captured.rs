@@ -1,7 +1,6 @@
 use super::checked::Capture;
 use crate::images;
 use sdk::ports::Random;
-use std::fs;
 use std::path::Path;
 
 const LARGEST: u64 = 25 * 1024 * 1024;
@@ -13,17 +12,14 @@ pub struct Shelf<'a> {
     pub random: &'a dyn Random,
 }
 
+pub(crate) fn held(root: &Path, file: &str) -> Result<Vec<u8>, String> {
+    let bytes = toolbox::held::read(root, Path::new(file), LARGEST)
+        .map_err(|_| format!("{file} is not a capture inside the task's folder"))?;
+    bytes.ok_or_else(|| format!("{file} is over 25 MB"))
+}
+
 fn taken(root: &Path, file: &str) -> Result<Vec<u8>, String> {
-    let away = || format!("{file} is not a capture inside the task's folder");
-    let root = root.canonicalize().map_err(|_| away())?;
-    let found = root.join(file).canonicalize().map_err(|_| away())?;
-    if !found.starts_with(&root) || !found.is_file() {
-        return Err(away());
-    }
-    if fs::metadata(&found).map_or(0, |meta| meta.len()) > LARGEST {
-        return Err(format!("{file} is over 25 MB"));
-    }
-    let bytes = fs::read(&found).map_err(|why| format!("could not read {file}: {why}"))?;
+    let bytes = held(root, file)?;
     images::capture(bytes).map_err(|why| format!("{file}: {why}"))
 }
 

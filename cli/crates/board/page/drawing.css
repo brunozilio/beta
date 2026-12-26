@@ -21,6 +21,7 @@
 .draw-pick > span { min-width: 0; overflow-wrap: anywhere; }
 .draw-opt.on .draw-pick { border-color: var(--ring-focus); background: var(--bg-selected); }
 .drawing .preview { border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); transition: box-shadow var(--fade) var(--ease); }
+.draw-shot { display: block; width: 100%; height: 100%; }
 .drawing .preview.blank { background: var(--bg-card); }
 .draw-opt.on .preview { box-shadow: 0 0 0 2px var(--text); }
 .draw-see:focus-visible, .draw-whole:focus-visible, button.draw-done:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

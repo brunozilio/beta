@@ -1,4 +1,5 @@
 use super::END;
+use super::places::unique;
 use std::process::{Command, Stdio};
 
 pub struct Beyond {
@@ -24,6 +25,17 @@ pub struct Single {
 }
 
 impl Single {
+    pub(crate) fn fresh(runtime: &str) -> Result<Single, String> {
+        Ok(Single {
+            runtime: runtime.to_string(),
+            name: format!("{}-{}", sys::brand::name(), unique()?),
+        })
+    }
+
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
     pub fn end(&self) {
         let _ = Command::new(&self.runtime)
             .args(["rm", "-f", &self.name])

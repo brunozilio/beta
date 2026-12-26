@@ -51,6 +51,7 @@ worker = { path = "../worker" }
 commands = { path = "../commands", features = ["testing"] }
 runtime = { workspace = true }
 testkit = { workspace = true }
+worker = { path = "../worker", features = ["testing"] }
 
 [lints]
 workspace = true
