@@ -7,6 +7,7 @@ use words::tr;
 
 pub const BUSY: &str = "busy";
 pub const UPDATE: &str = "update";
+pub const CHECK: &str = "check";
 const STEPS: [&str; 4] = ["waiting", "installing", "over", "failed"];
 const UNKNOWN: &str = "unknown";
 const LINES: usize = 100;
@@ -17,6 +18,7 @@ pub enum Asked {
     Run,
     Status,
     Busy,
+    Check,
     Update(&'static str),
     Stop,
     Restart,
@@ -42,6 +44,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
         [each] if *each == RUN => Ok(Some(Asked::Run)),
         [] | ["status"] => Ok(Some(Asked::Status)),
         [each] if *each == BUSY => Ok(Some(Asked::Busy)),
+        [each] if *each == CHECK => Ok(Some(Asked::Check)),
         [each, step] if *each == UPDATE => {
             let step = STEPS.into_iter().find(|known| known == step);
             step.map(|step| Some(Asked::Update(step))).ok_or_else(help)
@@ -69,6 +72,7 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
         Asked::Status if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Status => Ok(shown(&remote::overview(home)?, now())),
         Asked::Busy => Ok(counted(&remote::working(home))),
+        Asked::Check => Ok(checked(remote::overview(home))),
         Asked::Update(step) => {
             let said = remote::updates(home, step);
             Ok(said.unwrap_or_else(|_| counted(&remote::working(home))))
@@ -83,6 +87,18 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
             Ok(tr!("The daemon started again.").to_string())
         }
         Asked::Logs => Ok(journal::tail(home, LINES)),
+    }
+}
+
+fn checked(found: Result<Overview, String>) -> String {
+    let own = env!("CARGO_PKG_VERSION");
+    match found {
+        Err(why) => format!("unknown: {why}"),
+        Ok(found) if found.version != own => {
+            format!("wrong: {} runs and {own} is installed", found.version)
+        }
+        Ok(found) if found.web.is_empty() => "wrong: the web page is off".to_string(),
+        Ok(_) => "ok".to_string(),
     }
 }
 

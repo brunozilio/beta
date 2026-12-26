@@ -1,4 +1,4 @@
-use super::{Asked, asked, shown, told};
+use super::{Asked, asked, checked, shown, told};
 use remote::Overview;
 
 fn words(text: &str) -> Vec<String> {
@@ -13,6 +13,7 @@ fn the_daemon_subcommand_shows_stops_restarts_and_reads_its_log() {
         ("daemon busy", Asked::Busy),
         ("daemon update waiting", Asked::Update("waiting")),
         ("daemon update failed", Asked::Update("failed")),
+        ("daemon check", Asked::Check),
         ("daemon stop", Asked::Stop),
         ("daemon restart", Asked::Restart),
         ("daemon logs", Asked::Logs),
@@ -68,4 +69,26 @@ fn the_status_names_the_process_its_time_and_what_it_holds() {
         text,
         "The daemon 1.2.3 runs as process 42\nRunning for: 1h 1min\nWork under way: 1\nWeb page: off\nPages of plugins: http://127.0.0.1:4747"
     );
+}
+
+#[test]
+fn a_check_is_ok_only_when_this_version_runs_with_its_page() {
+    let running = |version: &str, web: &str| {
+        Ok(Overview {
+            version: version.into(),
+            pid: 42,
+            started: 1,
+            working: 0,
+            web: web.into(),
+            pages: Vec::new(),
+        })
+    };
+    let own = env!("CARGO_PKG_VERSION");
+    let page = "http://127.0.0.1:4749";
+    assert_eq!(checked(running(own, page)), "ok");
+    for wrong in [running("0.0.1", page), running(own, "")] {
+        assert!(checked(wrong).starts_with("wrong: "));
+    }
+    let elsewhere = checked(Err("it is not running".to_string()));
+    assert!(elsewhere.starts_with("unknown: "));
 }

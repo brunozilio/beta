@@ -1,6 +1,6 @@
 use super::cases::{AHEAD, CARD, Phase, next, noted, phase};
 use super::misses::{FAIL, FIELD, LOOP, all};
-use super::telling::{brief, parts};
+use super::telling::{brief, over, parts, told};
 use crate::Board;
 use crate::board::Asked;
 use crate::card::Card;
@@ -9,6 +9,8 @@ use crate::testing::{Scratch, card, parsed};
 use crate::value::{figure, list, object, set, string, text, whole};
 use access::Role;
 use json::Value;
+
+mod closing;
 
 const NOW: u64 = 100 * 60 * 60 * 1000;
 
@@ -203,6 +205,31 @@ fn a_long_answer_reaches_the_agent_with_the_reason_at_its_end() {
     assert!(told.contains("answered line 1 é done"));
     assert!(told.contains("the build failed: no such file"));
     assert!(told.contains("characters left out") && !told.contains("line 20 "));
+}
+
+fn says(kind: &str, words: &str) -> Value {
+    object(vec![("kind", string(kind)), ("text", string(words))])
+}
+
+#[test]
+fn an_answer_said_before_a_last_check_of_the_same_turn_still_counts() {
+    let answer = "# Not ours\n\nThe site blocks it.\n\nNothing to fix.\n\nno change";
+    let end = [
+        says("text", "The tests pass."),
+        says("result", "The tests pass."),
+        says("note", crate::concluding::EMPTY),
+    ];
+    let mut turn = vec![says("text", answer)];
+    turn.extend(end.clone());
+    let mut card = holding(turn.clone());
+    card.say("state", "idle");
+    card.say("column", "working");
+    assert!(over(&card));
+    let case = parsed(r#"{"state":"open","card":"t"}"#);
+    let said = told(&case, Some(&card)).get("said").cloned().unwrap();
+    assert_eq!(text(&said, "title"), "Not ours");
+    end.into_iter().for_each(|item| card.push(item));
+    assert!(!over(&card));
 }
 
 fn fails(board: &Board, tool: &str, output: &str) -> String {

@@ -1,4 +1,3 @@
-use super::signals::cost;
 use crate::board::Board;
 use crate::card::{Card, mode_for};
 use crate::moding;
@@ -10,19 +9,21 @@ use crate::value::{figure, list, object, set, string, text};
 use cases::{AHEAD, CARD, CLOSED, DISMISSED, OPEN, Phase, SOLVED, STATE, phase};
 use json::Value;
 use misses::{FIELD, LOOP};
+pub use source::source;
+use source::spent;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use words::translate_in;
 
 mod cases;
 mod misses;
+mod source;
 mod telling;
 
 const KEPT: &str = "engineer.json";
 const CASES: &str = "cases";
 const KNOWN: &str = "read";
 const PAUSED: &str = "paused";
-const DAY: u64 = 24 * 60 * 60 * 1000;
 const LIMIT: f64 = 20.0;
 const WAITING: usize = 3;
 const COPIED: [&str; 5] = ["project", "model", "effort", "tiers", moding::FIELD];
@@ -55,16 +56,23 @@ impl Held {
     }
 
     fn reads(&mut self, cards: &[Card], (now, opened): (u64, u64)) {
-        let found = misses::all(cards, now);
-        for miss in found.iter().filter(|miss| !self.read.contains(&miss.id)) {
+        let missed = misses::all(cards, now);
+        for miss in missed.iter().filter(|miss| !self.read.contains(&miss.id)) {
             cases::noted(&mut self.cases, miss, opened);
         }
-        self.read = found.into_iter().map(|miss| miss.id).collect();
+        self.read = missed.into_iter().map(|miss| miss.id).collect();
         for case in &mut self.cases {
             let over = text(case, STATE) == OPEN && of(case, cards) == Phase::Closed;
             if over {
                 set(case, STATE, string(SOLVED));
                 set(case, CLOSED, figure(now));
+            }
+            let card = found(cards, text(case, CARD));
+            if !over && cases::quiet(case, card, (now, opened)) {
+                let last = case.get("last").cloned().unwrap_or(Value::Null);
+                set(case, STATE, string(SOLVED));
+                set(case, CLOSED, last);
+                set(case, cases::FADED, Value::Bool(true));
             }
         }
         cases::trimmed(&mut self.cases);
@@ -97,15 +105,6 @@ fn found<'a>(cards: &'a [Card], id: &str) -> Option<&'a Card> {
 
 fn of(case: &Value, cards: &[Card]) -> Phase {
     phase(case, found(cards, text(case, CARD)))
-}
-
-fn spent(cards: &[Card], now: u64) -> f64 {
-    let since = now.saturating_sub(DAY) as f64;
-    let made = |card: &&Card| {
-        let at = card.0.get("createdAt").and_then(Value::as_f64);
-        !card.text(FIELD).is_empty() && at.unwrap_or(0.0) >= since
-    };
-    cards.iter().filter(made).filter_map(cost).sum()
 }
 
 fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {

@@ -60,6 +60,8 @@ const PLAIN_FILES: [&str; 7] = [
     ".gitignore",
     ".cargo/config.toml",
 ];
+const SHARED: usize = 65_000;
+const AREA: usize = 75_000;
 const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
 const SCRIPT_FOLDERS: [&str; 4] = [
     "sdk/typescript/src",
@@ -324,6 +326,29 @@ fn no_production_file_grows_past_the_line_limit() {
         oversized.is_empty(),
         "split each file into modules of one responsibility, at most {FILE_LINES} lines each: {oversized:?}"
     );
+}
+
+#[test]
+fn the_instructions_stay_short_enough_to_be_read_whole() {
+    let mut files = vec![root().join("CLAUDE.md"), root().join("cli/CLAUDE.md")];
+    let own = files.len();
+    files.extend(entries(&root().join("cli/docs")));
+    assert!(files.len() > own + 10);
+    let index = read(&root().join("cli/CLAUDE.md"));
+    for (at, file) in files.iter().enumerate() {
+        let most = if at < own { SHARED } else { AREA };
+        let size = read(file).len();
+        assert!(
+            size <= most,
+            "{} has {size} bytes, past {most}: move a part of it to a file of cli/docs/ and name it in cli/CLAUDE.md",
+            named(file)
+        );
+        let name = file.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(
+            at < own || index.contains(&format!("`docs/{name}`")),
+            "{name} is not in the table of cli/CLAUDE.md"
+        );
+    }
 }
 
 #[test]

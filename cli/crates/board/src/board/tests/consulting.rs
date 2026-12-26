@@ -126,3 +126,46 @@ fn every_tool_that_only_sees_only_reads() {
     let mut seen = catalog::tools().filter(|(_, tool)| tool.group == Group::See);
     assert!(seen.all(|(_, tool)| tool.effect == Effect::Reads));
 }
+
+#[test]
+fn the_engineer_s_own_task_reads_the_task_it_came_from_and_nothing_else() {
+    let Bench {
+        board,
+        folder: _kept,
+    } = bench("reads-source");
+    let (from, other) = (made(&board, &admin(), "one"), made(&board, &admin(), "two"));
+    let at = crate::machine::now();
+    let missed = format!(
+        r#"{{"id":"m1","kind":"tool","name":"Edit","status":"failed","ok":false,"at":{at},"output":"not found"}}"#
+    );
+    board
+        .flow
+        .store
+        .change(&from, |card| card.push(json::parse(&missed).unwrap()));
+    board.supervises();
+    let own = board.flow.store.look(|cards| {
+        let own = cards.iter().find(|card| crate::supervising::owns(card));
+        own.map(|card| card.id().to_string())
+    });
+    let own = own.unwrap();
+    let ask = |kind: &str, tool: &str, id: &str| {
+        consult(&board, &own, (kind, tool, &format!(r#"{{"id":"{id}"}}"#)))
+    };
+    let told = ask("read", "get_task", &from).unwrap();
+    assert!(told.to_json().contains("not found"));
+    for (kind, tool, id) in [
+        ("read", "get_task", &other),
+        ("read", "get_diff", &from),
+        ("act", "update_task", &from),
+        ("act", "get_task", &from),
+    ] {
+        assert!(
+            ask(kind, tool, id).unwrap_err().contains("nobody"),
+            "{tool}"
+        );
+    }
+    asks(&board, &own, &person("left", Role::Admin, false));
+    let gone = ask("read", "get_task", &from);
+    assert!(gone.unwrap_err().contains("nobody"));
+    board.stop();
+}

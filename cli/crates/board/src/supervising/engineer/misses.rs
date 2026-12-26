@@ -9,6 +9,7 @@ pub const FIELD: &str = "engineer";
 pub const WINDOW: u64 = 12 * 60 * 60 * 1000;
 const GUARDED: &str = "blocked by the ";
 const LOOPS: [&str; 4] = ["loop", "cycle", "retry", "failures"];
+const REPEATED: [&str; 2] = ["retry", "failures"];
 const STOPPED: &str = "\nBatch stopped at action ";
 const WHY: usize = 400;
 const CAUSE: usize = 120;
@@ -33,14 +34,40 @@ impl Miss {
     }
 }
 
-fn looped(output: &str) -> bool {
-    let Some(rest) = output.strip_prefix(GUARDED) else {
-        return false;
-    };
-    LOOPS.iter().any(|name| {
+fn guard(output: &str) -> Option<&'static str> {
+    let rest = output.strip_prefix(GUARDED)?;
+    LOOPS.into_iter().find(|name| {
         let rest = rest.strip_prefix(name);
         rest.is_some_and(|rest| rest.starts_with(" guardrail"))
     })
+}
+
+fn after_failures(miss: &Miss) -> bool {
+    guard(&miss.why).is_some_and(|name| REPEATED.contains(&name))
+}
+
+fn traced(card: &Card) -> Vec<Miss> {
+    let mut told = Vec::new();
+    let mut behind: Option<Miss> = None;
+    for item in card.items().iter().filter(|item| failed(item)) {
+        let mut found = miss(card, item);
+        if let Some(miss) = found.as_mut().filter(|miss| after_failures(miss)) {
+            let same = |one: &&Miss| one.kind == FAIL && one.tool == miss.tool && !one.exits;
+            if let Some(one) = behind.as_ref().filter(same) {
+                (miss.kind, miss.exits) = (FAIL, false);
+                (miss.why, miss.cause) = (one.why.clone(), one.cause.clone());
+            }
+        }
+        told.extend(found.clone());
+        behind = found;
+    }
+    told
+}
+
+fn failed(item: &Value) -> bool {
+    text(item, "kind") == "tool"
+        && text(item, "status") == "failed"
+        && item.get("ok") == Some(&Value::Bool(false))
 }
 
 fn varies(word: &str) -> bool {
@@ -81,16 +108,13 @@ pub fn failing(output: &str) -> &str {
 }
 
 fn miss(card: &Card, item: &Value) -> Option<Miss> {
-    let failed = text(item, "kind") == "tool"
-        && text(item, "status") == "failed"
-        && item.get("ok") == Some(&Value::Bool(false));
     let output = failing(text(item, "output"));
-    let loops = looped(output);
+    let loops = guard(output).is_some();
     let kept = output.is_empty()
         || refused(output)
         || (output.starts_with(GUARDED) && !loops)
         || item.get("tests").is_some();
-    if !failed || kept {
+    if !failed(item) || kept {
         return None;
     }
     let exits = whole(item, "exit").is_some();
@@ -119,7 +143,7 @@ pub fn all(cards: &[Card], now: u64) -> Vec<Miss> {
     let since = now.saturating_sub(WINDOW);
     let fresh = |card: &&Card| card.updated() >= since as f64 && card.text(FIELD).is_empty();
     let own = |card: &Card| {
-        let found = card.items().iter().filter_map(|item| miss(card, item));
+        let found = traced(card).into_iter();
         found.filter(|miss| miss.at >= since).collect::<Vec<_>>()
     };
     let mut found: Vec<Miss> = cards.iter().filter(fresh).flat_map(own).collect();

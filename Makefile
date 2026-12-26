@@ -1,4 +1,4 @@
-.PHONY: check checks compile deliver
+.PHONY: check checks compile deliver score
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
@@ -35,3 +35,6 @@ compile:
 
 deliver:
 	sh scripts/deliver.sh
+
+score:
+	@git fetch -q origin main && node scripts/score.mjs $(or $(DAYS),7)

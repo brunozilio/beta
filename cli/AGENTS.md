@@ -2,7 +2,7 @@
 
 O canal de servidor, em Rust: o programa `<name>` (o nome em `brand.toml`), um agente de código usado no navegador, com uma pessoa aprovando cada passo importante. Esta pasta, `cli/`, faz parte do repositório do núcleo: as crates dele (contratos `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `json`, `sys`, `testkit`, `rules`, `serve` e `machine`, com o motor de workflows nos módulos `workflow`) entram por caminho, listadas em `[workspace.dependencies]` do `Cargo.toml` da raiz do repositório. Os caminhos abaixo são relativos a `cli/`; os comandos `make` rodam na raiz do repositório. Aqui ficam os adaptadores em `crates/local`, `browser`, `remote` e `plugin`, os textos da interface em `crates/words`, comandos de barra em `crates/commands`, o programa em `crates/cli`, o domínio (provedores, agentes, skills, hooks, ferramentas) em `src/` e os provedores como plugins em `plugins/`. Não chama outra aplicação do workspace; fora dele consulta `GET /_edge/tenant_info` (`crates/commands/src/views/connectors/preset.rs`).
 
-As regras completas de código, marca e git estão em `CLAUDE.md`.
+As regras completas de código, marca e git estão em `CLAUDE.md`. As de cada parte (quadro, servidor, hooks, ferramentas) estão em `docs/`, um arquivo por parte: leia o da parte antes de mudá-la.
 
 ## Executar
 

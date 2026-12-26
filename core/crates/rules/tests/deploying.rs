@@ -4,7 +4,11 @@ mod tests {
     use std::process::{Command, Output};
     use std::time::{Duration, Instant};
 
-    const TOOLS: [(&str, &str); 5] = [
+    const TOOLS: [(&str, &str); 6] = [
+        (
+            "curl",
+            "for last; do :; done\necho \"seen $last\" >>\"$STUB/seen\"\n[ -e \"$STUB/elsewhere\" ] || echo '{\"brand\":1}'\n[ ! -e \"$STUB/away\" ]\n",
+        ),
         (
             "make",
             "echo \"make $*\" >>\"$STUB/log\"\n[ ! -e \"$STUB/broken\" ]\n",
@@ -187,6 +191,27 @@ mod tests {
         assert!(served[1].contains("VERSION=v0.3.0"), "{calls:?}");
         let compiled = calls.iter().filter(|call| *call == "make compile").count();
         assert_eq!(compiled, 3, "{calls:?}");
+    }
+
+    #[test]
+    fn a_page_that_does_not_answer_from_outside_is_told_and_the_release_stays_served() {
+        let checkout = Checkout::open("outside");
+        checkout.git(&["config", "deploy.url", "https://page.invalid/"]);
+        assert!(checkout.deploy().status.success());
+        let seen = std::fs::read_to_string(checkout.folder.join("stub/seen")).unwrap();
+        assert_eq!(
+            seen,
+            "seen https://page.invalid/\nseen https://page.invalid/api/me\n"
+        );
+        checkout.mark("elsewhere");
+        checkout.release("0.1.1");
+        assert!(!checkout.deploy().status.success());
+        checkout.mark("away");
+        checkout.release("0.2.0");
+        let done = checkout.deploy();
+        assert!(!done.status.success());
+        assert!(String::from_utf8_lossy(&done.stdout).contains("does not answer from outside"));
+        assert!(checkout.deploy().status.success());
     }
 
     #[test]
