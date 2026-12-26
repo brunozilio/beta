@@ -89,18 +89,24 @@ fn a_page_not_served_yet_is_told_from_a_blank_one() {
 const LATE: &str = "<body><script>setTimeout(()=>fetch('/d.json').then(r=>r.json()).then(d=>document.body.textContent=location.search+d.n),1500)</script>";
 const LIVE: &str = "<style>@keyframes in{from{opacity:0}}h1{animation:in 1.2s 1.2s both}</style><body><script>new EventSource('/events');setTimeout(()=>fetch('/slow').then(()=>document.body.innerHTML='<h1>Ana</h1>'),300)</script>";
 const STILL: &str = "<body><h1>Ana</h1>";
+const TIMER: &str = "<body><h1>Loading</h1><script>setTimeout(()=>document.querySelector('h1').textContent='Ana',3500)</script>";
+const FETCH: &str = "<body><h1>Loading</h1><script>fetch('/late').then(()=>document.querySelector('h1').textContent='Ana')</script>";
+const FRAME: &str = "<body><iframe src=inner.html></iframe>";
+const INNER: &str =
+    "<style>@keyframes in{from{opacity:0}}h1{animation:in 1s 4s both}</style><h1>Ana</h1>";
+const AROUND: &str = "<body><iframe src=still.html></iframe>";
 const SERVE: &str = r#"import http.server, time
 
 class Page(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in ("/events", "/slow"):
+        if self.path not in ("/events", "/slow", "/late"):
             return super().do_GET()
         self.send_response(200)
         self.send_header("content-type", "text/event-stream")
         self.end_headers()
         self.wfile.write(b": hi\n\n")
         self.wfile.flush()
-        time.sleep(60 if self.path == "/events" else 2)
+        time.sleep({"/events": 60, "/slow": 2, "/late": 7}[self.path])
 
 http.server.ThreadingHTTPServer(("127.0.0.1", 5173), Page).serve_forever()
 "#;
@@ -111,10 +117,29 @@ fn pages(prototype: &str) {
         ("flat.html", "<body bgcolor=navy>"),
         ("live.html", LIVE),
         ("still.html", STILL),
+        ("timer.html", TIMER),
+        ("fetch.html", FETCH),
+        ("frame.html", FRAME),
+        ("inner.html", INNER),
+        ("around.html", AROUND),
         ("serve.py", SERVE),
     ] {
         fs::write(format!("{prototype}/{name}"), text).unwrap();
     }
+}
+
+fn settles(draft: &Sandbox) {
+    let taken = |path: &str| draft.captured(&shot(path), &|| false).unwrap();
+    std::thread::scope(|scope| {
+        for (moves, settled) in [
+            ("/live.html", "/still.html"),
+            ("/timer.html", "/still.html"),
+            ("/fetch.html", "/still.html"),
+            ("/frame.html", "/around.html"),
+        ] {
+            scope.spawn(move || assert!(taken(moves) == taken(settled), "{moves}"));
+        }
+    });
 }
 
 #[test]
@@ -165,12 +190,7 @@ fn a_page_served_in_the_draft_is_captured() {
     assert_ne!(first, second);
     let flat = draft.captured(&shot("/flat.html"), &|| false).unwrap_err();
     assert!(flat.contains("blank"), "{flat}");
-    let live = draft.captured(&shot("/live.html"), &|| false).unwrap();
-    let still = draft.captured(&shot("/still.html"), &|| false).unwrap();
-    assert!(
-        live == still,
-        "the picture was taken before the page settled"
-    );
+    settles(&draft);
     shell.stop(&job).unwrap();
     assert_eq!(fs::read_to_string(format!("{root}/kept")).unwrap(), "task");
     drop((shell, draft));

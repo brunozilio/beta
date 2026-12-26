@@ -11,18 +11,38 @@ import time
 FLOOR = 2.0
 QUIET = 1.0
 LONGEST = 12.0
-STUCK = 5.0
 LOOK = 0.2
 OVER = 50.0
 CLOSE = 64
 ENDLESS = ("EventSource", "WebSocket", "Media", "Ping")
+WAITS = """(() => {
+  const [set, clear, due, began] = [window.setTimeout, window.clearTimeout, new Map(), performance.now()];
+  window.setTimeout = (work, wait = 0, ...rest) => {
+    if (typeof work !== "function") return set(work, wait, ...rest);
+    const id = set((...given) => { due.delete(id); work.apply(window, given); }, wait, ...rest);
+    if (wait <= 8000 && performance.now() - began < 3000) due.set(id, wait);
+    return id;
+  };
+  window.clearTimeout = (id) => { due.delete(id); clear(id); };
+  Object.defineProperty(window, "pendingTimers", { value: () => due.size });
+})()"""
 STATE = """(() => {
-  const text = document.documentElement ? document.documentElement.outerHTML : "";
+  const all = [];
+  const enter = (view) => {
+    try { if (view.document) all.push(view); } catch { return; }
+    for (let at = 0; at < view.frames.length; at += 1) enter(view.frames[at]);
+  };
+  enter(window);
   let hash = 0;
-  for (let at = 0; at < text.length; at += 1) hash = (hash * 31 + text.charCodeAt(at)) | 0;
   const ends = (each) => each.effect && Number.isFinite(each.effect.getComputedTiming().endTime);
-  const moving = document.getAnimations().some((each) => each.playState === "running" && ends(each));
-  return JSON.stringify([document.readyState, text.length, hash, document.fonts.status, moving]);
+  const settled = all.map((view) => {
+    const page = view.document;
+    const text = page.documentElement ? page.documentElement.outerHTML : "";
+    for (let at = 0; at < text.length; at += 1) hash = (hash * 31 + text.charCodeAt(at)) | 0;
+    const moving = page.getAnimations().some((each) => each.playState === "running" && ends(each));
+    return page.fonts.status === "loaded" && !moving && !(view.pendingTimers && view.pendingTimers());
+  });
+  return JSON.stringify([document.readyState, all.length, hash, settled.every(Boolean)]);
 })()"""
 
 port, path, size = sys.argv[1:4]
@@ -46,7 +66,7 @@ class Browser:
         self.source, writes = (apart(end) for end in os.pipe())
         self.count = 0
         self.held = b""
-        self.asked = {}
+        self.asked = set()
         self.session = None
         self.until = time.monotonic() + OVER
         words = ["chromium", "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"]
@@ -82,9 +102,9 @@ class Browser:
     def noted(self, method, given):
         one = given.get("requestId")
         if method == "Network.requestWillBeSent" and given.get("type") not in ENDLESS:
-            self.asked[one] = time.monotonic()
+            self.asked.add(one)
         elif method in ("Network.loadingFinished", "Network.loadingFailed"):
-            self.asked.pop(one, None)
+            self.asked.discard(one)
 
     def ask(self, method, **given):
         self.count += 1
@@ -107,6 +127,7 @@ class Browser:
         self.ask("Page.enable")
         self.ask("Network.enable")
         shape = {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False}
+        self.ask("Page.addScriptToEvaluateOnNewDocument", source=WAITS)
         self.ask("Emulation.setDeviceMetricsOverride", **shape)
 
     def goes(self, address):
@@ -121,9 +142,6 @@ class Browser:
         except (KeyError, ValueError):
             return None
 
-    def busy(self, now):
-        return any(now - since < STUCK for since in self.asked.values())
-
     def settles(self):
         began = since = time.monotonic()
         ready = last = None
@@ -131,8 +149,8 @@ class Browser:
             state, now = self.state(), time.monotonic()
             done = state and state[0] == "complete"
             ready = (ready or now) if done else None
-            still = done and state == last and state[3] == "loaded" and not state[4]
-            if not still or self.busy(now):
+            still = done and state == last and state[3]
+            if not still or self.asked:
                 since = now
             last = state
             if ready and now - ready >= FLOOR and now - since >= QUIET:
