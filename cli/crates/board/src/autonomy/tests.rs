@@ -1,8 +1,10 @@
 use super::{FIXES, MERGES, OFF, TRIES, level, merges, passes, tries};
 use crate::begins::Work;
 use crate::card::{Card, item, spoken};
+use crate::hub;
 use crate::lanes::tests::{crowded, emptied, on};
 use crate::opinion::print;
+use crate::owners::Owner;
 use crate::projects::Project;
 use crate::queue::Waiting;
 use crate::routes::{Call, Refused};
@@ -26,6 +28,7 @@ said() { cat "$DIR/$1" 2>/dev/null || echo "$2"; }
 hook() { [ ! -f "$DIR/on.$1" ] || . "$DIR/on.$1"; }
 [ "$1 $2" != "pr view" ] || hook "view.$(grep -c '^gh pr view' "$DIR/gh.log")"
 [ "$1 $2" != "repo view" ] || hook method
+[ "$1 $2" != "pr merge" ] || echo "as ${GH_CONFIG_DIR:-server}" >> "$DIR/as.log"
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
   "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said "base.$3" "$(said base main)")'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head.$3" 2>/dev/null || cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said "checks.$3" "$(said checks '{"name":"unit","conclusion":"SUCCESS"}')")']}' ;;
@@ -128,7 +131,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         http: Arc::new(testkit::ScriptedHttp::default()),
         random: Arc::new(Ids),
         noted: Arc::new(noted),
-        people: Arc::new(Folk::with(&[("ana", Role::Admin)])),
+        people: Arc::new(Folk::with(&[("ana", Role::Admin), ("root", Role::Admin)])),
     })
     .unwrap()
 }
@@ -801,6 +804,31 @@ fn a_review_begun_while_the_merge_is_checked_still_stops_it() {
     bench.rests();
     assert_eq!(bench.merges(), 0);
     assert!(bench.notes(MERGES).is_empty());
+    bench.board.stop();
+}
+
+#[test]
+fn a_lender_who_loses_access_while_the_merge_is_checked_signs_nothing() {
+    let bench = bench("alone-unlent", MERGES, LOW);
+    let failed = "0000000e-0000-4000-8000-000000000000";
+    let owner = parsed(r#"{"id":"ana","name":"Ana","role":"admin"}"#);
+    let store = &bench.board.flow.store;
+    store.add(Card::blank(failed, vec![("owner", owner)]), true);
+    store.change(ID, |card| {
+        card.say("engineer", "fail:Edit:not found");
+        card.say("lender", failed);
+    });
+    let ana = Owner::with("ana", Role::Admin);
+    let own = hub::folder(&bench.folder.0.join("home"), &ana);
+    fs::create_dir_all(&own).unwrap();
+    fs::write(own.join("who.json"), r#"{"login":"ana","id":1}"#).unwrap();
+    let people = &bench.board.flow.people;
+    bench.held_at_the_method(|| people.admit("ana", false).unwrap());
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.folder.read("as.log"), "as server\n");
     bench.board.stop();
 }
 

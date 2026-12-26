@@ -142,9 +142,7 @@ fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
         Some((name, value.clone()))
     });
     fields.extend(copied);
-    if let Some(owner) = from.0.get("owner").filter(|owner| **owner != Value::Null) {
-        fields.push((LENDER, owner.clone()));
-    }
+    fields.push((LENDER, string(from.id())));
     if !spoken.is_empty() {
         fields.push((speaking::FIELD, string(&spoken)));
     }

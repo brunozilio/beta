@@ -50,7 +50,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         http: Arc::new(testkit::ScriptedHttp::default()),
         random: Arc::new(Ids),
         noted: Arc::new(|_, _, _| {}),
-        people: Arc::new(Folk::with(&[("ana", Role::Owner)])),
+        people: Arc::new(Folk::with(&[("ana", Role::Owner), ("root", Role::Admin)])),
     })
     .unwrap()
 }
@@ -79,23 +79,52 @@ fn git_signs_in_with_the_server_s_gh_when_the_owner_has_no_sign_in_of_their_own(
     board.stop();
 }
 
+const FAILED: &str = "0000000e-0000-4000-8000-000000000000";
+
+fn failed_of(board: &Board, id: &str) {
+    let owner = object(vec![("id", string(id)), ("role", string("admin"))]);
+    let failed = Card::blank(FAILED, vec![("owner", owner)]);
+    board.flow.store.add(failed, true);
+}
+
+fn maintenance(kind: &str) -> Card {
+    let fields = vec![("engineer", string(kind)), ("lender", string(FAILED))];
+    Card::blank(ID, fields)
+}
+
 #[test]
 fn a_maintenance_task_is_sent_with_the_sign_in_of_whose_task_failed_while_they_have_access() {
-    let folder = Scratch::new("lentsigned");
-    let board = opened(&folder);
-    let lent = |id: &str, kind: &str| {
-        let lender = object(vec![("id", string(id)), ("role", string("admin"))]);
-        let owner = Owner::of(&Card::blank(ID, vec![("owner", lender.clone())])).unwrap();
+    for (id, kind, lends) in [
+        ("ana", "fail:Edit:x", true),
+        ("gone", "fail:Edit:x", false),
+        ("ana", "", false),
+    ] {
+        let folder = Scratch::new("lentsigned");
+        let board = opened(&folder);
+        failed_of(&board, id);
+        let owner = Owner::with(id, Role::Admin);
         let at = hub::folder(&folder.0.join("home"), &owner);
         fs::create_dir_all(&at).unwrap();
         fs::write(at.join("who.json"), r#"{"login":"x","id":1}"#).unwrap();
-        let fields = vec![("engineer", string(kind)), ("lender", lender)];
-        let programs = board.flow.programs_for(&Card::blank(ID, fields)).unwrap();
-        !filled(&programs, &folder).contains("username=server")
-    };
-    assert!(lent("ana", "fail:Edit:x"));
-    assert!(!lent("gone", "fail:Edit:x"));
-    assert!(!lent("ana", ""));
+        let programs = board.flow.programs_for(&maintenance(kind)).unwrap();
+        let server = filled(&programs, &folder).contains("username=server");
+        assert_eq!(!server, lends, "{id} {kind}");
+        board.stop();
+    }
+}
+
+#[test]
+fn a_maintenance_task_is_lent_only_what_its_lender_may_do_now() {
+    let folder = Scratch::new("lentnow");
+    let board = opened(&folder);
+    let lent = || board.flow.lent_by(&maintenance("fail:Edit:x"));
+    assert_eq!(lent(), None);
+    failed_of(&board, "ana");
+    assert_eq!(lent(), Some(Owner::with("ana", Role::Admin)));
+    board.flow.people.assign("ana", Role::Operator).unwrap();
+    assert_eq!(lent(), Some(Owner::with("ana", Role::Operator)));
+    board.flow.people.assign("ana", Role::Viewer).unwrap();
+    assert_eq!(lent(), None);
     board.stop();
 }
 

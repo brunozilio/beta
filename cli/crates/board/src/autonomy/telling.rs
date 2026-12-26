@@ -5,8 +5,9 @@ use crate::audit::recorded;
 use crate::card::{Card, item_id};
 use crate::due::{ASKED, claim, landing};
 use crate::flow::Flow;
-use crate::merging::Open;
+use crate::merging::{Merged, Open};
 use crate::risk;
+use crate::routes::Refused;
 use crate::tasks::{home_of, trees_of};
 use crate::trouble::target;
 use crate::value::{object, said, set, string, text};
@@ -66,6 +67,22 @@ fn unconfirmed(card: &Card) -> bool {
 }
 
 impl Flow {
+    pub(super) fn answers(
+        &self,
+        id: &str,
+        (each, method): (&Open, &str),
+        merged: Result<Merged, Refused>,
+    ) -> bool {
+        match merged {
+            Ok(Merged::Here) => self.tells_merged(id, each, method),
+            Ok(Merged::Found) => self.tells_found(id, each),
+            Ok(Merged::Taken) => self.tells_taken(id, each, method),
+            Ok(Merged::Other) => self.delivery.following.soon(id),
+            Err(Refused(_, ref why)) => self.tells_failed(id, &name(each), why),
+        }
+        matches!(merged, Ok(Merged::Here | Merged::Found))
+    }
+
     pub(crate) fn assumed(&self, id: &str, each: &Open) {
         self.store.change(id, |card| settled(card, &name(each)));
     }

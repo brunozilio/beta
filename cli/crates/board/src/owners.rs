@@ -96,11 +96,7 @@ pub struct Owner {
 
 impl Owner {
     pub fn of(card: &Card) -> Option<Owner> {
-        Owner::named(card.0.get("owner")?)
-    }
-
-    pub fn named(owner: &Value) -> Option<Owner> {
-        let owner = Some(owner).filter(|owner| holds(Some(owner)))?;
+        let owner = card.0.get("owner").filter(|owner| holds(Some(owner)))?;
         let role = Role::named(text(owner, "role"));
         Some(Owner {
             id: text(owner, "id").to_string(),
@@ -110,10 +106,14 @@ impl Owner {
     }
 
     pub fn from(person: &Person) -> Owner {
+        Owner::with(&person.id, person.role)
+    }
+
+    pub fn with(id: &str, role: Role) -> Owner {
         Owner {
-            id: person.id.clone(),
-            manages: person.is_at_least(Role::Admin),
-            runs_it: person.role == Role::Owner,
+            id: id.to_string(),
+            manages: role >= Role::Admin,
+            runs_it: role == Role::Owner,
         }
     }
 
