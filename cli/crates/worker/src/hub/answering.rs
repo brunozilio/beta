@@ -12,6 +12,7 @@ const PIECE: usize = 2 * 1024 * 1024;
 const NAME: usize = 60;
 const LACKS: usize = 200;
 const KNOWS: usize = 16;
+const FURTHEST: u64 = 1 << 52;
 
 pub type Answer = (u16, Value);
 
@@ -73,7 +74,7 @@ impl Hub {
             lacks: lacks(asked),
             knows: knows(asked),
         };
-        if !plain(&id) || !plain(&boot) {
+        if !plain(&id) || !plain(&boot) || number(asked, "heard") > FURTHEST {
             return false;
         }
         let mut held = self.held();

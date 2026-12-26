@@ -172,6 +172,7 @@ fn a_worker_that_outlived_the_server_gets_the_first_command_given_between_two_of
     let heard = number(&asked[0], "at") as f64;
     let _next = hub.open("w", &spec()).unwrap();
     assert_eq!(orders(&hub, &said("w", "b1", heard)).len(), 1);
+    assert!(!hub.arrived("l", &said("far", "b1", 1e19)));
 }
 
 #[test]
@@ -181,7 +182,5 @@ fn a_command_never_takes_the_number_one_had_before_the_server_started_again() {
         joined(&hub);
         hub.open("w", &spec()).unwrap().id.clone()
     };
-    let before = run();
-    std::thread::sleep(Duration::from_millis(2));
-    assert_ne!(run(), before);
+    assert_ne!(run(), run());
 }
