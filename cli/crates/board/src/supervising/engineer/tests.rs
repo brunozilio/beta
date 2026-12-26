@@ -307,6 +307,40 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
 }
 
 #[test]
+fn a_fix_is_read_by_the_model_a_person_last_chose_when_its_source_named_none() {
+    let made = |id: &str, at: u64, fields: Vec<(&str, Value)>| {
+        let mut card = Card::blank(id, fields);
+        card.say("project", "shop");
+        card.set("createdAt", figure(at));
+        card
+    };
+    let tiers = |model: &str| {
+        let tiers = format!(r#"{{"execute":{{"model":"x"}},"review":{{"model":"{model}"}}}}"#);
+        vec![("tiers", parsed(&tiers))]
+    };
+    let mut other = made("other", 9, tiers("other"));
+    other.say("project", "bank");
+    let mut own = made("own", 8, tiers("own"));
+    own.say(FIELD, "fail:Edit:x");
+    let cards = [
+        made("old", 1, tiers("old")),
+        made("new", 2, tiers("new")),
+        made("none", 7, tiers("off")),
+        other,
+        own,
+    ];
+    let model = |from: &Card, cards: &[Card]| {
+        let card = super::source::reviewed(from, cards);
+        crate::reviewing::review_choice(&card).to_string()
+    };
+    let bare = made("from", 9, Vec::new());
+    assert_eq!(model(&bare, &cards), "new");
+    assert_eq!(model(&bare, &[]), "");
+    assert_eq!(model(&made("from", 9, tiers("off")), &cards), "off");
+    assert_eq!(model(&made("from", 9, tiers("mine")), &cards), "mine");
+}
+
+#[test]
 fn a_paused_engineer_starts_nothing_until_it_goes_on() {
     let folder = Scratch::new("engineer-paused");
     let board = opened(&folder);

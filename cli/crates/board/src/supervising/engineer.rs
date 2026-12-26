@@ -96,7 +96,7 @@ impl Held {
         let case = cases::next(&self.cases, opened)?;
         let mut tasks = list(case, "tasks").iter().rev();
         let from = tasks.find_map(|task| found(cards, text(task, "id")))?;
-        Some((case.clone(), from.clone()))
+        Some((case.clone(), source::reviewed(from, cards)))
     }
 }
 
