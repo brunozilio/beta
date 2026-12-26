@@ -65,11 +65,19 @@ mod tests {
         }
 
         fn read_with(&self, settings: &[(&str, &str)]) -> Output {
+            self.read_at("tree", settings)
+        }
+
+        fn read_at(&self, at: &str, settings: &[(&str, &str)]) -> Output {
             let mut command = Command::new("sh");
             Self::bare(&mut command)
                 .arg(rules::root().join("scripts/review.sh"))
-                .current_dir(self.folder.join("tree"))
+                .current_dir(self.folder.join(at))
                 .env_remove("DELIVER_REVIEW")
+                .env_remove("DELIVER_WHY")
+                .env_remove("REVIEW_ROUNDS")
+                .env_remove("REVIEW_WAIT")
+                .env_remove("REVIEW_BYTES")
                 .envs(settings.iter().copied())
                 .output()
                 .unwrap()
@@ -117,7 +125,7 @@ mod tests {
     }
 
     #[test]
-    fn a_serious_point_stops_the_first_delivery_and_never_the_second() {
+    fn a_serious_point_stops_each_delivery_until_it_is_fixed() {
         if !has_jq() {
             return;
         }
@@ -128,12 +136,124 @@ mod tests {
         let said = String::from_utf8(done.stdout).unwrap();
         assert!(said.contains("SERIOUS a.rs:3 Loses the file"), "{said}");
         change.commit("two");
+        assert!(!change.read());
+        change.commit("three");
+        change.answers(CLEAN);
         assert!(change.read());
+        assert_eq!(change.outcomes(), ["serious", "serious", "clean"]);
+    }
+
+    #[test]
+    fn a_commit_with_open_points_is_not_read_again_in_search_of_a_kinder_answer() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("same");
+        change.answers(GRAVE);
+        assert!(!change.read());
+        change.answers(CLEAN);
+        let again = change.read_with(&[]);
+        assert!(!again.status.success());
+        assert!(String::from_utf8_lossy(&again.stdout).contains("Loses the file"));
+        assert_eq!(change.outcomes(), ["serious"]);
+    }
+
+    #[test]
+    fn open_points_hold_with_no_reader_too() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("unset");
+        change.answers(GRAVE);
+        assert!(!change.read());
+        change.git("tree", &["config", "--unset", "deliver.reviewer"]);
+        assert!(!change.read());
+        let refused = change.read_with(&[("DELIVER_REVIEW", "no")]);
+        assert!(!refused.status.success());
+        assert_eq!(change.outcomes(), ["serious"]);
+    }
+
+    #[test]
+    fn two_deliveries_of_one_commit_at_once_share_one_read_even_from_two_worktrees() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("together");
+        std::fs::write(change.folder.join("answer"), GRAVE).unwrap();
+        let folder = change.folder.to_string_lossy();
+        let reader = format!("sh -c 'cat >/dev/null; sleep 2; cat \"{folder}/answer\"'");
+        change.git("tree", &["config", "deliver.reviewer", &reader]);
+        change.git("tree", &["worktree", "add", "-q", "-b", "twin", "../twin"]);
+        let change = &change;
+        let went = std::thread::scope(|scope| {
+            let both = ["tree", "twin"].map(|at| scope.spawn(move || change.read_at(at, &[])));
+            both.map(|one| one.join().unwrap().status.success())
+        });
+        assert_eq!(went, [false, false]);
+        assert_eq!(change.outcomes(), ["serious"]);
+    }
+
+    #[test]
+    fn a_stop_whose_points_were_not_kept_is_read_again() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("older");
+        change.answers(GRAVE);
+        assert!(!change.read());
+        for kept in std::fs::read_dir(change.folder.join("tree/.git/reviews")).unwrap() {
+            std::fs::remove_file(kept.unwrap().path()).unwrap();
+        }
+        let again = change.read_with(&[]);
+        assert!(!again.status.success());
+        assert!(String::from_utf8_lossy(&again.stdout).contains("Loses the file"));
         assert_eq!(change.outcomes(), ["serious", "serious"]);
     }
 
     #[test]
-    fn only_a_stop_of_the_same_commits_lets_a_serious_point_through() {
+    fn a_reason_lets_the_points_already_read_go_and_is_kept() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("why");
+        change.answers(GRAVE);
+        let why = [("DELIVER_WHY", " the file\tis a\ncopy ")];
+        assert!(!change.read_with(&why).status.success());
+        assert!(!change.read_with(&[("DELIVER_WHY", " \n")]).status.success());
+        assert!(change.read_with(&why).status.success());
+        assert!(change.read());
+        assert_eq!(change.outcomes(), ["serious", "dismissed"]);
+        let log = std::fs::read_to_string(change.folder.join("tree/.git/reviews.tsv")).unwrap();
+        assert!(
+            log.ends_with("\tdismissed\t1\t0\t0\tthe file is a copy\n"),
+            "{log}"
+        );
+        change.commit("two");
+        assert!(!change.read_with(&why).status.success());
+    }
+
+    #[test]
+    fn after_three_stops_a_new_commit_goes_unread_and_the_same_one_does_not() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("rounds");
+        change.answers(GRAVE);
+        for text in ["two", "three", "four"] {
+            change.commit(text);
+            assert!(!change.read());
+        }
+        assert!(!change.read());
+        change.commit("five");
+        assert!(change.read());
+        assert_eq!(
+            change.outcomes(),
+            ["serious", "serious", "serious", "spent"]
+        );
+    }
+
+    #[test]
+    fn the_stops_of_another_branch_with_the_same_name_do_not_count() {
         if !has_jq() {
             return;
         }
@@ -147,7 +267,9 @@ mod tests {
         change.git("tree", &["branch", "-q", "-D", "change"]);
         change.git("tree", &["switch", "-q", "-c", "change"]);
         change.commit("other");
-        assert!(!change.read());
+        let done = change.read_with(&[]);
+        assert!(!done.status.success());
+        assert!(String::from_utf8_lossy(&done.stderr).contains("read 1 of 3"));
     }
 
     #[test]

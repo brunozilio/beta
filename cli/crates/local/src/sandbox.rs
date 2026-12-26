@@ -253,11 +253,12 @@ impl Sandbox {
         }
         let run = self.runs.fetch_add(1, Ordering::SeqCst).to_string();
         let runtime = &self.settings.runtime;
-        let (inside, beyond) = inside(
+        let (mut inside, beyond) = inside(
             (runtime, &container, &run),
             (script, command),
             (folder, env),
         );
+        inside.stderr(Stdio::null());
         Ok((inside, Some(beyond)))
     }
 

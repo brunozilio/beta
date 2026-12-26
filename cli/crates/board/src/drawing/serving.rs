@@ -9,7 +9,7 @@ use crate::handing::settled;
 use crate::people::Person;
 use crate::queue::named;
 use crate::resuming::building;
-use crate::review::{self, ONLY_OPERATORS, who};
+use crate::review::{ONLY_OPERATORS, who};
 use crate::routes::{Call, Told, refuse};
 use crate::value::{holds, object, set, string, text, whole};
 use crate::web::asked;
@@ -74,7 +74,7 @@ impl Flow {
 
     fn picks_sent(&self, by: &Person, id: &str, (asked, words): (i64, &str)) -> Result<(), String> {
         let card = self.card(id)?;
-        let ask = pending(&card, Some(asked)).ok_or(review::GONE)?;
+        let ask = pending(&card, Some(asked)).ok_or(crate::asks::GONE)?;
         self.settle(by, id, (ask, given(&card, ask, words)?))
     }
 }

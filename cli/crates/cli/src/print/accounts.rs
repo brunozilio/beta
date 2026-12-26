@@ -3,8 +3,9 @@ use super::{Asked, Format, hosted, printer};
 use crate::app::plugins::Loaded;
 use builtin::signin::{Listed, Signins};
 use builtin::store::{JsonFiles, Source};
+use builtin::tools::connector::granted::Grants;
 use commands::Host;
-use commands::views::connectors::catalog::Catalog;
+use commands::views::connectors::catalog::{Catalog, Preset};
 use harness::{Parts, Session, Spent};
 use json::Value;
 use sdk::spend::{Call, Spend};
@@ -109,7 +110,7 @@ fn account(named: &Named, read: Option<(&Limits, &Spent)>) -> Value {
     object(fields)
 }
 
-fn tools(config: Option<&Value>, source: &dyn Fn(&str, &str) -> Source) -> Value {
+fn tools(config: Option<&Value>, source: &dyn Fn(&str, &str) -> Source, grants: &Grants) -> Value {
     let listed = config.and_then(|config| config.get("connectors"));
     let listed = listed.and_then(Value::as_array).unwrap_or_default();
     let each = listed.iter().filter_map(|each| {
@@ -122,6 +123,7 @@ fn tools(config: Option<&Value>, source: &dyn Fn(&str, &str) -> Source) -> Value
             ("kind", text(kind)),
             ("from", source),
             ("address", text(&address(url))),
+            ("approved", Value::Bool(grants.fits(each, None).is_ok())),
         ]))
     });
     Value::Array(each.collect())
@@ -139,12 +141,18 @@ fn address(url: &str) -> String {
     }
 }
 
+fn servers(preset: &Preset) -> Value {
+    let all = preset.servers();
+    Value::Array(all.into_iter().map(text).collect())
+}
+
 fn catalog(catalog: &Catalog) -> Value {
     let each = catalog.presets.iter().map(|preset| {
         object(vec![
             ("name", text(&preset.name)),
             ("label", text(&preset.label)),
             ("mark", text(&preset.mark)),
+            ("servers", servers(preset)),
         ])
     });
     Value::Array(each.collect())
@@ -232,6 +240,7 @@ pub fn run(loaded: Loaded, wanted: &Wanted) -> Result<(), String> {
             false => Some(read(parts, host, (&signins, &listed), &wanted.language)?),
         };
         let person = crate::app::machine::personal();
+        let grants = crate::app::machine::grants();
         let store = person.map(|person| person.store(host.lent.files, &host.home));
         let source = |kind: &str, name: &str| {
             let found = store.as_ref().map(|store| store.source(kind, name));
@@ -249,7 +258,7 @@ pub fn run(loaded: Loaded, wanted: &Wanted) -> Result<(), String> {
         let accounts = Value::Array(each.collect());
         let all = object(vec![
             (ACCOUNTS, accounts),
-            ("tools", tools(host.config.as_ref(), &source)),
+            ("tools", tools(host.config.as_ref(), &source, &grants)),
             ("catalog", catalog(&loaded.catalog)),
         ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())

@@ -76,6 +76,23 @@ test("a worker shows how much of its limit is in use and follows the board", asy
   state.lanes = {};
 });
 
+test("the use of a worker comes with the list, so a change the board's news missed is shown", async () => {
+  state.lanes = { workers: [{ id: "a", busy: 0 }] };
+  const told = { workers: [{ id: "a", name: "Mac", limit: 4, online: true }], lanes: { workers: [{ id: "a", busy: 2 }] } };
+  const part = crewPart({ api: async () => told, ask: async () => told, toast() {}, saved: { say() {} }, visit() {} });
+  body.append(part.element);
+  await settled();
+  assert.equal(part.element.querySelector(".wk-use").textContent, "2 of 4 in use");
+  assert.equal(state.lanes, told.lanes);
+  part.destroy();
+  const newer = { workers: [{ id: "a", busy: 3 }] };
+  const late = crewPart({ api: async () => ((state.lanes = newer), told), ask: async () => told, toast() {}, saved: { say() {} }, visit() {} });
+  await settled();
+  late.destroy();
+  assert.equal(late.element.querySelector(".wk-use").textContent, "3 of 4 in use");
+  state.lanes = {};
+});
+
 test("a new key is shown once and deleted after a confirmation", async () => {
   const sent = [];
   const root = element("main");

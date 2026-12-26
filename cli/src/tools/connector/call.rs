@@ -1,4 +1,4 @@
-use super::lookup::{current, widened};
+use super::lookup::{current, reading, widened};
 use super::wire::{signed, trimmed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
@@ -9,6 +9,14 @@ use sdk::{Tool, ToolCtx};
 
 pub struct ConnectorCall {
     pub services: Shared,
+}
+
+fn reads(conn: &mut Conn, name: &str) -> Result<bool, String> {
+    let tools = conn.tools()?;
+    let known = tools.iter().find(|each| field(each, "name") == name);
+    let marks = known.and_then(|tool| tool.get("annotations"));
+    let told = marks.and_then(|marks| marks.get("readOnlyHint"));
+    Ok(told == Some(&Value::Bool(true)))
 }
 
 impl Tool for ConnectorCall {
@@ -59,6 +67,9 @@ impl Tool for ConnectorCall {
             who: &service.name,
         };
         let mut conn = Conn::open(ctx.http, &service.url, &headers)?;
+        if self.services.only_reads(&service) && !reads(&mut conn, tool)? {
+            return Err(reading(&service.name));
+        }
         let answer = conn.call(tool, arguments, &person);
         if let Some(wanted) = conn.challenge().filter(|found| found.wants_scope()) {
             return Err(widened(ctx, &self.services, &service, &wanted.scope)?);

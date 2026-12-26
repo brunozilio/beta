@@ -51,7 +51,11 @@ fn since(items: &[Value], found: impl Fn(&Value) -> bool) -> &[Value] {
 
 fn asks(item: &Value) -> bool {
     let left = matches!(text(item, "status"), "pending" | "expired" | "closed");
-    let repeats = text(item, "ask") == "question" && text(item, "drawing").is_empty();
+    let repeats = match text(item, "ask") {
+        "question" => text(item, "drawing").is_empty(),
+        "permission" => text(item, "status") == "expired",
+        _ => false,
+    };
     left && ((is(item, "ask") && !repeats) || is(item, "dialog"))
 }
 

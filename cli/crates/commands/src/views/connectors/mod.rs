@@ -85,10 +85,20 @@ fn others(app: &App, name: &str) -> Vec<Value> {
     listed.iter().filter(named).cloned().collect()
 }
 
+fn fits(app: &App, entry: &Value) -> Result<(), String> {
+    let name = entry.get("name").and_then(Value::as_str).unwrap_or("");
+    let all = crate::switches::connectors(&app.session);
+    let before = all
+        .iter()
+        .find(|each| each.get("name").and_then(Value::as_str) == Some(name));
+    app.services.grants().fits(entry, before)
+}
+
 pub fn save(app: &mut App, entry: Value, service: Service) -> Result<(), String> {
     let mut saved = others(app, &service.name);
     saved.push(entry);
     crate::switches::set_connectors(&mut app.session, saved)?;
+    app.services.brought(&service.name);
     let mut services = app.services.held();
     services.retain(|each| each.name != service.name);
     services.push(service);

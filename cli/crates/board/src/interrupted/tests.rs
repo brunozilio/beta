@@ -65,13 +65,13 @@ fn what_the_person_stopped_moved_or_finished_stays_where_it_is() {
 }
 
 #[test]
-fn a_turn_that_waited_for_a_permission_or_only_ran_a_command_does_not_go_on_and_a_question_is_asked_again()
- {
+fn a_turn_that_only_ran_a_command_does_not_go_on_and_a_permission_or_a_question_is_asked_again() {
     let ask = |status: &str| {
         let fields = vec![("ask", string("permission")), ("status", string(status))];
         item("ask", fields)
     };
-    assert!(!goes_on(&cut(vec![spoken("user", "x"), ask("expired")])));
+    assert!(goes_on(&cut(vec![spoken("user", "x"), ask("expired")])));
+    assert!(!goes_on(&cut(vec![spoken("user", "x"), ask("closed")])));
     let question = |more: Vec<(&str, Value)>| {
         let mut fields = vec![("ask", string("question")), ("status", string("expired"))];
         fields.extend(more);
@@ -79,7 +79,7 @@ fn a_turn_that_waited_for_a_permission_or_only_ran_a_command_does_not_go_on_and_
     };
     let asked = vec![spoken("user", "x"), question(Vec::new())];
     assert!(goes_on(&cut(asked.clone())));
-    assert!(!goes_on(&cut([asked, vec![ask("expired")]].concat())));
+    assert!(goes_on(&cut([asked, vec![ask("expired")]].concat())));
     let drawn = question(vec![("drawing", string("d"))]);
     assert!(!goes_on(&cut(vec![spoken("user", "x"), drawn])));
     assert!(goes_on(&cut(vec![spoken("user", "x"), ask("answered")])));

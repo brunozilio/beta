@@ -23,6 +23,7 @@
   the part that waits no more (answered, settled elsewhere or snoozed) of everything that waited when the visit began or arrived since;
   the visit goes on when the Inbox is opened again and starts over when it is opened after being empty, and an empty Inbox shows neither.
   After a decision the next item's detail rises into place (`arrive` in `inboxmotion.js`, 220 ms), never when the person moves with `j`, `k` or a click nor under reduced motion.
+  A request to connect a tool (`toolasks.js`, `toolask.js`, from `allowed.asks` of the state) is an item with no task, seen only by an administrator: a switch for each access, Approve and Refuse, no composer; who asked sees it among the tools of Accounts (`toolrequest.js`) with Connect once approved.
   What each person has read and snoozed is kept by the server under their id in `<home>/board/inbox.json` (`inbox.rs`, `inboxing.rs`: `GET /api/inbox`, `POST /api/inbox/read` and `POST /api/inbox/snooze` with a time at most 30 days ahead, open to every role since they change only that person's record; 500 marks each, a read mark kept 30 days).
   A task's screen (`taskpane.js`, `address.js`, `views.js`) is one task with one navigation, its stages, beside one of its two views:
   the conversation (`#/task/<id>`, the timeline and the Changes column) or the review (`#/review/<id>`);

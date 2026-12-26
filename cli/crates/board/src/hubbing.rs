@@ -6,8 +6,12 @@ use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::routes::{Call, Told, refuse};
 use crate::signing::Account;
+use crate::supervising::owns;
 use crate::value::{object, set, string, text};
+use access::Role;
 use json::Value;
+
+pub(crate) const LENDER: &str = "lender";
 
 impl Flow {
     fn github_of(&self, owner: &Owner) -> Result<Option<Programs>, String> {
@@ -20,8 +24,22 @@ impl Flow {
         Ok(own.unwrap_or_else(|| self.programs.with(hub::environment(&self.programs, None))))
     }
 
+    pub(crate) fn lent_by(&self, card: &Card) -> Option<Owner> {
+        let failed = Some(card.text(LENDER)).filter(|id| owns(card) && !id.is_empty())?;
+        let failed = self.store.get(failed)?;
+        let owner = failed.0.get("owner")?;
+        let id = text(owner, "id");
+        let role = self.role_now((id, Role::named(text(owner, "role"))?))?;
+        (role >= Role::Operator).then(|| Owner::with(id, role))
+    }
+
+    pub(crate) fn lends(&self, id: &str, whose: Option<&Owner>) -> bool {
+        let now = self.card(id);
+        now.is_ok_and(|now| self.lent_by(&now).as_ref() == whose)
+    }
+
     pub fn programs_for(&self, card: &Card) -> Result<Programs, String> {
-        let owner = Owner::of(card);
+        let owner = Owner::of(card).or_else(|| self.lent_by(card));
         let own = owner.map_or(Ok(None), |owner| self.github_of(&owner))?;
         Ok(own.unwrap_or_else(|| hub::server(&self.programs)))
     }

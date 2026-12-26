@@ -3,6 +3,7 @@ mod call;
 mod config;
 mod get;
 pub mod grant;
+pub mod granted;
 pub mod kept;
 mod listen;
 mod lookup;
@@ -15,6 +16,7 @@ mod testing;
 mod wire;
 
 use grant::Grant;
+use granted::Grants;
 use json::Value;
 use oauth::Machine;
 use sdk::Tool;
@@ -47,13 +49,15 @@ impl Kind {
 pub struct Shared {
     services: Arc<Mutex<Vec<Service>>>,
     signers: Arc<Vec<Arc<dyn Signer>>>,
+    grants: Arc<Grants>,
+    lent: Arc<Mutex<Vec<String>>>,
 }
 
 impl Shared {
     pub fn new(services: Vec<Service>) -> Self {
         Shared {
             services: Arc::new(Mutex::new(services)),
-            signers: Arc::default(),
+            ..Shared::default()
         }
     }
 
@@ -62,6 +66,28 @@ impl Shared {
             signers: Arc::new(signers),
             ..self
         }
+    }
+
+    pub fn granted_by(self, grants: Grants, lent: Vec<String>) -> Self {
+        Shared {
+            grants: Arc::new(grants),
+            lent: Arc::new(Mutex::new(lent)),
+            ..self
+        }
+    }
+
+    pub fn grants(&self) -> &Grants {
+        &self.grants
+    }
+
+    pub fn brought(&self, name: &str) {
+        let mut lent = self.lent.lock().unwrap_or_else(PoisonError::into_inner);
+        lent.retain(|each| each != name);
+    }
+
+    pub fn only_reads(&self, service: &Service) -> bool {
+        let lent = self.lent.lock().unwrap_or_else(PoisonError::into_inner);
+        !lent.contains(&service.name) && self.grants.only_reads(service)
     }
 
     pub fn held(&self) -> MutexGuard<'_, Vec<Service>> {

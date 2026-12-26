@@ -81,6 +81,17 @@ impl Preset {
         self.token.is_empty() && matches!(self.signin, Signin::Mcp(_))
     }
 
+    pub fn servers(&self) -> Vec<&str> {
+        let own = self.hosted().then_some(self.url.as_str());
+        let signs = match &self.signin {
+            Signin::Mcp(servers) => servers.as_slice(),
+            _ => &[],
+        };
+        let signs = signs.iter().map(|(_, url)| url.as_str());
+        let all = own.into_iter().chain(signs);
+        all.filter(|url| !url.is_empty()).collect()
+    }
+
     pub fn at<'a>(&'a self, given: &'a str) -> &'a str {
         match given {
             "" => &self.url,

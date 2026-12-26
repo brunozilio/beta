@@ -1,3 +1,4 @@
+use crate::program::line::PATIENCE;
 use crate::spec::{DRAFT, Spec};
 use crate::value::{figure, object, string};
 use json::Value;
@@ -13,7 +14,7 @@ pub use answering::Answer;
 use runs::Run;
 pub use runs::{End, Handle, Said};
 
-const ALIVE: Duration = Duration::from_secs(25);
+const ALIVE: Duration = Duration::from_secs(PATIENCE + 15);
 const ORDERS: usize = 1_000;
 
 #[derive(Debug, Clone, Default, PartialEq)]

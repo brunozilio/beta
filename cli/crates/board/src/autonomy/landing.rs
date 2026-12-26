@@ -9,6 +9,7 @@ use crate::machine::Programs;
 use crate::merging::{Merged, Open, confirmed, every, merge};
 use crate::opinion::print;
 use crate::owing::{READING, owe};
+use crate::owners::Owner;
 use crate::reviewing::{PRINT, told};
 use crate::routes::Refused;
 use crate::syncing;
@@ -71,6 +72,7 @@ impl Flow {
 
     fn lands(&self, id: &str) -> Result<(), Held> {
         let card = self.card(id)?;
+        let whose = self.lent_by(&card);
         let programs = self.programs_for(&card)?;
         let usual = methods(&programs, &card).ok_or(Held::Waits)?;
         let first = self.keeps_first(&card, &usual)?;
@@ -99,35 +101,23 @@ impl Flow {
                         && self.allows(id)
                 }
             };
-            let again =
-                |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
+            let again = |seen: Option<&Value>| {
+                Ok(seen.is_some_and(|seen| still(Some((each, seen))))
+                    && self.lends(id, whose.as_ref()))
+            };
             if at > 0 {
                 self.keeps(id, (&name(each), each.place().1), method)?;
                 if !still(None) {
                     return Err(Held::Waits);
                 }
             }
-            self.sends(id, &name(each))?;
+            self.sends(id, &name(each), whose.as_ref())?;
             let merged = merge(&programs, (each, method), again).map(|merged| match merged {
                 Merged::Taken => confirmed(&programs, each),
                 other => other,
             });
-            match merged {
-                Ok(Merged::Here) => self.tells_merged(id, each, method),
-                Ok(Merged::Taken) => {
-                    self.tells_taken(id, each, method);
-                    return Err(Held::Waits);
-                }
-                Ok(Merged::Found) => self.tells_found(id, each),
-                Ok(Merged::Other) => {
-                    self.delivery.following.soon(id);
-                    return Err(Held::Waits);
-                }
-                Err(Refused(_, why)) => {
-                    self.tells_failed(id, &name(each), &why);
-                    return Err(Held::Waits);
-                }
-            }
+            let goes = self.answers(id, (each, method), merged);
+            goes.then_some(()).ok_or(Held::Waits)?;
         }
         Ok(())
     }
@@ -146,8 +136,11 @@ impl Flow {
         })
     }
 
-    fn sends(&self, id: &str, name: &str) -> Result<(), Held> {
+    fn sends(&self, id: &str, name: &str, whose: Option<&Owner>) -> Result<(), Held> {
         let card = self.card(id)?;
+        if !self.lends(id, whose) {
+            return Err(Held::Waits);
+        }
         let asked = due(&card).and_then(asked).ok_or(Held::Waits)?;
         self.marks_sent(asked).map_err(|why| {
             self.tells_failed(id, name, &why);

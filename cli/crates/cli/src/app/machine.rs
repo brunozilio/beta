@@ -1,6 +1,8 @@
 use super::workspace::Prepared;
 use access::Permission;
-use builtin::store::{JsonFiles, JsonVault, Personal, PersonalStore, Store, Unlent};
+use builtin::store::{JsonFiles, JsonVault, Personal, PersonalStore, Source, Store, Unlent};
+use builtin::tools::connector::Service;
+use builtin::tools::connector::granted::Grants;
 use builtin::tools::connector::variables;
 use commands::App;
 use json::Value;
@@ -32,6 +34,24 @@ pub(crate) fn personal() -> Option<Personal> {
     let given = env::var_os(remote::process::person())?;
     let read = Personal::read(&given.to_string_lossy());
     Some(read.unwrap_or_default())
+}
+
+pub(crate) fn grants() -> Grants {
+    personal().map(|person| person.grants).unwrap_or_default()
+}
+
+pub(crate) fn lent(home: &str, services: &[Service]) -> Vec<String> {
+    let Some(person) = personal() else {
+        return Vec::new();
+    };
+    unowned(&person, &person.store(&local::files::Files, home), services)
+}
+
+fn unowned(person: &Personal, store: &PersonalStore, services: &[Service]) -> Vec<String> {
+    let named = services.iter().map(|each| each.name.clone());
+    let server =
+        |name: &String| !person.tools || store.source("connectors", name) == Ok(Source::Server);
+    named.filter(server).collect()
 }
 
 pub(crate) fn stored(home: &str) -> Vec<Box<dyn sdk::Hook>> {

@@ -1,3 +1,4 @@
+use crate::asks::OTHER;
 use crate::board::Board;
 use crate::card::Card;
 use crate::concluding::skipped;
@@ -110,10 +111,14 @@ impl Board {
         let number = whole(&call.body, "asked");
         let number = number.ok_or_else(|| refuse(400, "name the question being answered"))?;
         if text(&call.body, "choice") == "rule" {
-            self.flow.ruled(call.person, call.id, number)?;
+            let which = (number, text(&call.body, "item"));
+            self.flow.ruled(call.person, call.id, which)?;
             return self.after(call, Ok(()));
         }
         let done = self.flow.answer(call.person, call.id, number, &call.body);
+        if done.as_ref().is_err_and(|why| why == OTHER) {
+            return Err(refuse(409, OTHER));
+        }
         self.after(call, done)
     }
 

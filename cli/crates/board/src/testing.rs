@@ -103,6 +103,24 @@ pub fn modeled(line: (&str, &str), body: &str) -> String {
     body_now.to_json()
 }
 
+pub fn read_from(board: &crate::Board, path: &str, body: &str) -> String {
+    let id = path.strip_prefix("/api/cards/");
+    let id = id.and_then(|rest| rest.strip_suffix("/answer"));
+    let (Some(id), Ok(mut given)) = (id, json::parse(body)) else {
+        return body.to_string();
+    };
+    let card = board.flow.store.get(id);
+    let asked = crate::value::whole(&given, "asked");
+    let ask = card
+        .as_ref()
+        .and_then(|card| crate::asks::pending(card, asked));
+    if let Some(ask) = ask.filter(|_| given.get("item").is_none()) {
+        let item = crate::value::text(ask, "id");
+        crate::value::set(&mut given, "item", crate::value::string(item));
+    }
+    given.to_json()
+}
+
 #[derive(Default)]
 pub struct Folk(
     pub std::sync::Mutex<Vec<access::Member>>,

@@ -106,10 +106,14 @@ impl Owner {
     }
 
     pub fn from(person: &Person) -> Owner {
+        Owner::with(&person.id, person.role)
+    }
+
+    pub fn with(id: &str, role: Role) -> Owner {
         Owner {
-            id: person.id.clone(),
-            manages: person.is_at_least(Role::Admin),
-            runs_it: person.role == Role::Owner,
+            id: id.to_string(),
+            manages: role >= Role::Admin,
+            runs_it: role == Role::Owner,
         }
     }
 
@@ -118,7 +122,7 @@ impl Owner {
         home.join(FOLDER).join(&name[..NAMED])
     }
 
-    pub fn lent(&self, home: &Path, allowed: Allowed) -> Result<String, String> {
+    pub fn lent(&self, home: &Path, allowed: Allowed, grants: Value) -> Result<String, String> {
         let folder = self.folder(home);
         private_folder(&folder)?;
         let told = object(vec![
@@ -127,6 +131,7 @@ impl Owner {
             ("tools", Value::Bool(allowed.tools)),
             ("shared", Value::Bool(allowed.shared)),
             ("manages", Value::Bool(self.manages)),
+            ("grants", grants),
         ]);
         Ok(told.to_json())
     }

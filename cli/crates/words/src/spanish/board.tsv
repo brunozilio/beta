@@ -1287,3 +1287,12 @@ Unblock access	Desbloquear acceso
 {} tasks	{} tareas
 {} was deleted	{} se eliminó
 Prototype	Prototipo
+Ask for approval	Pedir aprobación
+Create and edit	Crear y editar
+Read|access	Leer
+Refuse	Rechazar
+{} wants to connect {}	{} quiere conectar {}
+asked to connect	pidió conectar
+approved the connection of	aprobó la conexión de
+refused the connection of	rechazó la conexión de
+Ask to create and edit	Pedir crear y editar

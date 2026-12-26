@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::{Card, mode_for};
+use crate::hubbing::LENDER;
 use crate::moding;
 use crate::routes::{Call, Told, refuse};
 use crate::speaking;
@@ -88,11 +89,11 @@ impl Held {
             || spent(cards, now) >= LIMIT
     }
 
-    fn due(&self, cards: &[Card], now: u64) -> Option<(Value, Card)> {
+    fn due(&self, cards: &[Card], (now, opened): (u64, u64)) -> Option<(Value, Card)> {
         if self.paused || self.full(cards, now) {
             return None;
         }
-        let case = cases::next(&self.cases)?;
+        let case = cases::next(&self.cases, opened)?;
         let mut tasks = list(case, "tasks").iter().rev();
         let from = tasks.find_map(|task| found(cards, text(task, "id")))?;
         Some((case.clone(), from.clone()))
@@ -141,6 +142,7 @@ fn fields(case: &Value, from: &Card) -> Vec<(&'static str, Value)> {
         Some((name, value.clone()))
     });
     fields.extend(copied);
+    fields.push((LENDER, string(from.id())));
     if !spoken.is_empty() {
         fields.push((speaking::FIELD, string(&spoken)));
     }
@@ -200,12 +202,15 @@ impl Board {
         let mut held = own.held();
         let due = self.flow.store.look(|cards| {
             held.reads(cards, (now, own.opened));
-            held.due(cards, now)
+            held.due(cards, (now, own.opened))
         });
         let Some((case, from)) = due else {
             let _ = own.save(&held);
             return;
         };
+        let known = |model: &str| self.chosen_model(model).is_ok();
+        let store = &self.flow.store;
+        let from = store.look(|cards| source::reviewed(&from, cards, known));
         let id = self.flow.random.uuid();
         if let Some(case) = held.case(text(&case, "key")) {
             set(case, CARD, string(&id));

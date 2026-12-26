@@ -1,4 +1,4 @@
-use super::{Answered, allowed_already, answered, pending, reserve};
+use super::{Answered, allowed_already, answered, meant, pending, reserve};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::{object, text};
@@ -149,4 +149,27 @@ fn a_hook_s_confirmation_on_an_edit_always_reaches_a_person() {
     assert!(!allowed_already(&working, &parsed(confirm)));
     let plain = r#"{"ask":"permission","tool":"Write","reason":null}"#;
     assert!(allowed_already(&working, &parsed(plain)));
+}
+
+#[test]
+fn an_answer_reaches_only_the_request_it_was_given_to_although_the_numbers_start_over() {
+    let ask = |id: &str, status: &str| {
+        format!(r#"{{"id":"{id}","kind":"ask","ask":"permission","asked":1,"status":"{status}"}}"#)
+    };
+    let card = |items: &[String]| {
+        let items = parsed(&format!("[{}]", items.join(",")));
+        Card::blank("c", vec![("items", items)])
+    };
+    let again = card(&[ask("old", "expired"), ask("new", "pending")]);
+    assert!(meant(&again, 1, "new").is_ok());
+    assert!(meant(&again, 1, "old").is_err() && meant(&again, 1, "").is_err());
+    let answered = card(&[ask("old", "answered"), ask("new", "pending")]);
+    assert!(meant(&answered, 1, "").is_err());
+    assert!(meant(&card(&[ask("old", "answered")]), 1, "old").is_err());
+    let first = card(&[ask("new", "pending")]);
+    assert!(meant(&first, 1, "new").is_ok() && meant(&first, 1, "").is_err());
+    let question =
+        parsed(r#"[{"id":"q","kind":"ask","ask":"question","asked":1,"status":"pending"}]"#);
+    assert!(meant(&Card::blank("c", vec![("items", question)]), 1, "").is_ok());
+    assert!(meant(&first, 1, "old").is_err());
 }

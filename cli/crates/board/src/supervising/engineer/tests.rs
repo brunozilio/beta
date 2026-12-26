@@ -129,15 +129,27 @@ fn the_same_cause_is_one_case_that_counts() {
 fn a_loop_goes_first_and_a_command_that_failed_waits_for_a_second_task() {
     let exits = r#","exit":1,"input":{"command":"make"}"#;
     let mut found = cases(vec![failed("1", "Bash", "Exit code 1\nbroken", exits)]);
-    assert!(next(&found).is_none());
+    assert!(next(&found, NOW).is_none());
     set(&mut found[0], AHEAD, Value::Bool(true));
-    assert!(next(&found).is_some());
+    assert!(next(&found, NOW).is_some());
     let found = cases(vec![
         failed("1", "Edit", "not found", ""),
         failed("2", "Edit", "not found", ""),
         failed("3", "Bash", "blocked by the cycle guardrail: again", ""),
     ]);
-    assert_eq!(text(next(&found).unwrap(), "kind"), LOOP);
+    assert_eq!(text(next(&found, NOW).unwrap(), "kind"), LOOP);
+}
+
+#[test]
+fn a_failure_of_an_older_version_waits_to_come_back_unless_it_was_in_two_tasks() {
+    let mut found = cases(vec![failed("1", "Edit", "no match", "")]);
+    assert!(next(&found, NOW).is_some());
+    assert!(next(&found, NOW + 1).is_none());
+    set(&mut found[0], AHEAD, Value::Bool(true));
+    assert!(next(&found, NOW + 1).is_some());
+    set(&mut found[0], AHEAD, Value::Bool(false));
+    set(&mut found[0], "tasks", parsed(r#"[{"id":"a"},{"id":"b"}]"#));
+    assert!(next(&found, NOW + 1).is_some());
 }
 
 #[test]
@@ -239,6 +251,7 @@ fn fails(board: &Board, tool: &str, output: &str) -> String {
         card.say("title", "Pay by card");
         card.say("language", "pt");
         card.say("model", "claude:one");
+        card.set("owner", parsed(r#"{"id":"ana","role":"admin"}"#));
         let mut item = failed(&format!("{id}-{tool}"), tool, output, "");
         set(&mut item, "at", figure(at));
         card.push(item);
@@ -280,6 +293,9 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
     assert!(made[0].is("planState", "accepted") && made[0].is("column", "working"));
     assert!(made[0].text("title").starts_with("Descobrir por que"));
     assert_eq!(made[0].text("priority"), "medium");
+    let failed = board.flow.store.get(made[0].text("lender")).unwrap();
+    assert_eq!(text(failed.0.get("owner").unwrap(), "id"), "ana");
+    assert!(!made[0].0.to_json().contains("ana"));
     assert_eq!(made[0].text("description").matches("```").count(), 2);
     let told = call(&board, ("GET", ""), Role::Admin).1;
     let phases: Vec<&str> = list(&told, "cases")
@@ -288,6 +304,51 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
         .collect();
     assert_eq!(phases.iter().filter(|phase| **phase == "line").count(), 1);
     board.stop();
+}
+
+#[test]
+fn a_fix_is_read_by_the_model_of_the_newest_task_that_names_one_when_its_source_does_not() {
+    let made = |id: &str, at: u64, fields: Vec<(&str, Value)>| {
+        let mut card = Card::blank(id, fields);
+        card.say("project", "shop");
+        card.set("createdAt", figure(at));
+        card
+    };
+    let tiers = |model: &str| {
+        let tiers = format!(
+            r#"{{"execute":{{"model":"x"}},"review":{{"model":"{model}","effort":"max"}}}}"#
+        );
+        vec![("tiers", parsed(&tiers))]
+    };
+    let mut other = made("other", 9, tiers("a:other"));
+    other.say("project", "bank");
+    let mut own = made("own", 8, tiers("a:own"));
+    own.say(FIELD, "fail:Edit:x");
+    let cards = [
+        made("retired", 6, tiers("local:one")),
+        made("old", 1, tiers("a:old")),
+        made("new", 2, tiers("a:new")),
+        made("none", 7, tiers("off")),
+        other,
+        own,
+    ];
+    let known = |model: &str| model != "local:one";
+    let model = |from: &Card, cards: &[Card]| {
+        let card = super::source::reviewed(from, cards, known);
+        crate::reviewing::review_choice(&card).to_string()
+    };
+    let bare = made("from", 9, Vec::new());
+    assert_eq!(model(&bare, &cards), "a:new");
+    assert_eq!(model(&bare, &[]), "");
+    let named = parsed(r#"{"review":{"model":"a:new"}}"#);
+    let plain = super::source::reviewed(&bare, &cards, known);
+    assert_eq!(plain.0.get("tiers"), Some(&named));
+    let own = parsed(r#"{"execute":{"model":"x"},"review":{"effort":"high"}}"#);
+    let kept = super::source::reviewed(&made("from", 9, vec![("tiers", own)]), &cards, known);
+    let whole = r#"{"review":{"model":"a:new","effort":"high"},"execute":{"model":"x"}}"#;
+    assert_eq!(kept.0.get("tiers"), Some(&parsed(whole)));
+    assert_eq!(model(&made("from", 9, tiers("off")), &cards), "off");
+    assert_eq!(model(&made("from", 9, tiers("a:mine")), &cards), "a:mine");
 }
 
 #[test]
@@ -335,7 +396,7 @@ fn past_the_day_s_limit_nothing_more_starts() {
     let later = board
         .flow
         .store
-        .look(|cards| held.due(cards, crate::machine::now() + day).is_some());
+        .look(|cards| held.due(cards, (crate::machine::now() + day, 0)).is_some());
     assert!(later);
     drop(held);
     board.stop();

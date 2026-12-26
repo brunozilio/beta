@@ -1,5 +1,6 @@
 use super::{Named, Wanted, account, address, asked, catalog, spent, together, tools};
 use builtin::store::Source;
+use builtin::tools::connector::granted::Grants;
 use commands::views::connectors::catalog::{Catalog, Preset};
 use sdk::spend::Call;
 use sdk::{Access, Info, Plan, Usage, Window};
@@ -140,8 +141,8 @@ fn each_tool_tells_whose_it_is() {
         _ => Source::Server,
     };
     assert_eq!(
-        tools(Some(&config), &source).to_json(),
-        r#"[{"name":"jira","kind":"rest","from":"server","address":"u"},{"name":"figma","kind":"mcp","from":"own","address":"u"}]"#
+        tools(Some(&config), &source, &Grants::default()).to_json(),
+        r#"[{"name":"jira","kind":"rest","from":"server","address":"u","approved":true},{"name":"figma","kind":"mcp","from":"own","address":"u","approved":true}]"#
     );
 }
 
@@ -168,6 +169,6 @@ fn the_catalog_names_each_service_with_its_label_and_mark() {
     presets.presets = vec![preset("figma", "M0 0h1z"), preset("zephyr", "")];
     assert_eq!(
         catalog(&presets).to_json(),
-        r#"[{"name":"figma","label":"FIGMA","mark":"M0 0h1z"},{"name":"zephyr","label":"ZEPHYR","mark":""}]"#
+        r#"[{"name":"figma","label":"FIGMA","mark":"M0 0h1z","servers":[]},{"name":"zephyr","label":"ZEPHYR","mark":"","servers":[]}]"#
     );
 }

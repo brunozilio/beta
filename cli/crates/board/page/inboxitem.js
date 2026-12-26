@@ -19,6 +19,7 @@ import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { untilOf } from "./figures.js";
 import { toggleMenu } from "./menu.js";
+import { toolView } from "./toolask.js";
 import { snoozeTimes } from "./waiting.js";
 import { movesTo, placeOf } from "./workers.js";
 import { t } from "./words.js";
@@ -39,6 +40,7 @@ export const reviewOf = (item) => ({ name: "card", look: "review", id: item.card
 const firstLine = (text) => String(text || "").split("\n")[0];
 
 export function metaOf(item) {
+  if (item.kind === "tool") return t("Tools");
   if (item.kind === "worker") return t("{} lost its connection", placeOf(item.card, state.lanes));
   if (item.kind === "question") return questionOf(item.card, item.ask);
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
@@ -61,7 +63,7 @@ function head(item) {
 }
 
 async function answer(item, body) {
-  return attempt(() => api("POST", `/api/cards/${item.card.id}/answer`, { asked: item.ask.asked, ...body }));
+  return attempt(() => api("POST", `/api/cards/${item.card.id}/answer`, { asked: item.ask.asked, item: item.ask.id, ...body }));
 }
 
 function permission(item, held) {
@@ -193,6 +195,7 @@ function primary(item, held) {
 }
 
 export function detailOf(item, held) {
+  if (item.kind === "tool") return [h("h2.in-head", {}, item.card.title), ...toolView(item, held)];
   if (item.kind === "permission") return [...head(item), ...permission(item, held)];
   return [...head(item), ...body(item, held), actions(item, held, { primary: primary(item, held) })];
 }

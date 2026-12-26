@@ -1287,3 +1287,12 @@ Unblock access	Zugriff entsperren
 {} tasks	{} Aufgaben
 {} was deleted	{} wurde gelöscht
 Prototype	Prototyp
+Ask for approval	Freigabe anfragen
+Create and edit	Erstellen und bearbeiten
+Read|access	Lesen
+Refuse	Ablehnen
+{} wants to connect {}	{} möchte {} verbinden
+asked to connect	bat um die Verbindung von
+approved the connection of	genehmigte die Verbindung von
+refused the connection of	lehnte die Verbindung ab von
+Ask to create and edit	Erstellen und Bearbeiten anfragen
