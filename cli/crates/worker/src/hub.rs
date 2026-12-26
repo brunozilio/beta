@@ -43,6 +43,7 @@ struct Link {
     gone: bool,
     at: Instant,
     next: u64,
+    sent: u64,
     orders: VecDeque<(u64, Value)>,
 }
 

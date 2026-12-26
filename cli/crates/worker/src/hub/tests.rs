@@ -175,15 +175,21 @@ fn a_worker_that_outlived_the_server_gets_the_first_command_given_between_two_of
 }
 
 #[test]
-fn a_worker_that_says_it_heard_a_command_never_given_loses_none() {
+fn a_worker_that_says_it_heard_a_command_never_sent_loses_none() {
     let hub = Hub::default();
-    assert!(!hub.arrived("l", &said("w", "b1", 1e19)));
-    let furthest = (1u64 << 52) as f64;
-    assert!(hub.arrived("l", &said("w", "b1", furthest)));
+    assert!(hub.arrived("l", &said("w", "b1", 0.0)));
+    let _handle = hub.open("w", &spec()).unwrap();
+    assert_eq!(orders(&hub, &said("w", "b1", 1.0)).len(), 1);
+    assert!(hub.arrived("l", &said("w", "b1", 1.0)));
+    assert!(hub.held().links.get("w").unwrap().orders.is_empty());
+}
+
+#[test]
+fn a_worker_that_heard_more_than_can_be_counted_is_still_taken() {
+    let hub = Hub::default();
+    assert!(hub.arrived("l", &said("w", "b1", 1e19)));
     let _handle = hub.open("w", &spec()).unwrap();
     assert_eq!(orders(&hub, &said("w", "b1", 1e19)).len(), 1);
-    assert!(hub.arrived("l", &said("w", "b1", furthest + 1.0)));
-    assert!(hub.held().links.get("w").unwrap().orders.is_empty());
 }
 
 #[test]

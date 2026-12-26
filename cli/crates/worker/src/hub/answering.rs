@@ -80,9 +80,6 @@ impl Hub {
         let heard = number(asked, "heard");
         let mut held = self.held();
         let known = held.links.get(&id).is_some_and(|each| each.boot == boot);
-        if !known && heard > FURTHEST {
-            return false;
-        }
         if !known {
             held.lose(|run| run.worker == id);
             let fresh = Link {
@@ -90,13 +87,14 @@ impl Hub {
                 boot,
                 gone: false,
                 at: Instant::now(),
-                next: heard,
+                next: heard.min(FURTHEST),
+                sent: heard.min(FURTHEST),
                 orders: VecDeque::new(),
             };
             held.links.insert(id.clone(), fresh);
         }
         if let Some(link) = held.links.get_mut(&id) {
-            let given = heard <= link.next;
+            let given = heard <= link.sent;
             link.orders.retain(|(at, _)| !given || *at > heard);
             link.at = Instant::now();
             link.seen = seen;
@@ -116,6 +114,7 @@ impl Hub {
                 return refused(410, "this worker was disconnected");
             };
             if !link.orders.is_empty() || Instant::now() >= until {
+                link.sent = link.next;
                 return (200, object(vec![("orders", Hub::listed(link))]));
             }
             held = self.woken(held, LOOK);
