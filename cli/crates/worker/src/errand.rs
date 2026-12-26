@@ -7,15 +7,17 @@ use crate::relay::{dial, random};
 use crate::scripts::{LARGE, STALE, STATE, brings, lays};
 use crate::spec::Spec;
 use local::sandbox::Posture;
-use local::timing::{BEGINS, ENDS};
+use local::timing::ENDS;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::thread;
 
+mod beginning;
 mod packing;
 
+use beginning::{Beginning, telling};
 use packing::{GONE, Staged, headed, last, packed};
 
 const PIECE: usize = 64 * 1024;
@@ -256,8 +258,12 @@ impl Errand {
             return errand.carried(&errand.spec, io::empty(), &mut io::stdout());
         }
         errand.laid(&place, &Shelf::open(&file).map_err(Stop::Failed)?, false)?;
-        marks(BEGINS);
-        let status = errand.carried(&errand.spec, io::stdin(), &mut io::stdout())?;
+        let spec = Spec {
+            script: telling(&errand.spec.script),
+            ..errand.spec.clone()
+        };
+        let mut output = Beginning::of(io::stdout(), marks);
+        let status = errand.carried(&spec, io::stdin(), &mut output)?;
         marks(ENDS);
         if self.spec.posture != Posture::Frozen {
             errand.brings(&place, &Shelf::open(&file).map_err(Stop::Failed)?)?;
