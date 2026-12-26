@@ -10,7 +10,7 @@ use std::time::Duration;
 
 mod gauge;
 mod houses;
-mod line;
+pub(crate) mod line;
 mod mounting;
 mod running;
 mod stock;

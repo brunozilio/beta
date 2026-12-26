@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-const PATIENCE: u64 = 45;
+pub(crate) const PATIENCE: u64 = 45;
 const TRIES: usize = 10;
 const PAUSE: Duration = Duration::from_secs(2);
 

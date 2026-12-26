@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 const WAIT: Duration = Duration::from_secs(10);
 const LOOK: Duration = Duration::from_secs(1);
-const PIECE: usize = 2 * 1024 * 1024;
+const PIECE: usize = 4 * 1024 * 1024;
 const NAME: usize = 60;
 const LACKS: usize = 200;
 const KNOWS: usize = 16;

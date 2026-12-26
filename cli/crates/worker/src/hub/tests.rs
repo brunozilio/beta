@@ -145,3 +145,18 @@ fn a_draft_never_reaches_a_worker_that_does_not_know_it() {
     hub.arrived("l", &Value::Object(newer));
     assert!(hub.open("w", &draft).is_ok());
 }
+
+#[test]
+fn a_worker_whose_request_waits_as_long_as_it_may_is_not_lost() {
+    let hub = Hub::default();
+    joined(&hub);
+    let handle = hub.open("w", &spec()).unwrap();
+    let quiet = |seconds: u64| {
+        let at = std::time::Instant::now().checked_sub(Duration::from_secs(seconds));
+        hub.held().links.get_mut("w").unwrap().at = at.unwrap();
+    };
+    quiet(crate::program::line::PATIENCE);
+    assert_eq!(handle.next(SOON), None);
+    quiet(90);
+    assert_eq!(handle.next(SOON), Some(Said::End(End::Lost)));
+}

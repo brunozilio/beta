@@ -3,7 +3,7 @@ use crate::value::{object, string};
 use json::Value;
 use std::time::{Duration, Instant};
 
-const MOST: usize = 8 * 1024 * 1024;
+const MOST: usize = 16 * 1024 * 1024;
 const LOOK: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

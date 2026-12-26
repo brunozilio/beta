@@ -13,6 +13,7 @@ const REST: Duration = Duration::from_secs(30 * 60);
 const HOME: &str = "/tmp";
 const NAMED: &str = "printf '%s' \"$PEOPLE\" > /etc/passwd; printf '%s' \"$GROUPS_\" > /etc/group";
 const LONGEST: usize = 400;
+const HINT: &str = "Run '";
 
 struct House {
     name: String,
@@ -52,7 +53,8 @@ pub fn ran(runtime: &str, words: &[&str]) -> Result<String, String> {
         return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
     }
     let said = String::from_utf8_lossy(&output.stderr);
-    let last = said.lines().rev().find(|line| !line.trim().is_empty());
+    let told = |line: &&str| !line.trim().is_empty() && !line.starts_with(HINT);
+    let last = said.lines().rev().find(told);
     let last: String = last
         .unwrap_or("it said nothing")
         .chars()
@@ -273,3 +275,6 @@ impl Houses {
         self.cleared(&format!("label={}={task}", self.label));
     }
 }
+
+#[cfg(test)]
+mod tests;
