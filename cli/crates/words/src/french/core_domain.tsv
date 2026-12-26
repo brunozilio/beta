@@ -421,3 +421,4 @@ this publishes work whose review has not ended. Accept only if you asked for thi
 it publishes the work before the review ends	cela publie le travail avant la fin de la revue
 protection of the review	protection de la revue
 the command was stopped while the task waited for its worker	la commande a été arrêtée pendant que la tâche attendait son worker
+{} was approved only to read; ask the person to ask an administrator for more in Accounts	{} n’a été approuvé qu’en lecture ; demandez plus d’accès à un administrateur dans Comptes

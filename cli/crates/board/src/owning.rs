@@ -25,6 +25,7 @@ impl Board {
             .value();
         set(&mut told, "sandboxed", Value::Bool(sandboxed));
         set(&mut told, "own", Value::Bool(!owner.runs_it));
+        set(&mut told, "asks", self.asks(person)?);
         Ok(told)
     }
 

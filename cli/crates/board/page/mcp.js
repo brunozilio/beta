@@ -20,8 +20,8 @@ export function rowState(now, opened) {
   return { text: t("Connecting") };
 }
 
-export function mcpRow({ start, stop, answer, remove }) {
-  const kept = { address: "", way: "none", variable: "", token: "", problem: "", running: false, opened: false, paste: { text: "" } };
+export function mcpRow({ start, stop, answer, remove, address = "" }) {
+  const kept = { address, way: "none", variable: "", token: "", problem: "", running: false, opened: false, paste: { text: "" } };
   const row = h("div.set-adding", { onkeydown: key });
   let pending = null;
   let last = [[], false];
@@ -67,7 +67,7 @@ export function mcpRow({ start, stop, answer, remove }) {
   function edit() {
     const go = h("button.btn", { type: "submit", disabled: !toolsLine(kept) }, kept.way === "oauth" ? t("Sign in") : t("Connect"));
     const able = () => (go.disabled = !toolsLine(kept));
-    const address = h("input.input.mono", {
+    const place = h("input.input.mono", {
       value: kept.address,
       placeholder: t("mcp.example.com/mcp"),
       "aria-label": t("Address of the MCP server"),
@@ -121,7 +121,7 @@ export function mcpRow({ start, stop, answer, remove }) {
           },
         },
         h("span.set-tile", {}, plug()),
-        address,
+        place,
         h("button.select.mcp-way", { type: "button", "aria-haspopup": "listbox", "aria-label": t("Sign-in: {}", short(kept.way)), onclick: (event) => chooseWay(event.currentTarget) }, short(kept.way)),
         token,
         variable,
@@ -130,7 +130,7 @@ export function mcpRow({ start, stop, answer, remove }) {
       ),
       kept.problem ? h("p.mcp-note.bad", { role: "alert" }, kept.problem) : null,
     );
-    return address;
+    return place;
   }
 
   function follow(items, over) {

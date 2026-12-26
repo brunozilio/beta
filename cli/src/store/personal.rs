@@ -1,4 +1,5 @@
 use super::{JsonFiles, JsonVault, Store};
+use crate::tools::connector::granted::Grants;
 use json::Value;
 use sdk::ports::{Files, Vault};
 
@@ -41,6 +42,7 @@ pub struct Personal {
     pub tools: bool,
     pub shared: bool,
     pub manages: bool,
+    pub grants: Grants,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +66,10 @@ impl Personal {
             tools: allowed("tools"),
             shared: allowed("shared"),
             manages: allowed("manages"),
+            grants: match allowed("manages") {
+                true => Grants::default(),
+                false => Grants::needed(value.get("grants")),
+            },
         })
     }
 
@@ -148,6 +154,9 @@ impl Vault for PersonalVault<'_> {
             };
         };
         self.person.connects(name)?;
+        if !owned && !self.replaced(name)? {
+            self.person.grants.named(name)?;
+        }
         if self.lent(name)?.as_ref() == Some(value) {
             return match owned {
                 true => self.own.put(name, None),
@@ -226,6 +235,10 @@ impl PersonalStore<'_> {
             });
             let secret = self.vault.shared.get(name).ok().flatten().is_some();
             own.find(name).is_some() || held.is_some() || (!secret && lent != value)
+        });
+        all.each(|name, value| {
+            let fits = self.vault.person.grants.fits(value, own.find(name));
+            problem = problem.take().or(fits.err());
         });
         match problem {
             Some(why) => Err(why),

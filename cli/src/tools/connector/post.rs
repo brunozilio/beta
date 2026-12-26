@@ -1,4 +1,4 @@
-use super::lookup::current;
+use super::lookup::changing;
 use super::wire::{Wire, address, answer, sealed};
 use super::{Kind, Shared, field};
 use crate::tools::args;
@@ -41,7 +41,7 @@ impl Tool for ConnectorPost {
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
-        let service = current(
+        let service = changing(
             ctx,
             &self.services,
             args::filled(input, "service")?,

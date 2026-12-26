@@ -1,6 +1,7 @@
 use super::{Allowed, Owner};
 use crate::card::Card;
 use crate::testing::{Scratch, parsed};
+use json::Value;
 use std::path::Path;
 
 fn owner(role: &str) -> Owner {
@@ -36,7 +37,7 @@ fn own_tools_need_a_sandbox_unless_the_person_manages_the_server() {
 fn each_person_has_a_private_folder_named_without_their_name() {
     let home = Scratch::new("owner");
     let ana = owner("operator");
-    let lent = parsed(&ana.lent(&home.0, Allowed::default()).unwrap());
+    let lent = parsed(&ana.lent(&home.0, Allowed::default(), Value::Null).unwrap());
     let folder = ana.folder(&home.0);
     let told = lent.get("folder").and_then(json::Value::as_str);
     assert_eq!(told.map(Path::new), Some(folder.as_path()));

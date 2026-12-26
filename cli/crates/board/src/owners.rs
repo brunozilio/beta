@@ -122,7 +122,7 @@ impl Owner {
         home.join(FOLDER).join(&name[..NAMED])
     }
 
-    pub fn lent(&self, home: &Path, allowed: Allowed) -> Result<String, String> {
+    pub fn lent(&self, home: &Path, allowed: Allowed, grants: Value) -> Result<String, String> {
         let folder = self.folder(home);
         private_folder(&folder)?;
         let told = object(vec![
@@ -131,6 +131,7 @@ impl Owner {
             ("tools", Value::Bool(allowed.tools)),
             ("shared", Value::Bool(allowed.shared)),
             ("manages", Value::Bool(self.manages)),
+            ("grants", grants),
         ]);
         Ok(told.to_json())
     }
