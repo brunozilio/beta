@@ -1,10 +1,10 @@
 use super::cases::{AHEAD, CARD, Phase, next, noted, phase};
 use super::misses::{FAIL, FIELD, LOOP, all};
-use super::telling::{brief, parts};
+use super::telling::{brief, over, parts, told};
 use crate::Board;
 use crate::board::Asked;
 use crate::card::Card;
-use crate::lanes::tests::{opened, task, who};
+use crate::lanes::tests::{is, opened, task, until, who};
 use crate::testing::{Scratch, card, parsed};
 use crate::value::{figure, list, object, set, string, text, whole};
 use access::Role;
@@ -207,6 +207,31 @@ fn a_long_answer_reaches_the_agent_with_the_reason_at_its_end() {
     assert!(told.contains("characters left out") && !told.contains("line 20 "));
 }
 
+fn says(kind: &str, words: &str) -> Value {
+    object(vec![("kind", string(kind)), ("text", string(words))])
+}
+
+#[test]
+fn an_answer_said_before_a_last_check_of_the_same_turn_still_counts() {
+    let answer = "# Not ours\n\nThe site blocks it.\n\nNothing to fix.\n\nno change";
+    let end = [
+        says("text", "The tests pass."),
+        says("result", "The tests pass."),
+        says("note", crate::concluding::EMPTY),
+    ];
+    let mut turn = vec![says("text", answer)];
+    turn.extend(end.clone());
+    let mut card = holding(turn.clone());
+    card.say("state", "idle");
+    card.say("column", "working");
+    assert!(over(&card));
+    let case = parsed(r#"{"state":"open","card":"t"}"#);
+    let said = told(&case, Some(&card)).get("said").cloned().unwrap();
+    assert_eq!(text(&said, "title"), "Not ours");
+    end.into_iter().for_each(|item| card.push(item));
+    assert!(!over(&card));
+}
+
 fn fails(board: &Board, tool: &str, output: &str) -> String {
     let id = task(board, "hold");
     let at = crate::machine::now();
@@ -364,6 +389,7 @@ fn a_case_with_nothing_to_change_closes_by_itself_and_one_that_needs_a_person_wa
     fails(&board, "Edit", "not found");
     board.engineers(crate::machine::now());
     let id = own(&board)[0].id().to_string();
+    until(&board, &id, is("running"));
     let answers = |said: &str, note: &str| {
         board.flow.store.change(&id, |card| {
             card.set("starting", Value::Null);
