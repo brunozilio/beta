@@ -1,7 +1,8 @@
+import { state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { brand } from "./brand.js";
-import { stepped } from "./lanes.js";
-import { broken, repaint, waitingLines } from "./setkit.js";
+import { stepped, workersOf } from "./lanes.js";
+import { broken, meter, repaint, waitingLines } from "./setkit.js";
 import { nameOf } from "./workers.js";
 import { many, t } from "./words.js";
 
@@ -23,6 +24,7 @@ export function crewPart({ api, ask, toast, saved, visit }) {
   const adding = h("div.wk-add", { hidden: true });
   const add = h("button.btn", { type: "button", "aria-expanded": "false", onclick: unfold }, icon("plus"), t("Connect worker"));
   let workers = [];
+  let drawn = null;
   let timer = 0;
   let gone = false;
   let sending = false;
@@ -58,6 +60,12 @@ export function crewPart({ api, ask, toast, saved, visit }) {
     return h("button.icon-btn", { type: "button", "aria-label": name, disabled: next === (worker.limit || 0), "data-keep": `${worker.id}:${by}`, onclick: () => send({ worker: worker.id, limit: next }) }, icon(by < 0 ? "minus" : "plus"));
   }
 
+  function useOf({ id, limit }) {
+    const busy = workersOf(state.lanes).find((each) => each.id === id)?.busy || 0;
+    if (!limit) return h("div.wk-use", {}, t("{} in use", busy));
+    return h("div.wk-use", {}, t("{} of {} in use", busy, limit), meter((busy / limit) * 100, "i.set-meter", busy >= limit));
+  }
+
   function row(worker) {
     return h(
       "li.set-item",
@@ -67,12 +75,14 @@ export function crewPart({ api, ask, toast, saved, visit }) {
         {},
         h("span.set-tile", { "aria-hidden": "true" }, icon("monitor")),
         h("span.set-two", {}, h("strong", {}, nameOf(worker)), h(`small${worker.online ? "" : ".hot"}`, {}, worker.online ? t("Connected") : t("No connection"))),
+        useOf(worker),
         h("div.sv-step", { role: "group", "aria-label": t("Tasks at the same time") }, step(worker, -1), h("output", { "data-tip": t("Tasks at the same time") }, worker.limit ? many("{} task", "{} tasks", worker.limit) : t("No limit")), step(worker, 1)),
       ),
     );
   }
 
   function paint() {
+    drawn = state.lanes;
     repaint(body, () => replace(body, h("ul.set-list", {}, workers.map(row))));
   }
 
@@ -100,6 +110,9 @@ export function crewPart({ api, ask, toast, saved, visit }) {
   load();
   return {
     element: h("section", { "aria-label": t("Workers") }, h("div.wk-head", {}, h("h2.set-part", {}, t("Workers")), add), adding, body),
+    update: () => {
+      if (workers.length && drawn !== state.lanes) paint();
+    },
     destroy: () => {
       gone = true;
       clearTimeout(timer);

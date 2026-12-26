@@ -8,6 +8,7 @@ globalThis.localStorage = { getItem: () => null };
 globalThis.location = { origin: "https://b.test" };
 const app = `data:text/javascript,${encodeURIComponent("export const state = { lanes: {}, may: { drive: true } }; export const api = async () => ({}); export const attempt = (work) => work();")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
+const { state } = await import(app);
 const { placeOf } = await import("../page/workers.js");
 const { commandFor, crewPart, nextLimit } = await import("../page/crew.js");
 const { mountKeys } = await import("../page/keys.js");
@@ -44,12 +45,35 @@ test("a worker says only its name, whether it is there and how many tasks it tak
   body.append(part.element);
   await settled();
   const rows = part.element.querySelectorAll(".set-item").map((each) => each.textContent);
-  assert.deepEqual(rows, ["Central serverConnected1 task", "MacNo connection2 tasks"]);
+  assert.deepEqual(rows, ["Central serverConnected0 of 1 in use1 task", "MacNo connection0 of 2 in use2 tasks"]);
   const more = part.element.querySelectorAll(".icon-btn").at(-1);
   more.dispatchEvent(new Event("click"));
   await settled();
   assert.deepEqual(sent, [["PUT", "/api/server/workers", { worker: "a", limit: 3 }]]);
   part.destroy();
+});
+
+test("a worker shows how much of its limit is in use and follows the board", async () => {
+  const told = { workers: [{ id: "server", limit: 0, online: true }, { id: "a", name: "Mac", limit: 4, online: true }, { id: "b", name: "Old", limit: 2, online: true }, { id: "new", name: "New", limit: 2, online: true }] };
+  state.lanes = { workers: [{ id: "server", busy: 5 }, { id: "a", busy: 3 }, { id: "b", busy: 3 }] };
+  const part = crewPart({ api: async () => told, ask: async () => told, toast() {}, saved: { say() {} }, visit() {} });
+  body.append(part.element);
+  part.update();
+  assert.equal(part.element.querySelectorAll(".wk-use").length, 0);
+  await settled();
+  const uses = () => part.element.querySelectorAll(".wk-use");
+  const bars = () => uses().map((each) => each.querySelector(".set-meter")?.children[0]);
+  assert.deepEqual(uses().map((each) => each.textContent), ["5 in use", "3 of 4 in use", "3 of 2 in use", "0 of 2 in use"]);
+  assert.deepEqual(bars().map((bar) => bar && [bar.style.width, bar.classList.contains("high")]), [undefined, ["75%", false], ["100%", true], ["2%", false]]);
+  const still = uses()[1];
+  part.update();
+  assert.equal(uses()[1], still);
+  state.lanes = { workers: [{ id: "a", busy: 4 }] };
+  part.update();
+  assert.equal(uses()[1].textContent, "4 of 4 in use");
+  assert.ok(bars()[1].classList.contains("high"));
+  part.destroy();
+  state.lanes = {};
 });
 
 test("a new key is shown once and deleted after a confirmation", async () => {

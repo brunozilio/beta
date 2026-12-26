@@ -40,6 +40,9 @@ export function mountServer(box, ctx) {
       crew.destroy();
       usage.destroy();
     },
-    update: version.update,
+    update: () => {
+      version.update();
+      crew.update();
+    },
   };
 }
