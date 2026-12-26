@@ -106,6 +106,10 @@ pub fn parts(answer: &str) -> Option<(String, String, String)> {
     Some((cut(title.trim(), LINE), cut(today, PART), cut(fixed, PART)))
 }
 
+pub fn concluded(card: &Card) -> bool {
+    answer(card).and_then(parts).is_some()
+}
+
 pub fn told(case: &Value, card: Option<&Card>) -> Value {
     let mut told = case.clone();
     set(&mut told, "phase", string(phase(case, card).name()));

@@ -40,7 +40,7 @@ pub fn followed(card: &mut Card, diff: &str) -> bool {
         .0
         .get(KEY)
         .map_or(&[][..], |held| list(held, "findings"));
-    if open.is_empty() {
+    if open.is_empty() || card.is("column", "done") {
         return false;
     }
     let lines = changed(diff);

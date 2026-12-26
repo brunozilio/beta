@@ -21,6 +21,9 @@ pause=${DELIVER_PAUSE:-5}
 command -v gh >/dev/null || fail "install the GitHub CLI (gh) and sign in with gh auth login"
 
 if [ "${1:-}" != alone ]; then
+  DELIVER_HEAD=$(git rev-parse HEAD)
+  export DELIVER_HEAD
+  sh "$scripts/review.sh" || exit 1
   queue="$(git -C "$main" rev-parse --absolute-git-dir)/deliver.lock"
   if command -v lockf >/dev/null; then
     lockf -s -t 0 -k "$queue" true || echo "deliver: another delivery is running on this machine; $branch goes next"
@@ -29,6 +32,9 @@ if [ "${1:-}" != alone ]; then
   flock -n -o "$queue" true || echo "deliver: another delivery is running on this machine; $branch goes next"
   exec flock -o "$queue" sh "$scripts/deliver.sh" alone
 fi
+
+[ "${DELIVER_HEAD:-$(git rev-parse HEAD)}" = "$(git rev-parse HEAD)" ] || fail "$branch got a commit after it was read; run make deliver again"
+unset DELIVER_HEAD
 
 fetch() {
   for _ in 1 2 3 4 5; do
