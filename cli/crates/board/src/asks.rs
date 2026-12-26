@@ -31,22 +31,23 @@ pub struct Answered {
     pub words: Option<String>,
 }
 
+pub const GONE: &str = "that question was already answered or the agent stopped waiting for it";
+pub const OTHER: &str = "the agent asks for something else now; read it and answer again";
+
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
     let waits = |item: &&Value| text(item, "kind") == "ask" && text(item, "status") == "pending";
     let mut waiting = card.items().iter().rev().filter(waits);
     waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
 }
 
-pub fn meant(card: &Card, asked: i64, item: &str) -> bool {
+pub fn meant<'a>(card: &'a Card, asked: i64, item: &str) -> Result<&'a Value, &'static str> {
     let same = |each: &&Value| text(each, "kind") == "ask" && whole(each, "asked") == Some(asked);
-    let Some(ask) = pending(card, Some(asked)) else {
-        return true;
-    };
-    let mut before = card.items().iter().filter(same);
-    match item {
-        "" => !before.any(|each| text(each, "status") == "expired"),
+    let ask = pending(card, Some(asked)).ok_or(GONE)?;
+    let fits = match item {
+        "" => card.items().iter().filter(same).count() == 1,
         item => text(ask, "id") == item,
-    }
+    };
+    fits.then_some(ask).ok_or(OTHER)
 }
 
 pub fn reserve(card: &mut Card, id: &str) -> bool {

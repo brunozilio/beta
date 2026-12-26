@@ -39,7 +39,7 @@ export function createAnswering({ id, view, current, root, update, paint, from =
 
   function questionOf(item) {
     const kept = (view.questions ||= {});
-    const held = (kept[item.asked] ||= { picked: [], others: [] });
+    const held = (kept[item.id || item.asked] ||= { picked: [], others: [] });
     const submit = () => answer(item, { submit: true }, { answers: answersOf(item, held.picked, held.others) });
     return questionCard(
       item,

@@ -161,8 +161,12 @@ fn an_answer_reaches_only_the_request_it_was_given_to_although_the_numbers_start
         Card::blank("c", vec![("items", items)])
     };
     let again = card(&[ask("old", "expired"), ask("new", "pending")]);
-    assert!(meant(&again, 1, "new"));
-    assert!(!meant(&again, 1, "old") && !meant(&again, 1, ""));
+    assert!(meant(&again, 1, "new").is_ok());
+    assert!(meant(&again, 1, "old").is_err() && meant(&again, 1, "").is_err());
+    let answered = card(&[ask("old", "answered"), ask("new", "pending")]);
+    assert!(meant(&answered, 1, "").is_err());
+    assert!(meant(&card(&[ask("old", "answered")]), 1, "old").is_err());
     let first = card(&[ask("new", "pending")]);
-    assert!(meant(&first, 1, "new") && meant(&first, 1, "") && !meant(&first, 1, "old"));
+    assert!(meant(&first, 1, "new").is_ok() && meant(&first, 1, "").is_ok());
+    assert!(meant(&first, 1, "old").is_err());
 }

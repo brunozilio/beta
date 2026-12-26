@@ -1,4 +1,4 @@
-use crate::asks::meant;
+use crate::asks::OTHER;
 use crate::board::Board;
 use crate::card::Card;
 use crate::concluding::skipped;
@@ -32,8 +32,6 @@ pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     found.sort_by_key(|path| (named(path), path.chars().count()));
     found.into_iter().take(MOST).map(Value::String).collect()
 }
-
-const OTHER: &str = "the agent asks for something else now; read it and answer again";
 
 impl Board {
     fn rewound(&self, call: &Call) -> Told {
@@ -109,17 +107,18 @@ impl Board {
         self.after(call, done)
     }
 
-    fn answered(&self, call: &Call, card: &Card) -> Told {
+    fn answered(&self, call: &Call) -> Told {
         let number = whole(&call.body, "asked");
         let number = number.ok_or_else(|| refuse(400, "name the question being answered"))?;
-        if !meant(card, number, text(&call.body, "item")) {
-            return Err(refuse(409, OTHER));
-        }
         if text(&call.body, "choice") == "rule" {
-            self.flow.ruled(call.person, call.id, number)?;
+            let which = (number, text(&call.body, "item"));
+            self.flow.ruled(call.person, call.id, which)?;
             return self.after(call, Ok(()));
         }
         let done = self.flow.answer(call.person, call.id, number, &call.body);
+        if done.as_ref().is_err_and(|why| why == OTHER) {
+            return Err(refuse(409, OTHER));
+        }
         self.after(call, done)
     }
 
@@ -141,7 +140,7 @@ impl Board {
                 true => self.after(call, Ok(())),
                 false => Err(refuse(409, "this task is not in the queue")),
             },
-            "POST /api/cards/:id/answer" => self.answered(call, card),
+            "POST /api/cards/:id/answer" => self.answered(call),
             "GET /api/cards/:id/drawing" | "POST /api/cards/:id/drawing" => {
                 self.drawing_call(call, card)
             }

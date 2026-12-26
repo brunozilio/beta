@@ -1,5 +1,6 @@
 use crate::asks::{
-    Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted, reserve,
+    Answered, Comment, GONE, accepted, answered, changing, comments_of, listed, meant, pending,
+    quoted, reserve,
 };
 use crate::card::{Card, item, spoken};
 use crate::drawing::{self, OPEN};
@@ -19,7 +20,6 @@ use json::Value;
 type Told = Result<(), String>;
 
 const NO_PLAN: &str = "there is no plan waiting for approval";
-pub const GONE: &str = "that question was already answered or the agent stopped waiting for it";
 const FIXED: &str = "these are files to approve whole; say what to change instead";
 const OTHER_PLAN: &str = "the plan changed meanwhile; read the new one before accepting it";
 pub const ONLY_OPERATORS: &str = "only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it";
@@ -129,7 +129,7 @@ pub(crate) fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
 impl Flow {
     pub fn answer(&self, by: &Person, id: &str, asked: i64, body: &Value) -> Result<(), String> {
         let card = self.card(id)?;
-        let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
+        let ask = meant(&card, asked, text(body, "item"))?.clone();
         self.settle(by, id, (&ask, answered(&ask, body)?))?;
         self.weighed(by, &card, (&ask, text(body, "choice")));
         Ok(())
@@ -215,13 +215,9 @@ impl Flow {
         Ok(())
     }
 
-    fn review(&self, card: &Card) -> Option<i64> {
+    fn review(&self, card: &Card) -> Option<Value> {
         let ask = pending(card, None).filter(|ask| text(ask, "ask") == "review");
-        ask.and_then(|ask| whole(ask, "asked"))
-    }
-
-    fn judged(&self, by: &Person, (id, asked): (&str, i64), body: Vec<(&str, Value)>) -> Told {
-        self.answer(by, id, asked, &object(body))
+        ask.cloned()
     }
 
     pub fn accept(&self, by: &Person, id: &str, body: &Value) -> Result<(), String> {
@@ -230,8 +226,7 @@ impl Flow {
         if changed.is_some() {
             may_tell(by)?;
         }
-        if let Some(asked) = self.review(&card) {
-            let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
+        if let Some(ask) = self.review(&card) {
             return self.settle(by, id, (&ask, accepted(&ask, changed)?));
         }
         if !card.is("planState", "pending") {
@@ -251,8 +246,9 @@ impl Flow {
 
     pub fn dismiss(&self, by: &Person, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
-        if let Some(asked) = self.review(&card) {
-            self.judged(by, (id, asked), vec![("verdict", string("dismiss"))])?;
+        if let Some(ask) = self.review(&card) {
+            let body = object(vec![("verdict", string("dismiss"))]);
+            self.settle(by, id, (&ask, answered(&ask, &body)?))?;
         } else if card.is("planState", "pending") {
             self.store.change(id, |card| {
                 unplanned(card);
@@ -270,8 +266,7 @@ impl Flow {
         let card = self.card(id)?;
         let changed = replanned(&card, body)?;
         let comments = comments_of(body.get("comments"));
-        if let Some(asked) = self.review(&card) {
-            let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
+        if let Some(ask) = self.review(&card) {
             let given = changing(&ask, (words, &comments), changed)?;
             return self.settle(by, id, (&ask, given));
         }

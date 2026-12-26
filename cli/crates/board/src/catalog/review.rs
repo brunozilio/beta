@@ -50,7 +50,7 @@ pub const ALL: &[Action] = &[
             may(
                 "item",
                 Kind::Text,
-                "The id of what you read there, so only that is answered",
+                "The id of the request you read there; needed once its number was used before",
             ),
             may(
                 "choice",
