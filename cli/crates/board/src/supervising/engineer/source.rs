@@ -3,7 +3,6 @@ use super::misses::FIELD;
 use super::owns;
 use crate::board::Board;
 use crate::card::Card;
-use crate::console::offered;
 use crate::reviewing::{OFF, review_choice};
 use crate::supervising::signals::cost;
 use crate::tiers::{REVIEW, entry, laid};
@@ -37,7 +36,7 @@ pub fn spent(cards: &[Card], now: u64) -> f64 {
     cards.iter().filter(made).filter_map(cost).sum()
 }
 
-pub fn reviewed(from: &Card, cards: &[Card]) -> Card {
+pub fn reviewed(from: &Card, cards: &[Card], known: impl Fn(&str) -> bool) -> Card {
     let mut from = from.clone();
     if !review_choice(&from).is_empty() {
         return from;
@@ -47,7 +46,7 @@ pub fn reviewed(from: &Card, cards: &[Card]) -> Card {
         !owns(card)
             && !model.is_empty()
             && model != OFF
-            && offered(model)
+            && known(model)
             && card.text("project") == from.text("project")
     };
     let at = |card: &&Card| {
