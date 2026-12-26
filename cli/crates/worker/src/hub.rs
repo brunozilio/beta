@@ -5,7 +5,7 @@ use json::Value;
 use local::sandbox::Posture;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod answering;
 mod runs;
@@ -55,6 +55,11 @@ struct Held {
 #[derive(Clone, Default)]
 pub struct Hub(Arc<(Mutex<Held>, Condvar)>);
 
+fn began() -> u64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(1, |since| since.as_millis() as u64)
+}
+
 impl Link {
     fn alive(&self) -> bool {
         !self.gone && self.at.elapsed() < ALIVE
@@ -64,7 +69,7 @@ impl Link {
         if self.orders.len() >= ORDERS {
             self.orders.pop_front();
         }
-        self.next += 1;
+        self.next = self.next.saturating_add(1);
         self.orders.push_back((self.next, order));
     }
 }
@@ -130,6 +135,9 @@ impl Hub {
 
     pub fn open(&self, worker: &str, spec: &Spec) -> Result<Handle, Closed> {
         let mut held = self.held();
+        if held.count == 0 {
+            held.count = began();
+        }
         held.count += 1;
         let id = held.count.to_string();
         let link = held.links.get_mut(worker).filter(|link| link.alive());

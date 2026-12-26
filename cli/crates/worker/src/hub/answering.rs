@@ -85,7 +85,7 @@ impl Hub {
                 boot,
                 gone: false,
                 at: Instant::now(),
-                next: 0,
+                next: number(asked, "heard"),
                 orders: VecDeque::new(),
             };
             held.links.insert(id.clone(), fresh);
