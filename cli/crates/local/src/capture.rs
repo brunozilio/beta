@@ -37,14 +37,7 @@ const RUNS: [&str; 18] = [
     "-w",
     "/tmp",
 ];
-const TAKES: &str = r#"(exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null || { echo "nothing answers on port $1 of the prototype; serve it there first"; exit 3; }
-takes() {
-  timeout 60 chromium --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars --virtual-time-budget=8000 "--window-size=$3" "--screenshot=/tmp/$1.png" "$2" >/dev/null 2>/tmp/said && [ -s "/tmp/$1.png" ]
-}
-takes page "http://127.0.0.1:$1$2" "$3" || { echo "the browser took no picture: $(tail -n 1 /tmp/said)"; exit 4; }
-takes blank "data:text/html," "$3" || { echo "the browser took no picture: $(tail -n 1 /tmp/said)"; exit 4; }
-[ "$(wc -c < /tmp/page.png)" -gt "$(($(wc -c < /tmp/blank.png) + 64))" ] || { echo "the page is blank: it drew one flat color"; exit 5; }
-cat /tmp/page.png"#;
+const TAKES: &str = include_str!("capture/takes.py");
 
 const SILENT: &str = "nothing answers on port";
 const BLANK: &str = "the page is blank";
@@ -98,7 +91,7 @@ pub fn command(
     for mark in marks {
         line.args(["--label", mark]);
     }
-    line.args([&image(), "bash", "-c", TAKES, "bash"]);
+    line.args([&image(), "timeout", "60", "python3", "-I", "-c", TAKES]);
     line.args([shot.port.to_string(), shot.path.clone()]);
     line.arg(format!("{},{}", shot.width, shot.height));
     line.stdin(Stdio::null())
