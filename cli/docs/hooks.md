@@ -55,6 +55,7 @@
   every forty turns it is asked to check it is still on the task;
   and the `verify` reminder sends its final answer back once per message when it changed files with `Edit` or `Write` and ran no `Bash` or `Bash` after the last change.
   The `background` reminder sends it back once when it names a local address outside a fenced code block while no background command runs, asking it to explain how to start the server unless the person asked for it running, and to leave the project's defaults as they are.
+  With the first message of a resumed conversation it also names the background commands of that conversation the shell no longer has (`background/gone.rs`), since they end with the process that started them and the ids are counted from the start again.
   `/clear` and a resumed conversation fire `SessionStart`, which starts them again.
 - Every reminder can be turned off by name with `reminders` in the user's `config.json` (a section of `config.json` the core does not own, read by the channel, never from a repository's settings):
   `false` turns them all off, an object such as `{"verify": false}` the named ones;

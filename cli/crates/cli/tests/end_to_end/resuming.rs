@@ -1,8 +1,8 @@
 use super::{BYPASS, World, with_app};
 use ::commands::handle;
-use harness::Spend;
-use sdk::Message;
+use harness::{Resumed, Spend};
 use sdk::transcript::message_json;
+use sdk::{Block, Message};
 
 struct Seen {
     id: String,
@@ -28,6 +28,44 @@ fn seen(app: &::commands::App) -> Seen {
             .map(|each| (each.after, each.spent.calls))
             .collect(),
     }
+}
+
+fn hears(world: &World, text: &str) -> bool {
+    let tape = world.tape.lock().unwrap();
+    let blocks = tape
+        .iter()
+        .flat_map(|turn| &turn.messages)
+        .flat_map(|message| &message.blocks);
+    let mut notes = blocks.filter_map(|block| match block {
+        Block::Reminder(said) => Some(said),
+        _ => None,
+    });
+    notes.any(|said| said.contains(text))
+}
+
+#[test]
+fn a_conversation_opened_in_a_new_process_hears_that_its_background_command_is_gone() {
+    const GONE: &str = "with the output not read yet: bg_1.";
+    let before = World::default();
+    let (id, messages) = with_app(&before, BYPASS, true, |app| {
+        handle(app, "demo serve").unwrap();
+        handle(app, "hello").unwrap();
+        (
+            app.session.id().to_string(),
+            app.session.messages().to_vec(),
+        )
+    });
+    assert!(!hears(&before, GONE));
+    let after = World::default();
+    with_app(&after, BYPASS, true, |app| {
+        let resumed = Resumed {
+            messages,
+            ..Resumed::default()
+        };
+        app.session.resume(&id, resumed).unwrap();
+        handle(app, "hello again").unwrap();
+    });
+    assert!(hears(&after, GONE));
 }
 
 #[test]
