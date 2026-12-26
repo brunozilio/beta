@@ -180,10 +180,26 @@ impl Stage<'_> {
         shots.map_err(|why| logged(&why, &log))
     }
 
+    fn brought(&self) -> Result<(), String> {
+        if self.draft.elsewhere().is_none() {
+            return Ok(());
+        }
+        let ran = self.ran(":", (u64::MAX, &[]), self.cancelled)?;
+        match ran.status {
+            0 => Ok(()),
+            _ => Err(logged(
+                "what the serve command changed did not come back.",
+                &ran.text,
+            )),
+        }
+    }
+
     pub fn taken(&self, asked: &Asked) -> Result<Taken, String> {
         self.installed(asked)?;
-        let patch = self.own.patch(self.copy, self.switch)?;
+        self.own.patch(self.copy, self.switch)?;
         let shots = self.served(asked)?;
+        self.brought()?;
+        let patch = self.own.patch(self.copy, self.switch)?;
         Ok(Taken { shots, patch })
     }
 }

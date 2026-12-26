@@ -128,8 +128,12 @@ impl Flow {
             return;
         }
         let copy = toolbox::tasks::prototype(worktree);
-        if copy.parent().is_some_and(toolbox::worktree::plain) {
-            let _ = fs::remove_dir_all(copy);
+        if copy.parent().is_some_and(toolbox::worktree::plain) && toolbox::worktree::plain(&copy) {
+            let made = fs::read_dir(toolbox::tasks::copies(&self.data, worktree));
+            for each in made.into_iter().flatten().flatten() {
+                let _ = fs::remove_dir_all(copy.join(each.file_name()));
+            }
+            let _ = fs::remove_dir(copy);
         }
         self.unkept(worktree);
     }

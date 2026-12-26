@@ -54,7 +54,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"p0","name":"Prototype","ok":false,"text":"failed"}'
     said '{"type":"tool_use","id":"p1","name":"Prototype","input":{"action":"show"}}'
     hands="$(cd ../.. && pwd)/prototypes/$(basename "$PWD")/shown"
-    mkdir -p "$hands" .agents/prototype/api
+    mkdir -p "$hands" "$hands/../copies/api" .agents/prototype/api
     for at in 0 1; do printf '\211PNG\r\n\032\n%s' "$at" > "$hands/$at.png"; done
     case "$prompt" in *broken*) echo text > "$hands/1.png" ;; esac
     cp "$LOG.diff" "$hands/changes.diff" 2>/dev/null || printf 'diff --git a/a b/a\n' > "$hands/changes.diff"

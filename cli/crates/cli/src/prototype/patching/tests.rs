@@ -126,3 +126,14 @@ fn what_changed_in_the_project_since_the_copy_is_never_taken_back() {
         "one\nbuilt\n"
     );
 }
+
+#[test]
+fn a_folder_that_no_copy_made_is_known() {
+    let bench = Bench::new("foreign");
+    let (tree, copy, own) = bench.places();
+    assert!(!own.foreign(&copy));
+    written(&copy, &[("mine", "mine")]);
+    assert!(own.foreign(&copy));
+    own.begins(&tree, &copy).unwrap();
+    assert!(!own.foreign(&copy));
+}

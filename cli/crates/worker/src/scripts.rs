@@ -13,6 +13,11 @@ drafted() {
   t=$(printf '%s\n' "$TREES" | head -n 1)
   g=$(cd "$t" && git -c safe.directory='*' rev-parse --absolute-git-dir) || return 0
   ( cd "$PROTOTYPE" && git -c core.fsmonitor=false -c safe.directory='*' --git-dir "$g" --work-tree . ls-files -z -co --exclude-standard | each "$(inside "$PROTOTYPE")/" )
+  printf '%s\n' "$TREES" | while IFS= read -r t; do
+    p="$PROTOTYPE/${t##*/}"
+    [ -n "$t" ] && [ -d "$p" ] && [ ! -h "$p" ] || continue
+    ( cd "$t" && git -c core.fsmonitor=false -c safe.directory='*' ls-files -z -c ) | ( cd "$p" && each "$(inside "$p")/" )
+  done
 }
 list() {
   printf '%s\n' "$TREES" | while IFS= read -r t; do

@@ -21,18 +21,18 @@ use patching::Kept;
 use sdk::{Tool, ToolCtx};
 use showing::{Asked, Stage, Taken, asked};
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 use toolbox::drawing::{Decision, Idea, OPTIONS};
 use toolbox::prototype::{CHANGES, Choice, Shown, TOOL};
 use toolbox::tasks::BOARD;
 use tries::{GIVE_UP, Tries};
 
 const PLAN: &str = "plan";
-const COPIES: &str = "copies";
 const HEX: usize = 8;
 const OVER: &str = "a prototype is made only while planning; the plan was approved, so build it";
 const OFFLINE: &str = "commands have no network here, so the project cannot be installed";
+const TAKEN: &str = "already holds files that no prototype made, and they stay as they are";
 const BUILD: &str = "Write the plan for this screen: name each pick in it, and say that the screen is built as the prototype shows it, with the picked options alone and the real data. A later message of the person such as `Name: Option` changes that pick.";
 const REDRAW: &str = "Answer what they ask with the prototype: change the copy and call show again, each decision already picked with all its options and the pick in picked, and the others with new options. If they ask for something that is no screen, do that instead.";
 
@@ -100,7 +100,7 @@ impl Prototype {
         })?;
         let home = self.home.canonicalize();
         let board = home.unwrap_or_else(|_| self.home.clone()).join(BOARD);
-        let own = toolbox::tasks::prototypes(&board, &root).join(COPIES);
+        let own = toolbox::tasks::copies(&board, &root);
         Ok(Place {
             own: Kept::at(own.join(name(found))),
             shown: toolbox::tasks::shown(&board, &root),
@@ -113,6 +113,9 @@ impl Prototype {
     fn prepares(&self, place: &Place) -> Result<String, String> {
         let kept = place.own.stands(&place.copy);
         if !kept {
+            if place.own.foreign(&place.copy) {
+                return Err(format!("{} {TAKEN}\n\n{GIVE_UP}", place.copy.display()));
+            }
             place.own.begins(&place.tree, &place.copy)?;
         }
         let (copy, switch) = (place.copy.display(), &place.switch);
@@ -139,7 +142,7 @@ impl Prototype {
         if !apart {
             local::capture::room().map_err(|why| format!("{why}\n\n{GIVE_UP}"))?;
         }
-        let mut tries = self.tries.lock().unwrap_or_else(PoisonError::into_inner);
+        let left = self.tries().left().ok_or(GIVE_UP)?;
         let since = Instant::now();
         let stage = Stage {
             shell: ctx.shell,
@@ -148,18 +151,51 @@ impl Prototype {
             own: &place.own,
             copy: &place.copy,
             switch: &place.switch,
-            until: since + tries.left().ok_or(GIVE_UP)?,
+            until: since + left,
         };
         let taken = stage.taken(asked);
         self.draft.rest();
-        match taken {
-            Ok(taken) => {
-                tries.shown();
-                Ok(taken)
-            }
-            Err(_) if cancelled() => Err("cancelled".to_string()),
-            Err(why) => Err(tries.failed(&why, since.elapsed())),
+        self.counted(ctx, taken, since.elapsed())
+    }
+
+    fn tries(&self) -> MutexGuard<'_, Tries> {
+        self.tries.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn counted<T>(
+        &self,
+        ctx: &ToolCtx,
+        done: Result<T, String>,
+        took: Duration,
+    ) -> Result<T, String> {
+        match done {
+            Err(_) if ctx.front.cancelled() => Err("cancelled".to_string()),
+            done => done.map_err(|why| self.tries().failed(&why, took)),
         }
+    }
+
+    fn handed(
+        &self,
+        ctx: &ToolCtx,
+        (place, asked): (&Place, &Asked),
+        taken: &Taken,
+    ) -> Result<(), String> {
+        let (handed, shots) = Handed::left(place.shown.clone(), taken)?;
+        let name = place.tree.file_name().unwrap_or_default();
+        let shown = Shown {
+            repository: name.to_string_lossy().into_owned(),
+            switch: place.switch.clone(),
+            width: asked.size.0,
+            height: asked.size.1,
+            decisions: asked.decisions.clone(),
+            shots,
+            patch: CHANGES.to_string(),
+        };
+        (self.tell)(object(vec![
+            ("type", text("prototype")),
+            ("shown", shown.value()),
+        ]));
+        handed.taken(&|| ctx.front.cancelled())
     }
 
     fn shows(&self, ctx: &ToolCtx, (place, args): (&Place, &Value)) -> Result<String, String> {
@@ -170,22 +206,10 @@ impl Prototype {
         let decisions = decided(&asked.decisions);
         settles(ctx.front, &decisions)?;
         let taken = self.taken(ctx, (place, &asked))?;
-        let (handed, shots) = Handed::left(place.shown.clone(), &taken)?;
-        let name = place.tree.file_name().unwrap_or_default();
-        let shown = Shown {
-            repository: name.to_string_lossy().into_owned(),
-            switch: place.switch.clone(),
-            width: asked.size.0,
-            height: asked.size.1,
-            decisions: asked.decisions,
-            shots,
-            patch: CHANGES.to_string(),
-        };
-        (self.tell)(object(vec![
-            ("type", text("prototype")),
-            ("shown", shown.value()),
-        ]));
-        handed.taken(&|| ctx.front.cancelled())?;
+        let since = Instant::now();
+        let handed = self.handed(ctx, (place, &asked), &taken);
+        self.counted(ctx, handed, since.elapsed())?;
+        self.tries().shown();
         picked((ctx.front, TOOL), &decisions, (BUILD, REDRAW))
     }
 }

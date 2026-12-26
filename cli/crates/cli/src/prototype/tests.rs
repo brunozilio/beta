@@ -246,7 +246,7 @@ export function Orders() {
   return <main><h1>Pedidos</h1>{filter}{list}</main>;
 }
 "#;
-const SHOWN: &str = r#"{"action":"show","install":"npm install --no-package-lock --no-audit --no-fund","serve":"npx vite --host 127.0.0.1 --port 5173 --strictPort","port":5173,"path":"/","width":800,"height":500,"decisions":[{"name":"Lista","options":["Tabela","Por dia"]},{"name":"Filtro","options":["Abas","Busca"]}]}"#;
+const SHOWN: &str = r#"{"action":"show","install":"npm install --no-package-lock --no-audit --no-fund","serve":"echo made > src/made.txt; npx vite --host 127.0.0.1 --port 5173 --strictPort","port":5173,"path":"/","width":800,"height":500,"decisions":[{"name":"Lista","options":["Tabela","Por dia"]},{"name":"Filtro","options":["Abas","Busca"]}]}"#;
 
 fn vite_is_shown((home, sandbox): (&Path, Sandbox), (root, tree): (&Path, &Path)) {
     let place = root.to_string_lossy().into_owned();
@@ -278,6 +278,7 @@ fn vite_is_shown((home, sandbox): (&Path, Sandbox), (root, tree): (&Path, &Path)
     assert_eq!(copy.join("node_modules").exists(), !away);
     git(tree, &["apply", &patch.to_string_lossy()]);
     let built = fs::read_to_string(tree.join("src/Orders.jsx")).unwrap();
+    assert!(tree.join("src/made.txt").exists());
     assert!(built.contains(&switch) && !tree.join("src").join(&switch).exists());
 }
 
@@ -364,4 +365,34 @@ fn a_vite_project_of_a_task_on_a_worker_is_shown_from_there() {
     hub.dismiss(&id);
     assert!(working.join().unwrap().is_err());
     let _ = fs::remove_dir_all(&home);
+}
+
+#[test]
+fn a_board_that_keeps_no_picture_uses_up_the_tries() {
+    let rig = Rig::new();
+    let home = std::env::temp_dir().join(format!("unkept-{}", std::process::id()));
+    let (mut tool, _) = tool(sandbox("/work", "a", Network::Shared), &home, "plan");
+    let shown = home.join("shown");
+    let place = Place {
+        tree: home.join("shop"),
+        own: Kept::at(home.join("copies")),
+        shown: shown.clone(),
+        copy: home.join("copy"),
+        switch: "prototype_1".to_string(),
+    };
+    tool.tell = Box::new(move |_| {
+        fs::write(shown.join(toolbox::tasks::ANSWER), "no room").unwrap();
+    });
+    let (ctx, asked) = (rig.ctx(), asked(&args(SHOW)).unwrap());
+    let taken = Taken {
+        shots: vec![b"one".to_vec()],
+        patch: b"diff".to_vec(),
+    };
+    let once = || {
+        let handed = tool.handed(&ctx, (&place, &asked), &taken);
+        tool.counted(&ctx, handed, Duration::ZERO).unwrap_err()
+    };
+    assert!(once().contains("no room") && !once().contains(GIVE_UP));
+    assert!(once().contains(GIVE_UP) && tool.tries().left().is_none());
+    let _ = fs::remove_dir_all(home);
 }

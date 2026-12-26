@@ -89,6 +89,10 @@ impl Kept {
         copy.is_dir() && self.base().is_some()
     }
 
+    pub fn foreign(&self, copy: &Path) -> bool {
+        !self.0.exists() && fs::symlink_metadata(copy).is_ok()
+    }
+
     pub fn begins(&self, tree: &Path, copy: &Path) -> Result<(), String> {
         self.forgets(copy)?;
         beneath::folder(&self.0).map_err(failed)?;

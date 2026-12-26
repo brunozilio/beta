@@ -94,8 +94,15 @@ impl Place {
         };
         let mut git = quiet(&folder);
         git.arg("--git-dir").arg(admin).args(["--work-tree", "."]);
-        let names = names(git, &folder)?;
-        Ok(names.iter().map(|name| folder.join(name)).collect())
+        let fresh = names(git, &folder, "-co")?;
+        let mut found: Vec<PathBuf> = fresh.iter().map(|name| folder.join(name)).collect();
+        for tree in &self.trees {
+            let copy = folder.join(tree.file_name().unwrap_or_default());
+            let known = names(quiet(tree), tree, "-c")?;
+            found.extend(known.iter().map(|name| copy.join(name)));
+        }
+        found.retain(|path| path.parent().is_some_and(plain));
+        Ok(found)
     }
 
     pub fn folders(&self) -> Vec<String> {
@@ -188,12 +195,12 @@ fn quiet(tree: &Path) -> Command {
 }
 
 pub fn tracked(tree: &Path) -> Result<Vec<String>, String> {
-    names(quiet(tree), tree)
+    names(quiet(tree), tree, "-co")
 }
 
-fn names(mut git: Command, tree: &Path) -> Result<Vec<String>, String> {
+fn names(mut git: Command, tree: &Path, which: &str) -> Result<Vec<String>, String> {
     let ran = git
-        .args(["ls-files", "-z", "-co", "--exclude-standard"])
+        .args(["ls-files", "-z", which, "--exclude-standard"])
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !ran.status.success() {

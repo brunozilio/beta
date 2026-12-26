@@ -229,9 +229,8 @@ fn copies(folder: &Scratch, board: &Board, id: &str) -> [std::path::PathBuf; 2] 
         .join("home/board/prototypes")
         .join(root.file_name().unwrap());
     let both = [root.join(".agents/prototype"), own];
-    for each in &both {
-        std::fs::create_dir_all(each.join("api")).unwrap();
-    }
+    std::fs::create_dir_all(both[0].join("api")).unwrap();
+    std::fs::create_dir_all(both[1].join("copies/api")).unwrap();
     both
 }
 
@@ -253,5 +252,19 @@ fn the_copy_goes_by_every_way_out_of_planning() {
     let both = copies(&folder, &board, &id);
     board.flow.turn(&id, "go".to_string(), &[]).unwrap();
     gone(&both);
+    board.stop();
+}
+
+#[test]
+fn a_folder_that_no_prototype_made_stays() {
+    let Bench { folder, board } = bench("foreign");
+    let id = picked(&folder, &board);
+    let own = worktree(&board, &id).join(".agents/prototype/mine/a.txt");
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, "mine").unwrap();
+    let [made, _] = copies(&folder, &board, &id);
+    accepts(&board, &id);
+    waited(|| begun(&folder) == 1 && !made.join("api").exists());
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), "mine");
     board.stop();
 }

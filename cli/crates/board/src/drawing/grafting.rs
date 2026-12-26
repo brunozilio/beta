@@ -63,14 +63,24 @@ pub(super) fn grafted(card: &Card, (picks, switch): (&str, &str)) -> (String, Ve
     (prototyped(picks, (switch, code)), shot)
 }
 
-fn applied(programs: &Programs, tree: &Path, patch: &Path) -> bool {
+fn applied(programs: &Programs, tree: &Path, (patch, again): (&Path, bool)) -> bool {
     let Ok(apart) = Apart::open(programs, tree) else {
         return false;
     };
     let patch = patch.to_string_lossy();
     let ran = |words: &[&str]| git(&apart.programs, tree, words).is_ok();
-    ran(&["apply", "--whitespace=nowarn", &patch])
-        || ran(&["apply", "--reverse", "--check", &patch])
+    let there = || ran(&["apply", "--reverse", "--check", &patch]);
+    (again && there()) || ran(&["apply", "--whitespace=nowarn", &patch]) || there()
+}
+
+fn aside(file: &Path) -> io::Result<()> {
+    let there = |file: &Path| fs::symlink_metadata(file).is_ok();
+    if !there(file) || file.is_dir() {
+        return Ok(());
+    }
+    let named = |at: usize| file.with_file_name(format!("prototype.{at}.diff"));
+    let free = (1..).map(named).find(|file| !there(file));
+    free.map_or(Ok(()), |free| fs::rename(file, free))
 }
 
 fn given(root: &Path, patch: &Path) -> io::Result<()> {
@@ -81,7 +91,7 @@ fn given(root: &Path, patch: &Path) -> io::Result<()> {
     }
     let bytes = fs::read(patch)?;
     let file = folder.join(GIVEN);
-    let _ = fs::remove_file(&file);
+    aside(&file)?;
     let mut options = OpenOptions::new();
     let options = options.write(true).create_new(true).mode(0o600);
     options.open(&file)?.write_all(&bytes)
@@ -143,6 +153,7 @@ impl Flow {
         let Some(shown) = self.ungrown(&card) else {
             return;
         };
+        let again = graft(&card).is_some_and(|graft| text(graft, PATCH) == shown.patch);
         let patch: PathBuf = shelf(&self.data, id).join(&shown.patch);
         let fields = vec![
             (PATCH, string(&shown.patch)),
@@ -156,7 +167,7 @@ impl Flow {
         let trees = trees_of(&card);
         let named = |path: &PathBuf| path.file_name().is_some_and(|n| *n == *shown.repository);
         let tree = trees.iter().map(path_of).find(named);
-        let done = tree.is_some_and(|tree| applied(&self.programs, &tree, &patch));
+        let done = tree.is_some_and(|tree| applied(&self.programs, &tree, (&patch, again)));
         let left = done.then_some(Ok(()));
         let left = left.unwrap_or_else(|| given(Path::new(card.text("worktree")), &patch));
         if let Err(why) = &left {

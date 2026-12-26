@@ -133,6 +133,19 @@ impl Bench<'_> {
         assert_ne!(frozen, Ok(0));
     }
 
+    fn brings_back_what_git_tracks_though_ignored(&self) {
+        let forced =
+            "echo '*.js' > repo/.gitignore; echo 1 > repo/app.js; git -C repo add -f app.js";
+        assert_eq!(self.ran(Posture::Open, forced), Ok(0));
+        let copy = self.root.join(".agents/prototype/repo");
+        fs::create_dir_all(&copy).unwrap();
+        fs::write(copy.join(".gitignore"), "*.js\n").unwrap();
+        fs::write(copy.join("app.js"), "1\n").unwrap();
+        let change = "cd .agents/prototype/repo && grep -q 1 app.js && echo 2 > app.js";
+        assert_eq!(self.draft(change), Ok(0));
+        assert_eq!(self.text(".agents/prototype/repo/app.js"), "2\n");
+    }
+
     fn brings_back_no_more_than_the_limit(&self) {
         let grew = self.draft("head -c 21000000 /dev/zero > .agents/prototype/big");
         assert!(grew.is_err_and(|why| why.contains("20 MB")));
@@ -191,6 +204,7 @@ fn a_draft_on_a_worker_serves_a_page_and_is_captured() {
         image,
     };
     bench.writes_only_the_prototype();
+    bench.brings_back_what_git_tracks_though_ignored();
     bench.brings_back_no_more_than_the_limit();
     bench.stands_after_everything_is_sent_again();
     bench.is_captured();
