@@ -9,7 +9,7 @@ import { h, icon, replace } from "./dom.js";
 import { githubSession } from "./hub.js";
 import { accountsIn } from "./pulse.js";
 import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
-import { approved, mineOf } from "./toolasks.js";
+import { approved, mineOf, onlyReads } from "./toolasks.js";
 import { request, requestForm, requestRow } from "./toolrequest.js";
 import { t } from "./words.js";
 
@@ -119,14 +119,16 @@ export function mountAccounts(box, ctx) {
       const can = { off: own, use: hub.connected && !own && hub.own, author: Boolean(hub.author) };
       return menuOf(row, can, { off: () => session.run("disconnect"), use: () => session.run("use"), author: () => ((authoring = !authoring), paint()) });
     }
+    const limited = !manages && row.who === "own" ? onlyReads(state.allowed, row.id) : null;
     const does = {
+      more: () => asking(row.id, limited.url),
       uses: usersOf(row, state.cards, state.me?.id),
       off: () => runs[row.who].begin(lineFor(row, "off")),
       use: () => connect(row, "own"),
       share: () => connect(row, "server"),
       again: () => connect(row, row.who),
     };
-    return running() ? [] : menuOf(row, doingOf(row, all, { manages, owns, may: may() }), does);
+    return running() ? [] : menuOf(row, { ...doingOf(row, all, { manages, owns, may: may() }), more: Boolean(limited) }, does);
   }
 
   function below(row) {

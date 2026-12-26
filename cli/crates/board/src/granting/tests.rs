@@ -107,3 +107,21 @@ fn a_file_that_cannot_be_read_gives_nothing() {
     let owner = Owner::with("ana", Role::Operator);
     assert!(changes(&folder.0, &owner, "jira").is_err());
 }
+
+#[test]
+fn refusals_never_use_up_what_a_person_may_ask_and_two_people_never_share_an_item() {
+    let folder = Scratch::new("granting-many");
+    let data = folder.0.as_path();
+    let docs = |at: u64| format!("docs{at}");
+    for at in 0..45 {
+        asks(data, "ana", &docs(at), "https://docs.test/mcp", at);
+        let id = format!("ana:{}:{at}", docs(at));
+        decide(data, (&id, "root"), (false, false)).unwrap();
+    }
+    assert!(seen(data, "ana", Role::Operator).len() <= 40);
+    asks(data, "ana", "notion", "", 50);
+    asks(data, "bia", "notion", "", 50);
+    let waiting = seen(data, "root", Role::Admin);
+    assert_eq!(waiting.len(), 2);
+    assert_ne!(text(&waiting[0], "key"), text(&waiting[1], "key"));
+}

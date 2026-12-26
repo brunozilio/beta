@@ -2,6 +2,7 @@ use crate::owners::Owner;
 use crate::people::Person;
 use crate::store::write_whole;
 use crate::value::{figure, list, object, set, string, text};
+use encoding::sha256::sha256_hex;
 use json::Value;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -10,6 +11,7 @@ const FILE: &str = "tools.json";
 const ASKS: &str = "asks";
 const MOST: usize = 40;
 const NAMED: usize = 64;
+const KEYED: usize = 32;
 const LONGEST: usize = 300;
 const WAITS: &str = "waiting";
 const GIVEN: &str = "approved";
@@ -85,12 +87,25 @@ pub fn ask(data: &Path, person: &Person, wanted: Wanted, now: u64) -> Result<(),
     let mut all = load(data)?;
     let again = |each: &Value| of(each, &person.id) && text(each, "tool") == wanted.tool;
     all.retain(|each| !again(each) || is(each, GIVEN));
-    if all.iter().filter(|each| of(each, &person.id)).count() >= MOST {
+    let mine = |state: &str| {
+        let mine = all
+            .iter()
+            .filter(|each| of(each, &person.id) && is(each, state));
+        mine.count()
+    };
+    if mine(WAITS) + mine(GIVEN) >= MOST {
         return Err(format!("at most {MOST} tools for each person"));
     }
+    let mut left = (mine(REFUSED) + 1).saturating_sub(MOST);
+    all.retain(|each| {
+        let old = left > 0 && of(each, &person.id) && is(each, REFUSED);
+        left -= usize::from(old);
+        !old
+    });
     let id = format!("{}:{}:{now}", person.id, wanted.tool);
     all.push(object(vec![
         ("id", string(&id)),
+        ("key", string(&sha256_hex(id.as_bytes())[..KEYED])),
         ("who", string(&person.id)),
         ("name", string(&person.name)),
         ("tool", string(&wanted.tool)),
