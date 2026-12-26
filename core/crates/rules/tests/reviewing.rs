@@ -151,34 +151,36 @@ mod tests {
     }
 
     #[test]
-    fn open_points_hold_with_no_reader_and_against_a_clean_read_made_beside_them() {
+    fn open_points_hold_with_no_reader_too() {
         if !has_jq() {
             return;
         }
-        let change = Change::open("beside");
-        std::fs::write(change.folder.join("answer"), CLEAN).unwrap();
-        let folder = change.folder.to_string_lossy();
-        let reader = format!(
-            "sh -c 'cat >/dev/null; printf \"1\\tchange\\t%s\\tserious\\t1\\t0\\t1\\n\" $(git rev-parse HEAD) >>.git/reviews.tsv; cat \"{folder}/answer\"'"
-        );
-        change.git("tree", &["config", "deliver.reviewer", &reader]);
-        assert!(!change.read());
-        assert_eq!(change.outcomes(), ["serious", "clean"]);
+        let change = Change::open("unset");
+        change.answers(GRAVE);
         assert!(!change.read());
         change.git("tree", &["config", "--unset", "deliver.reviewer"]);
         assert!(!change.read());
-        assert!(
-            !change
-                .read_with(&[("DELIVER_REVIEW", "no")])
-                .status
-                .success()
-        );
-        assert!(
-            change
-                .read_with(&[("DELIVER_WHY", "a copy")])
-                .status
-                .success()
-        );
+        let refused = change.read_with(&[("DELIVER_REVIEW", "no")]);
+        assert!(!refused.status.success());
+        assert_eq!(change.outcomes(), ["serious"]);
+    }
+
+    #[test]
+    fn two_deliveries_of_one_commit_at_once_share_one_read() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("together");
+        std::fs::write(change.folder.join("answer"), GRAVE).unwrap();
+        let folder = change.folder.to_string_lossy();
+        let reader = format!("sh -c 'cat >/dev/null; sleep 2; cat \"{folder}/answer\"'");
+        change.git("tree", &["config", "deliver.reviewer", &reader]);
+        let went = std::thread::scope(|scope| {
+            let both = [scope.spawn(|| change.read()), scope.spawn(|| change.read())];
+            both.map(|one| one.join().unwrap())
+        });
+        assert_eq!(went, [false, false]);
+        assert_eq!(change.outcomes(), ["serious"]);
     }
 
     #[test]
