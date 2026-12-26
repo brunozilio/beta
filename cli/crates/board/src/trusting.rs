@@ -1,4 +1,4 @@
-use crate::asks::{allowance, pending};
+use crate::asks::{allowance, meant};
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
@@ -6,7 +6,6 @@ use crate::lasting::{scope, shown};
 use crate::machine::now;
 use crate::people::Person;
 use crate::projects::Project;
-use crate::review::GONE;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::trust::{self, FULL, Maker, Rule, TOO_FEW};
 use crate::value::{figure, object, string, text};
@@ -122,12 +121,17 @@ impl Flow {
         };
     }
 
-    pub(crate) fn ruled(&self, by: &Person, id: &str, asked: i64) -> Result<(), Refused> {
+    pub(crate) fn ruled(
+        &self,
+        by: &Person,
+        id: &str,
+        (asked, item): (i64, &str),
+    ) -> Result<(), Refused> {
         if !by.is_at_least(Role::Operator) {
             return Err(refuse(403, ONLY_OPERATORS));
         }
         let card = self.card(id).map_err(|why| Refused(404, why))?;
-        let ask = pending(&card, Some(asked)).ok_or_else(|| refuse(409, GONE))?;
+        let ask = meant(&card, asked, item).map_err(|why| refuse(409, why))?;
         let found = scope(ask).zip(self.squad(&card));
         let (scope, squad) = found.ok_or_else(|| refuse(400, NOT_LASTING))?;
         let maker = Maker::from(by);
@@ -146,7 +150,10 @@ impl Flow {
             TOO_FEW | FULL => Refused(400, why),
             _ => Refused(500, why),
         })?;
-        let body = object(vec![("choice", string("rule"))]);
+        let body = object(vec![
+            ("choice", string("rule")),
+            ("item", string(text(ask, "id"))),
+        ]);
         if let Err(why) = self.answer(by, id, asked, &body) {
             trust::remove(&self.data, squad, &made)?;
             return Err(Refused(409, why));

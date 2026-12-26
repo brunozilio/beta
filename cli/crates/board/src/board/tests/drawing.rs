@@ -668,7 +668,7 @@ fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
     let store = &board.flow.store;
     store.edit(&id, |card| card.mark(text(&ask, "id"), "expired", None));
     let told = board.flow.settle(&admin(), &id, (&ask, given));
-    assert_eq!(told, Err(crate::review::GONE.to_string()));
+    assert_eq!(told, Err(crate::asks::GONE.to_string()));
     assert_eq!(status(&board, &id, 5), "expired");
     replied(&folder, &[]);
     board.stop();

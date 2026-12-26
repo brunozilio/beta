@@ -94,8 +94,9 @@ impl Board {
                 && text(item, "status") == "pending"
                 && text(item, "from") == thread
         };
-        let no = object(vec![("choice", string("no"))]);
         for asked in list(&card.0, "items").iter().filter(waits) {
+            let item = string(text(asked, "id"));
+            let no = object(vec![("choice", string("no")), ("item", item)]);
             let asked = whole(asked, "asked").unwrap_or_default();
             let _ = self.flow.answer(call.person, call.id, asked, &no);
         }
