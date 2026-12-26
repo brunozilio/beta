@@ -741,7 +741,7 @@ fn interrupted_tasks_go_on_up_to_the_limit_and_the_others_wait_without_counting_
 }
 
 #[test]
-fn a_permission_cut_by_a_restart_waits_for_the_person_and_a_question_goes_back_to_the_agent() {
+fn a_permission_or_a_question_cut_by_a_restart_is_asked_again_and_never_taken_as_given() {
     let Bench { folder, board } = bench("asked");
     let ids: Vec<String> = ["perm it", "quiz it"]
         .iter()
@@ -762,13 +762,12 @@ fn a_permission_cut_by_a_restart_waits_for_the_person_and_a_question_goes_back_t
         asks.map(|ask| text(ask, "status").to_string())
             .collect::<Vec<_>>()
     };
-    let asked = until(&board, &ids[1], |card| asks(card).len() == 2);
-    assert_eq!(asks(&asked), ["expired", "pending"]);
-    assert_eq!((text(&asked, "state"), restarts(&asked)), ("waiting", 1));
-    let card = board.flow.card(&ids[0]).unwrap();
-    assert!(card.is("state", "failed"), "{}", card.0.to_json());
-    assert!(last(&card.0).starts_with("The server stopped"));
-    assert_eq!(runs(&folder), before + 1);
+    for id in &ids {
+        let asked = until(&board, id, |card| asks(card).len() == 2);
+        assert_eq!(asks(&asked), ["expired", "pending"]);
+        assert_eq!((text(&asked, "state"), restarts(&asked)), ("waiting", 1));
+    }
+    assert_eq!(runs(&folder), before + 2);
     board.stop();
 }
 
