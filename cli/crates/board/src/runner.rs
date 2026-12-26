@@ -94,6 +94,8 @@ pub struct Runner {
     pub(crate) picking: Sending,
 }
 
+type Reply = Vec<(&'static str, Value)>;
+
 pub fn commanded(line: &str) -> bool {
     line.trim_start().starts_with(['/', '!'])
 }
@@ -246,6 +248,15 @@ impl Runner {
         reply.push(("id", Value::Number(asked as f64)));
         let live = self.live();
         live.get(id).is_some_and(|live| live.write(message(reply)))
+    }
+
+    pub(crate) fn run_of(&self, id: &str) -> u64 {
+        self.live().get(id).map_or(0, |live| live.number)
+    }
+
+    pub(crate) fn answers(&self, run: (&str, u64), asked: i64, mut reply: Reply) -> bool {
+        reply.push(("id", Value::Number(asked as f64)));
+        self.with_live(run, |live| live.write(message(reply))) == Some(true)
     }
 
     pub(crate) fn with_live<T>(

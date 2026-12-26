@@ -181,6 +181,7 @@ impl Flow {
         if !given.choice.is_empty() {
             fields.push(("choice", string(&given.choice)));
         }
+        let run = (id, self.runner.run_of(id));
         let held = self.store.edit(id, |card| {
             let taken = drawing::fits(card, ask, &given) && reserve(card, item);
             taken.then(|| {
@@ -190,7 +191,7 @@ impl Flow {
             })
         });
         let seal = held.flatten().ok_or(GONE)?;
-        if !self.runner.answer(id, asked, given.reply.clone()) {
+        if !self.runner.answers(run, asked, given.reply.clone()) {
             self.store.change(id, |card| {
                 card.mark(item, "expired", None);
                 drawing::unsealed(card, ask, seal);

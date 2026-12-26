@@ -184,7 +184,9 @@ impl Bench {
 
     fn answers(&self, who: &str, id: &str, ask: &Value, choice: &str) -> (u16, Value) {
         let number = whole(ask, "asked").unwrap();
-        let body = format!(r#"{{"asked":{number},"choice":"{choice}","text":"x"}}"#);
+        let item = text(ask, "id");
+        let body =
+            format!(r#"{{"asked":{number},"item":"{item}","choice":"{choice}","text":"x"}}"#);
         self.call(who, &format!("POST /api/cards/{id}/answer"), &body)
     }
 
@@ -365,8 +367,9 @@ fn an_approver_or_a_viewer_neither_counts_nor_makes_a_rule_and_a_page_cannot_for
     assert_eq!(bench.call("eva", "GET /api/rules", "").0, 403);
     assert_eq!(bench.call("leo", "DELETE /api/rules", "{}").0, 403);
     let number = whole(&ask, "asked").unwrap();
+    let item = text(&ask, "id");
     let forged = format!(
-        r#"{{"asked":{number},"choice":"rule","times":99,"scope":"Bash","always":"Bash","trusted":{{"by":[{{"id":"bia","times":9}}]}}}}"#
+        r#"{{"asked":{number},"item":"{item}","choice":"rule","times":99,"scope":"Bash","always":"Bash","trusted":{{"by":[{{"id":"bia","times":9}}]}}}}"#
     );
     let line = format!("POST /api/cards/{own}/answer");
     assert_eq!(bench.call("bia", &line, &forged).0, 400);

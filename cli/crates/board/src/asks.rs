@@ -32,6 +32,7 @@ pub struct Answered {
 }
 
 pub const GONE: &str = "that question was already answered or the agent stopped waiting for it";
+const PERMISSION: &str = "permission";
 pub const OTHER: &str = "the agent asks for something else now; read it and answer again";
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
@@ -44,7 +45,7 @@ pub fn meant<'a>(card: &'a Card, asked: i64, item: &str) -> Result<&'a Value, &'
     let same = |each: &&Value| text(each, "kind") == "ask" && whole(each, "asked") == Some(asked);
     let ask = pending(card, Some(asked)).ok_or(GONE)?;
     let fits = match item {
-        "" => card.items().iter().filter(same).count() == 1,
+        "" => text(ask, "ask") != PERMISSION && card.items().iter().filter(same).count() == 1,
         item => text(ask, "id") == item,
     };
     fits.then_some(ask).ok_or(OTHER)

@@ -167,6 +167,9 @@ fn an_answer_reaches_only_the_request_it_was_given_to_although_the_numbers_start
     assert!(meant(&answered, 1, "").is_err());
     assert!(meant(&card(&[ask("old", "answered")]), 1, "old").is_err());
     let first = card(&[ask("new", "pending")]);
-    assert!(meant(&first, 1, "new").is_ok() && meant(&first, 1, "").is_ok());
+    assert!(meant(&first, 1, "new").is_ok() && meant(&first, 1, "").is_err());
+    let question =
+        parsed(r#"[{"id":"q","kind":"ask","ask":"question","asked":1,"status":"pending"}]"#);
+    assert!(meant(&Card::blank("c", vec![("items", question)]), 1, "").is_ok());
     assert!(meant(&first, 1, "old").is_err());
 }

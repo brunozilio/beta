@@ -255,6 +255,7 @@ fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value)
     let (method, address) = line.split_once(' ').unwrap();
     let (path, query) = address.split_once('?').unwrap_or((address, ""));
     let body = crate::testing::modeled((method, path), body);
+    let body = crate::testing::read_from(board, path, &body);
     let asked = Asked {
         method,
         path,
@@ -767,7 +768,7 @@ fn a_permission_or_a_question_cut_by_a_restart_is_asked_again_and_never_taken_as
         assert_eq!(asks(&asked), ["expired", "pending"]);
         assert_eq!((text(&asked, "state"), restarts(&asked)), ("waiting", 1));
         let number = crate::value::whole(list(&asked, "items").last().unwrap(), "asked").unwrap();
-        let stale = format!(r#"{{"asked":{number},"choice":"yes"}}"#);
+        let stale = format!(r#"{{"asked":{number},"item":"","choice":"yes"}}"#);
         let line = format!("POST /api/cards/{id}/answer");
         assert_eq!(call(&board, &admin(), (&line, &stale)).0, 409);
     }
