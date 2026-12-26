@@ -98,7 +98,7 @@ function undelivered(card, who) {
 }
 
 function reviewing(card, who) {
-  const ready = card.column === "review" && ["review", "merge"].includes(pullNext(card));
+  const ready = card.column === "review" && ["review", "merge", "close"].includes(pullNext(card));
   return Boolean(who && ready && waitsOn(card, { kind: "review" }, who));
 }
 
@@ -117,7 +117,7 @@ export function viewOf(card, who) {
   const next = pullNext(card);
   if (next === "opening") return { ...base, kind: "work", lead: t("Opening…"), glyph: "work" };
   if (next === "reopen") return { ...base, ...undelivered(card, who) };
-  if (reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", next === "merge" ? merges(card.pull) : found(card)) };
+  if (reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", next === "close" ? { lead: t("No changes to deliver") } : next === "merge" ? merges(card.pull) : found(card)) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   return { ...base, ...resting(card) };
 }

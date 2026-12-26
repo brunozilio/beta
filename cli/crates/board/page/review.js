@@ -14,7 +14,7 @@ import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, doubts, inReview, pullNext, unopened } from "./pulls.js";
-import { askFix, openPull, opening } from "./mergeway.js";
+import { askFix, closePulls, openPull, opening } from "./mergeway.js";
 import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
@@ -393,6 +393,7 @@ export function mountReview(root, id, pane, tools) {
       finish: { label: t("Approve and open PR"), run: shown(conclude) },
       reopen: { label: t("Try again|verb"), run: shown(() => act("open", () => openPull(id), () => "")) },
       merge: { label: t("Merge"), run: decide },
+      close: { label: t("Close pull request"), run: () => act("close", () => closePulls(id), () => "") },
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };

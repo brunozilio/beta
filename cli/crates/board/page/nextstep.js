@@ -10,7 +10,7 @@ export function taskStep(card, { may, waiting = false, halted = false, reviewabl
   if (approvable(card)) return may.drive ? "approve" : "";
   if (card.column === "backlog") return may.drive && card.project ? "start" : "";
   const next = pullNext(card, read);
-  if (next) return may.drive && ["conflict", "checks", "merge", "review", "reopen"].includes(next) ? next : "";
+  if (next) return may.drive && ["conflict", "checks", "merge", "review", "reopen", "close"].includes(next) ? next : "";
   return card.column === "review" && reviewable ? "review" : "";
 }
 

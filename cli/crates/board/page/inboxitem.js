@@ -8,7 +8,7 @@ import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
 import { awaited } from "./made.js";
-import { askFix, openPull } from "./mergeway.js";
+import { askFix, closePulls, openPull } from "./mergeway.js";
 import { FIXES, readingNow, readingSaid } from "./pulls.js";
 import { lacking } from "./lastmodels.js";
 import { askModel } from "./askmodel.js";
@@ -50,6 +50,7 @@ export function metaOf(item) {
   if (item.kind === "pull") return t("Pull request not opened");
   if (item.kind === "review") return t("Changes ready");
   if (item.kind === "merge") return t("Ready to merge");
+  if (item.kind === "close") return t("No changes to deliver");
   if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
 }
@@ -179,7 +180,7 @@ function body(item, held) {
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review" || item.kind === "pull") return [factsOf(item.card), progressView(item.card)];
-  if (item.kind === "merge" || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
+  if (["merge", "close"].includes(item.kind) || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
   if (item.kind === "failed" && item.error && !needed(item.card)) return [repeats(item.card) ? h("p.in-line", {}, failedLead(item.card)) : null, h("pre.tl-error", {}, item.error.text.trim())];
   return [h("p.in-line", {}, (item.kind === "failed" && needed(item.card)) || item.error?.text.trim() || metaOf(item))];
 }
@@ -188,6 +189,7 @@ function primary(item, held) {
   if (item.kind === "worker") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => movesTo(item.card.id, "auto")) }, t("Move to another worker now"));
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
   if (item.kind === "pull") return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => openPull(item.card.id), "go") }, t("Try again|verb"));
+  if (item.kind === "close") return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => closePulls(item.card.id), "go") }, t("Close pull request"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => askFix(item.card.id, item.kind), "go") }, FIXES[item.kind]());
   if (item.kind === "failed" && lacking(item.card, state)) return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => retry(item), "go") }, icon("refresh"), t("Retry"), key("R"));
   if (item.kind === "failed") return failActs(item.card, { retry: () => held.settle(() => retry(item)), choose: () => askModel(item.card.id, () => held.settle(() => retry(item))), investigate: () => investigate(item.card), key: "R" });

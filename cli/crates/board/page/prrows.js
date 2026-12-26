@@ -59,7 +59,7 @@ export function pullRow(item, ctx = {}) {
   return h("div.tl-step", {}, row({ glyph: spec.glyph, icon: spec.icon, tone: over ? "quiet" : spec.tone, lead: spec.lead(item), code: names || code, dim: item.repo || "", aside, hint: item.url || "" }));
 }
 
-const READY = { review: (card) => (unsettled(card) ? found(card).lead : t("Changes ready")), merge: () => t("Ready to merge"), reopen: () => t("Pull request not opened") };
+const READY = { review: (card) => (unsettled(card) ? found(card).lead : t("Changes ready")), merge: () => t("Ready to merge"), close: () => t("No changes to deliver"), reopen: () => t("Pull request not opened") };
 
 const WORKS = { reading: (card) => readingSaid(card.opinion), opening: () => t("Opening…") };
 
@@ -67,7 +67,7 @@ export function ready(card) {
   return card?.column === "review" && card.state !== "waiting" ? pullNext(card) : "";
 }
 
-const ACTS = { review: () => t("Review|verb"), merge: () => t("Merge") };
+const ACTS = { review: () => t("Review|verb"), merge: () => t("Merge"), close: () => t("Close pull request") };
 
 export function readyRow(card, runs = {}) {
   const next = ready(card);

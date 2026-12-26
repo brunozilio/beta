@@ -30,6 +30,12 @@ export async function mergePulls(id) {
   return done;
 }
 
+export async function closePulls(id) {
+  const done = await attempt(() => api("POST", `/api/cards/${id}/close`));
+  if (done) toast(t("Pull request #{} closed", done.pull?.number ?? ""));
+  return done;
+}
+
 export async function opening(id, work) {
   goes(id, true);
   render();

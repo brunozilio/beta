@@ -130,3 +130,48 @@ test("in the review itself Merge is handed over to stand after the review's own 
   assert.equal(block.skip(), null);
   assert.equal(block.element.querySelectorAll(".primary").length, 1);
 });
+
+test("a pull request left with no changes asks to be closed instead of reviewed", async () => {
+  const { navOf } = await import("../page/stagenav.js");
+  const { readyRow } = await import("../page/prrows.js");
+  const pull = { ...card().pull, additions: 0, deletions: 0, files: 0 };
+  const reading = { files: [], clusters: [], picked: -1, current: "", viewed: () => false, counted: () => ({ done: 0, all: 0 }) };
+  for (const more of [{}, { gate: { print: "p", done: "p" } }, { gate: undefined }, { pull: { ...pull, checks: "pending" } }, { pull: { ...pull, checks: "failing" } }]) {
+    const empty = card({ pull, ...more });
+    assert.equal(stage(empty).id, "review");
+    assert.deepEqual(steps(empty), [["Open pull request", "done"], ["No changes to deliver", "need"]]);
+    assert.deepEqual(stagesOf(empty).at(-1).steps, []);
+    assert.equal(pullNext(empty), "close");
+    assert.equal(taskStep(empty, { may }), "close");
+    assert.deepEqual([viewOf(empty, who).needs, viewOf(empty, who).lead], [true, "No changes to deliver"]);
+    const [item] = inboxOf([empty], { ...who, marks: null, now: 9 }).open;
+    assert.deepEqual([item.key, metaOf(item)], ["c:close:7", "No changes to deliver"]);
+    state.may = may;
+    state.cards = [empty];
+    const block = createPullBlock({ id: "c", onReview: () => {} });
+    block.update();
+    assert.deepEqual(block.element.querySelectorAll(".primary").map((each) => each.textContent), ["Close pull request"]);
+    assert.equal(block.element.querySelectorAll(".pl-merge").length, 0);
+  }
+  const listed = navOf({ card: card({ pull }), doc: { diff: "", stage: -1, picked: "" }, look: "activity", reading }).find((one) => one.id === "review").steps;
+  assert.deepEqual(listed.map((one) => one.name), ["Open pull request", "No changes to deliver"]);
+  let closed = 0;
+  readyRow(card({ pull }), { close: () => (closed += 1) }).querySelectorAll(".primary")[0].click();
+  assert.equal(closed, 1);
+  assert.equal(pullNext(card({ pull, state: "running" })), "busy");
+});
+
+test("only a pull request GitHub says changes no file is taken as empty, and every one still open", () => {
+  const pull = { ...card().pull, additions: 0, deletions: 0 };
+  for (const files of [undefined, null, 2]) assert.equal(pullNext(card({ pull: { ...pull, files } })), "review");
+  const trees = (...files) => files.map((each, at) => ({ name: `r${at}`, pull: { ...pull, number: at + 1, files: each } }));
+  assert.equal(pullNext(card({ trees: trees(0, 3) })), "review");
+  assert.equal(pullNext(card({ trees: trees(0, 0) })), "close");
+});
+
+test("a task whose empty pull request was closed shows neither a review nor a merge", () => {
+  const over = card({ column: "done", pull: { ...card().pull, state: "CLOSED", files: 0 } });
+  const [review, ship] = stagesOf(over).slice(-2);
+  assert.deepEqual(review.steps.map((one) => [one.name, one.state]), [["Open pull request", "done"], ["No changes to deliver", "done"]]);
+  assert.deepEqual(ship.steps, []);
+});

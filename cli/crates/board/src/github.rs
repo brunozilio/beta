@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 
 static LOOKING: Mutex<()> = Mutex::new(());
 
-const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid,baseRefName";
+const SHOWN: &str = "url,number,state,additions,deletions,changedFiles,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid,baseRefName";
 const OPINIONS: &str = "query=query($url: URI!) { resource(url: $url) { ... on PullRequest { latestOpinionatedReviews(first: 100) { pageInfo { hasNextPage } nodes { state } } } } }";
 const CONTENT: [&str; 2] = ["APPROVED", "DISMISSED"];
 const METHOD: &str = "viewerDefaultMergeMethod";
@@ -193,6 +193,7 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("state", kept("state")),
         ("additions", kept("additions")),
         ("deletions", kept("deletions")),
+        ("files", kept("changedFiles")),
         ("checks", string(checks_of(rollup))),
         ("checksPassed", figure(passed_of(rollup))),
         ("checksRan", figure(ran_of(rollup))),

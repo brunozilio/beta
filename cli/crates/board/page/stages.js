@@ -1,7 +1,7 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
 import { brandOf } from "./logos.js";
 import { alone, readingName } from "./models.js";
-import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, lapOf, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
+import { conflicted, delivering, eventOf, cleared, doubts, emptied, finishing, fixingOf, hollow, inReview, isOpen, lapOf, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
 import { made, madeAnchors, madeReach, madeStages } from "./made.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
@@ -152,6 +152,7 @@ function reviewStage(card, when) {
   const reading = when === "now" && (pull?.state === "OPEN" || unopened(card)) && !(card.gate && readingNow(card)) ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
   const opened = pull ? [step(t("Open pull request"), "done", pulled(card, "opened"))] : [];
+  if (when !== "next" && emptied(card)) return [...opened, step(t("No changes to deliver"), when === "now" && hollow(card) ? "need" : "done")];
   return [...opened, ...(when === "next" ? [] : opinionStep(card)), step(t("Review clusters"), over ? "done" : reading), ...(pull ? [step(t("Approve"), over ? "done" : checks)] : [])];
 }
 
@@ -199,7 +200,7 @@ function shipStage(card, when) {
   if (shipping(card)) return deliverySteps(card);
   const item = pulled(card, "merged");
   const proved = merged(card) || Boolean(item);
-  const none = when !== "next" && !pullsOf(card).length && !proved;
+  const none = !proved && (emptied(card) || (when !== "next" && !pullsOf(card).length));
   return [...(none ? [] : [step(t("Merge"), proved ? "done" : "todo", item)]), ...deploySteps(card)];
 }
 

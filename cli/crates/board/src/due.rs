@@ -11,8 +11,6 @@ use crate::tasks::trees_of;
 use crate::threads::Reply;
 use crate::value::{figure, holds, list, object, string, text, whole, within};
 use json::Value;
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -20,47 +18,10 @@ const DUE: &str = "due";
 const TURN: &str = "turn";
 const DELIVERY: &str = "delivery";
 const MERGING: &str = "merge";
+const CLOSING: &str = "close";
 pub const ASKED: &str = "asked";
 const SETTLING: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(20);
-
-#[derive(Default)]
-pub struct Errands(Mutex<HashMap<String, usize>>);
-
-pub struct Errand {
-    all: Arc<Errands>,
-    id: String,
-}
-
-impl Errands {
-    fn held(&self) -> MutexGuard<'_, HashMap<String, usize>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    pub fn begin(self: &Arc<Self>, id: &str) -> Errand {
-        *self.held().entry(id.to_string()).or_default() += 1;
-        Errand {
-            all: Arc::clone(self),
-            id: id.to_string(),
-        }
-    }
-
-    pub fn on(&self, id: &str) -> bool {
-        self.held().contains_key(id)
-    }
-}
-
-impl Drop for Errand {
-    fn drop(&mut self) {
-        let mut held = self.all.held();
-        if let Some(count) = held.get_mut(&self.id) {
-            *count -= 1;
-            if *count == 0 {
-                held.remove(&self.id);
-            }
-        }
-    }
-}
 
 pub fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
@@ -79,7 +40,7 @@ pub fn claim(card: &mut Card) -> Option<&mut Value> {
 }
 
 pub fn delivering(card: &Card) -> bool {
-    due(card).is_some_and(|due| [DELIVERY, MERGING].contains(&text(due, "kind")))
+    due(card).is_some_and(|due| [DELIVERY, MERGING, CLOSING].contains(&text(due, "kind")))
 }
 
 pub fn owed(card: &Card) -> bool {
@@ -179,6 +140,10 @@ pub fn merging(card: &mut Card) -> Option<String> {
     reserved(card, MERGING)
 }
 
+pub fn closing(card: &mut Card) -> Option<String> {
+    reserved(card, CLOSING)
+}
+
 fn unmeasured(card: &Card) -> bool {
     let none = |name| whole(&card.0, name).unwrap_or(0) == 0;
     let bare = card.0.get("pull").is_none_or(|pull| *pull == Value::Null);
@@ -234,6 +199,9 @@ impl Flow {
         };
         if text(due, "kind") == MERGING {
             return self.lands_again(id, due);
+        }
+        if text(due, "kind") == CLOSING {
+            return self.closes_again(id, text(due, "id"));
         }
         let ended = read(due.get("ended").unwrap_or(&Value::Null));
         match (text(due, "kind"), card.text("state")) {

@@ -217,6 +217,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             let method = crate::merging::method_of(&call.body).unwrap_or("");
             act(MERGE, vec![("method", method.to_string())])
         }
+        "POST /api/cards/:id/close" => act("task close", Vec::new()),
         "POST /api/inbox/read" => act("inbox read", Vec::new()),
         "POST /api/tools" | "PUT /api/tools" => tooled(call),
         "POST /api/inbox/snooze" => act("inbox snooze", Vec::new()),

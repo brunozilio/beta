@@ -169,6 +169,7 @@ impl Board {
             }
             "POST /api/cards/:id/reviewed" => self.reviewed(call, card),
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "POST /api/cards/:id/close" => self.closed(call, card),
             "GET /api/cards/:id/agent"
             | "POST /api/cards/:id/agent"
             | "DELETE /api/cards/:id/agent" => self.agent_call(call, card),
