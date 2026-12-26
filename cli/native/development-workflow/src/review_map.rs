@@ -15,12 +15,12 @@ fn flow() -> Schema {
         required(
             "name",
             Schema::String,
-            "The flow a person goes through, such as Checkout with a saved card",
+            "The flow a person goes through, such as Checkout with a saved card, 60 characters at most",
         ),
         required(
             "steps",
             texts(1, STEPS),
-            "Its steps in order, each a short line",
+            "Its steps in order, each a short line of 140 characters at most",
         ),
     ])
 }
@@ -51,7 +51,7 @@ fn capture() -> Schema {
         optional(
             "caption",
             Schema::String,
-            "What the capture shows, one short line",
+            "What the capture shows, one short line of 140 characters at most",
         ),
     ])
 }
@@ -61,12 +61,12 @@ fn cluster() -> Schema {
         required(
             "name",
             Schema::String,
-            "A short name for the unit of intent, such as Card vault",
+            "A short name for the unit of intent, such as Card vault, 60 characters at most",
         ),
         required(
             "changes",
             texts(1, CHANGES),
-            "Two or three short lines on what changes, each one line",
+            "Two or three short lines on what changes, each one line of 140 characters at most",
         ),
         required(
             "files",
@@ -91,7 +91,7 @@ fn cluster() -> Schema {
         optional(
             "uncaptured",
             Schema::String,
-            "Only when it changed an interface and the browser tools failed or are not offered: the error they gave, in one line the reviewer reads; never that there is no browser without having tried",
+            "Only when it changed an interface and the browser tools failed or are not offered: the error they gave, cut short to fit one line of 140 characters at most that the reviewer reads; never that there is no browser without having tried",
         ),
     ])
 }
