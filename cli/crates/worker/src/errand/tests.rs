@@ -211,33 +211,45 @@ fn noted(log: &Path, word: &str) {
     writeln!(log, "{word}").unwrap();
 }
 
-#[test]
-fn a_command_s_time_begins_once_its_files_went_and_ends_before_they_come_back() {
+fn timed(name: &str, posture: Posture) -> String {
     let (folder, home, hub) = (
-        Folder::new("marks"),
-        Folder::new("marks-home"),
+        Folder::new(name),
+        Folder::new(&format!("{name}-home")),
         Hub::default(),
     );
     let (runtime, log) = (folder.0.join("runtime"), folder.0.join("log"));
     let script = format!(
-        "#!/bin/sh\ncase \"$*\" in\n*NCPU*) echo 2 1000000000 ;;\ninspect*) echo true ;;\nexec*S/late*) cat > /dev/null; echo went >> '{0}' ;;\nexec*S/members*) echo came >> '{0}'; exec tar -cf - -T /dev/null ;;\nexec*the-command*) echo ran >> '{0}' ;;\nesac\n",
+        "#!/bin/sh\ncase \"$*\" in\n*NCPU*) echo 2 1000000000 ;;\ninspect*) echo true ;;\nrun*-plan*) echo built >> '{0}' ;;\nexec*S/late*) cat > /dev/null; echo went >> '{0}' ;;\nexec*S/members*) echo came >> '{0}'; exec tar -cf - -T /dev/null ;;\nexec*the-command*) sleep 0.5; echo entered >> '{0}'; for each; do script=$last; last=$each; done; exec sh -c \"$script\" sh \"$last\" ;;\nesac\n",
         log.display()
     );
     program(&runtime, &script);
-    let working = connected(&hub, &home, ("marks", &runtime.to_string_lossy()));
+    let working = connected(&hub, &home, (name, &runtime.to_string_lossy()));
     let bench = Bench {
         home: &home,
         root: task(&folder),
-        id: "marks".to_string(),
+        id: name.to_string(),
         image: "image".to_string(),
     };
     let marks = |mark| noted(&log, if mark == BEGINS { "begins" } else { "ends" });
-    let done = bench.asked(Posture::Open, "the-command").done(&marks);
+    let command = format!(": the-command; sleep 1; echo ran >> '{}'", log.display());
+    let done = bench.asked(posture, &command).done(&marks);
     assert_eq!(done.map_err(said), Ok(0));
     let told = fs::read_to_string(&log).unwrap();
-    assert_eq!(told, "went\nbegins\nran\nends\ncame\n");
-    hub.dismiss("marks");
+    hub.dismiss(name);
     assert!(working.join().unwrap().is_err());
+    told
+}
+
+#[test]
+fn a_command_s_time_begins_once_it_runs_and_ends_before_its_files_come_back() {
+    let told = timed("marks", Posture::Open);
+    assert_eq!(told, "went\nentered\nbegins\nran\nends\ncame\n");
+}
+
+#[test]
+fn the_time_a_worker_takes_to_build_the_container_is_not_the_command_s() {
+    let told = timed("builds", Posture::Frozen);
+    assert_eq!(told, "went\nbuilt\nentered\nbegins\nran\nends\n");
 }
 
 #[test]
