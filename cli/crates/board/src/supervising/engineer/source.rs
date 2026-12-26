@@ -3,9 +3,10 @@ use super::misses::FIELD;
 use super::owns;
 use crate::board::Board;
 use crate::card::Card;
+use crate::console::offered;
 use crate::reviewing::{OFF, review_choice};
 use crate::supervising::signals::cost;
-use crate::tiers::{REVIEW, laid};
+use crate::tiers::{REVIEW, entry, laid};
 use crate::value::{list, object, text};
 use json::Value;
 
@@ -46,6 +47,7 @@ pub fn reviewed(from: &Card, cards: &[Card]) -> Card {
         !owns(card)
             && !model.is_empty()
             && model != OFF
+            && offered(model)
             && card.text("project") == from.text("project")
     };
     let at = |card: &&Card| {
@@ -55,7 +57,7 @@ pub fn reviewed(from: &Card, cards: &[Card]) -> Card {
             .unwrap_or(0.0) as u64
     };
     let last = cards.iter().filter(chosen).max_by_key(at);
-    let review = last.and_then(|card| card.0.get("tiers")?.get(REVIEW).cloned());
+    let review = last.and_then(|card| entry(review_choice(card), ""));
     if let Some(review) = review {
         let mut tiers = object(vec![(REVIEW, review)]);
         laid(from.0.get("tiers").unwrap_or(&Value::Null), &mut tiers);

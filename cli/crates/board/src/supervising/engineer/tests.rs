@@ -315,16 +315,19 @@ fn a_fix_is_read_by_the_model_of_the_newest_task_that_names_one_when_its_source_
         card
     };
     let tiers = |model: &str| {
-        let tiers = format!(r#"{{"execute":{{"model":"x"}},"review":{{"model":"{model}"}}}}"#);
+        let tiers = format!(
+            r#"{{"execute":{{"model":"x"}},"review":{{"model":"{model}","effort":"max"}}}}"#
+        );
         vec![("tiers", parsed(&tiers))]
     };
-    let mut other = made("other", 9, tiers("other"));
+    let mut other = made("other", 9, tiers("a:other"));
     other.say("project", "bank");
-    let mut own = made("own", 8, tiers("own"));
+    let mut own = made("own", 8, tiers("a:own"));
     own.say(FIELD, "fail:Edit:x");
     let cards = [
-        made("old", 1, tiers("old")),
-        made("new", 2, tiers("new")),
+        made("retired", 6, tiers("local:one")),
+        made("old", 1, tiers("a:old")),
+        made("new", 2, tiers("a:new")),
         made("none", 7, tiers("off")),
         other,
         own,
@@ -334,14 +337,17 @@ fn a_fix_is_read_by_the_model_of_the_newest_task_that_names_one_when_its_source_
         crate::reviewing::review_choice(&card).to_string()
     };
     let bare = made("from", 9, Vec::new());
-    assert_eq!(model(&bare, &cards), "new");
+    assert_eq!(model(&bare, &cards), "a:new");
     assert_eq!(model(&bare, &[]), "");
+    let named = parsed(r#"{"review":{"model":"a:new"}}"#);
+    let plain = super::source::reviewed(&bare, &cards);
+    assert_eq!(plain.0.get("tiers"), Some(&named));
     let own = parsed(r#"{"execute":{"model":"x"},"review":{"effort":"high"}}"#);
     let kept = super::source::reviewed(&made("from", 9, vec![("tiers", own)]), &cards);
-    let whole = r#"{"review":{"model":"new","effort":"high"},"execute":{"model":"x"}}"#;
+    let whole = r#"{"review":{"model":"a:new","effort":"high"},"execute":{"model":"x"}}"#;
     assert_eq!(kept.0.get("tiers"), Some(&parsed(whole)));
     assert_eq!(model(&made("from", 9, tiers("off")), &cards), "off");
-    assert_eq!(model(&made("from", 9, tiers("mine")), &cards), "mine");
+    assert_eq!(model(&made("from", 9, tiers("a:mine")), &cards), "a:mine");
 }
 
 #[test]
