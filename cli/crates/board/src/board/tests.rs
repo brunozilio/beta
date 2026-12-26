@@ -2990,12 +2990,8 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
     let fix = format!("POST /api/cards/{id}/fix");
     let (status, told) = call(board, &admin(), (&fix, r#"{"what":"conflict"}"#));
     assert_eq!(status, 200, "{}", told.to_json());
-    waited(|| folder.read("log").contains("git merge origin/main"));
-    assert!(
-        folder
-            .read("log")
-            .contains("--permission-mode accept_edits")
-    );
+    let said = ["git merge origin/main", "--permission-mode accept_edits"];
+    waited(|| said.iter().all(|each| folder.read("log").contains(each)));
     assert!(board.flow.card(&id).unwrap().is("column", "working"));
 }
 
