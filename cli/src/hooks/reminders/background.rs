@@ -1,5 +1,10 @@
+mod gone;
+
 use super::held;
-use super::hooked::{AFTER, Group, PROMPT, Reminded, STOP, answer, context, done, sent_back};
+use super::hooked::{
+    AFTER, Group, PROMPT, Reminded, START, STOP, answer, context, done, sent_back,
+};
+use sdk::hook::{Event, HookCtx};
 use sdk::ports::Shell;
 use sdk::{Past, Show, ToolCtx};
 use std::sync::Mutex;
@@ -14,6 +19,7 @@ const UNVERIFIED_SERVER: &str = "Your reply points to a local address, but no ba
 pub struct Background {
     announced: Mutex<Vec<String>>,
     reminded: Mutex<bool>,
+    resumed: Mutex<bool>,
 }
 
 impl Background {
@@ -54,7 +60,11 @@ fn unverified(shell: &dyn Shell, reply: &str) -> bool {
 impl Background {
     pub(super) fn reminded(self) -> Reminded {
         Group::new("background", self)
-            .main(PROMPT, |me, ctx, _| context(me.message(ctx.tools, false)))
+            .main(START, |me, _, event| {
+                *held(&me.resumed) = matches!(event, Event::SessionStart { resumed: true });
+                None
+            })
+            .main(PROMPT, |me, ctx, _| context(me.prompted(ctx)))
             .on(AFTER, |me, ctx, event| {
                 context(me.after(ctx.tools, done(event)?.0, ctx.main))
             })
@@ -62,6 +72,14 @@ impl Background {
                 sent_back(me.stopping(ctx.tools, answer(event)?))
             })
             .done()
+    }
+
+    fn prompted(&self, ctx: &HookCtx) -> Option<String> {
+        let resumed = std::mem::take(&mut *held(&self.resumed));
+        let gone = resumed.then(|| gone::told(ctx.tools.shell, &ctx.core.messages()));
+        let notes = [gone.flatten(), self.message(ctx.tools, false)];
+        let notes: Vec<String> = notes.into_iter().flatten().collect();
+        (!notes.is_empty()).then(|| notes.join("\n\n"))
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {

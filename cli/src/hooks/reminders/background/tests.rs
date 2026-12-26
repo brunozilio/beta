@@ -1,6 +1,79 @@
 use super::Background;
-use crate::hooks::reminders::testing::{Bed, past};
+use crate::hooks::reminders::testing::{Bed, Still, fired_in, past};
+use sdk::hook::{Event, Hook, Room};
 use sdk::ports::Shell;
+use sdk::{Block, Message, Role};
+
+fn user(block: Block) -> Message {
+    Message {
+        role: Role::User,
+        blocks: vec![block],
+    }
+}
+
+fn result(content: &str) -> Message {
+    user(Block::ToolResult {
+        id: "call".to_string(),
+        content: content.to_string(),
+        is_error: false,
+        images: None,
+    })
+}
+
+fn holding(messages: Vec<Message>) -> Still {
+    Still {
+        messages,
+        ..Still::default()
+    }
+}
+
+fn opens(hooks: &[Box<dyn Hook>], bed: &Bed, still: &Still, resumed: bool) {
+    let event = Event::SessionStart { resumed };
+    fired_in(hooks, &bed.ctx(), &event, (true, still));
+}
+
+fn hears(hooks: &[Box<dyn Hook>], bed: &Bed, still: &Still) -> Option<String> {
+    let message = user(Block::Text("go on".to_string()));
+    let event = Event::UserPromptSubmit {
+        text: "go on",
+        message: &message,
+        room: Room::default(),
+    };
+    fired_in(hooks, &bed.ctx(), &event, (true, still)).context
+}
+
+#[test]
+fn a_resumed_conversation_is_told_once_which_of_its_commands_are_gone() {
+    let bed = Bed::default();
+    let still = holding(vec![
+        result("Started bg_6 in the background. Read its output with TaskOutput."),
+        result("Monitoring bg_7. Its new lines will reach you as notes."),
+        user(Block::Text("Summary: the build runs as bg_2.".to_string())),
+    ]);
+    let hooks = Background::default().reminded().hooks;
+    opens(&hooks, &bed, &still, true);
+    let said = hears(&hooks, &bed, &still).unwrap();
+    assert!(said.contains("bg_2, bg_6, bg_7"), "{said}");
+    assert!(bed.screen.notes().is_empty());
+    assert_eq!(hears(&hooks, &bed, &still), None);
+}
+
+#[test]
+fn a_resumed_conversation_is_not_told_of_what_it_still_has_or_never_started() {
+    let bed = Bed::default();
+    bed.disk.start("npm start", "/work").unwrap();
+    let hooks = Background::default().reminded().hooks;
+    let kept = holding(vec![
+        result("Started bg_1 in the background."),
+        result("a file that names bg_9 and .bg_dark"),
+        user(Block::Text("the class bg_dark".to_string())),
+    ]);
+    opens(&hooks, &bed, &kept, true);
+    assert_eq!(hears(&hooks, &bed, &kept), None);
+    let gone = holding(vec![result("Started bg_6 in the background.")]);
+    opens(&hooks, &bed, &gone, false);
+    assert_eq!(hears(&hooks, &bed, &gone), None);
+}
 
 #[test]
 fn a_command_that_ended_by_itself_is_told_once_and_shown_as_a_note() {
