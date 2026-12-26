@@ -135,6 +135,13 @@ pub const ALL: &[Action] = &[
         &[TASK, must("method", Kind::Pick(&METHODS), "How to merge")],
     ),
     tool(
+        "POST /api/cards/:id/close",
+        "close_empty_pull_request",
+        APPROVES,
+        "Close a task's open pull requests that no longer change anything and finish the task.",
+        &[TASK],
+    ),
+    tool(
         "POST /api/cards/:id/reviewed",
         "finish_review",
         APPROVES,

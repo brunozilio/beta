@@ -1296,3 +1296,7 @@ asked to connect	a demandé à connecter
 approved the connection of	a approuvé la connexion de
 refused the connection of	a refusé la connexion de
 Ask to create and edit	Demander à créer et modifier
+No changes to deliver	Aucun changement à livrer
+Close pull request	Fermer la pull request
+Pull request #{} closed	Pull request #{} fermée
+closed an empty pull request	a fermé une pull request vide

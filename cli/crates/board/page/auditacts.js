@@ -122,6 +122,7 @@ const ACTS = {
   "task start": () => t("started the task"),
   "task deliver": () => t("asked for a pull request"),
   "task merge": () => t("merged the task"),
+  "task close": () => t("closed an empty pull request"),
   "task remove": () => t("removed the task"),
   "task rewind": () => t("rewound the task"),
   "task brief": () => t("edited the brief"),

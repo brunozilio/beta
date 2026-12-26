@@ -1296,3 +1296,7 @@ asked to connect	bat um die Verbindung von
 approved the connection of	genehmigte die Verbindung von
 refused the connection of	lehnte die Verbindung ab von
 Ask to create and edit	Erstellen und Bearbeiten anfragen
+No changes to deliver	Keine Änderungen zu liefern
+Close pull request	Pull Request schließen
+Pull request #{} closed	Pull Request #{} geschlossen
+closed an empty pull request	hat einen leeren Pull Request geschlossen

@@ -350,3 +350,6 @@ that request was answered or asked again; look at the inbox again	questa richies
 you may connect it now; no approval is needed	puoi collegarlo subito; non serve approvazione
 at most {} approved tools for each person	al massimo {} strumenti approvati per persona
 the agent asks for something else now; read it and answer again	l’agente ora chiede altro; leggi e rispondi di nuovo
+this task has no open pull request to close	questa attività non ha pull request aperte da chiudere
+pull request #{} has changes; review them first	la pull request #{} contiene modifiche; revisionale prima
+gh pr close #{} failed: {}; check gh auth status	gh pr close #{} non è riuscito: {}; controlla gh auth status

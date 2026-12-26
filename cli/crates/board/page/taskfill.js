@@ -24,7 +24,7 @@ fill("reviewed", ({ card, ctx }) => {
   node.dataset.item = `${item.id}:0`;
   return node;
 });
-fill("ready", ({ card, ctx }) => readyRow(card, mayOn(card).drive ? { review: ctx.review, merge: ctx.merge } : {}));
+fill("ready", ({ card, ctx }) => readyRow(card, mayOn(card).drive ? { review: ctx.review, merge: ctx.merge, close: ctx.close } : {}));
 const figures = ({ card }) => (settled(card) ? null : summaryCard(card));
 fill("summary", figures);
 fill("facts", figures);

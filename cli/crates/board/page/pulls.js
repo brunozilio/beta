@@ -26,7 +26,15 @@ export function merged(card) {
 
 export const settled = (card) => merged(card) || (card?.column === "done" && !pullsOf(card).length);
 
+export function emptied(card) {
+  const left = pullsOf(card).filter((pull) => pull.state !== "MERGED");
+  return left.length > 0 && left.every((pull) => pull.files === 0);
+}
+
+export const hollow = (card) => delivering(card) && emptied(card) && pullsOf(card).some(isOpen) && !card.gate?.failed;
+
 export function troubleOf(card) {
+  if (hollow(card)) return "";
   const pulls = pullsOf(card);
   if (pulls.some(conflicted)) return "conflict";
   return pulls.some(failing) ? "checks" : "";
@@ -83,7 +91,7 @@ export function passed(card, read = null) {
   return pullsOf(card).some((pull) => (pull.reviews || []).some((review) => review.state === "APPROVED"));
 }
 
-export const inReview = (card) => delivering(card) && Boolean(card.gate) && !passed(card);
+export const inReview = (card) => delivering(card) && (hollow(card) || (Boolean(card.gate) && !passed(card)));
 
 function beforeOpening(card) {
   if (!card.gate.print) return "busy";
@@ -105,6 +113,7 @@ export function pullNext(card, read = null) {
   const missing = card.column === "review" && Boolean(card.gate?.failed);
   if (!open.length && !missing && !unopened(card)) return "";
   if (fixingOf(card)) return "fixing";
+  if (hollow(card)) return card.state === "running" || card.state === "waiting" ? "busy" : "close";
   const trouble = troubleOf(card);
   if (trouble) return trouble;
   if (card.state === "running" || card.state === "waiting") return "busy";

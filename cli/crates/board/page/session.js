@@ -13,7 +13,7 @@ import { said } from "./cardview.js";
 import { approvable, made } from "./made.js";
 import { createPiece } from "./piece.js";
 import { FIXES, fixNow } from "./pulls.js";
-import { askFix, openPull } from "./mergeway.js";
+import { askFix, closePulls, openPull } from "./mergeway.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { pendingAsk } from "./asking.js";
@@ -342,6 +342,7 @@ export function mountSession(root, id, pane, tools) {
       reopen: { label: t("Try again|verb"), run: ship },
       review: { label: t("Review|verb"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
+      close: { label: t("Close pull request"), run: closes },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
       checks: { label: FIXES.checks(), run: () => fix("checks") },
     };
@@ -352,6 +353,11 @@ export function mountSession(root, id, pane, tools) {
   async function ship() {
     pane.reveal("end");
     adopt(await openPull(id));
+    update();
+  }
+
+  async function closes() {
+    adopt(await closePulls(id));
     update();
   }
 
@@ -587,6 +593,7 @@ export function mountSession(root, id, pane, tools) {
     finding,
     review: () => pane.stage("review"),
     merge: () => pane.reveal("end"),
+    close: closes,
   };
 
   let lastState = "";

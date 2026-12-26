@@ -4,7 +4,7 @@ import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./p
 import { pendingDialog } from "./dialogs.js";
 import { owns } from "./rights.js";
 
-const DRIVEN = new Set(["worker", "result", "pull", "review", "failed", "merge", "conflict", "checks"]);
+const DRIVEN = new Set(["worker", "result", "pull", "review", "failed", "merge", "close", "conflict", "checks"]);
 const EARLY = 5;
 
 function lastOf(items, kind) {
@@ -39,6 +39,7 @@ export function waitsOf(card) {
   if (awaited(card)) waits.push({ kind: "result", key: `${card.id}:result:${awaited(card)}-${roundsOf(card).at(-1)?.at || lastOf(card.items, "result")?.id}`, at: lastOf(card.items, "result")?.at || card.updatedAt });
   if (kind === "reopen") waits.push({ kind: "pull", key: `${card.id}:pull:${card.gate.print}`, at: card.updatedAt });
   if (kind === "review" || kind === "merge") waits.push({ kind, key: `${card.id}:${kind}:${card.pull?.number ?? card.gate.print}${read}`, at: card.updatedAt });
+  if (kind === "close") waits.push({ kind, key: `${card.id}:close:${card.pull.number}`, at: card.updatedAt });
   if (kind === "conflict" || kind === "checks") {
     const event = eventOf(card, kind);
     waits.push({ kind, key: `${card.id}:${kind}:${event?.id || card.pull.number}`, at: event?.at || card.updatedAt, event });

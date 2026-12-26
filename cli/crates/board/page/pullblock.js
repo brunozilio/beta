@@ -2,7 +2,7 @@ import { avatar } from "./avatar.js";
 import { api, attempt, card as cardOf, mayOn, render, state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { glyph, working } from "./glyphs.js";
-import { askFix, chooseMethod, mergePulls, methodNow, openPull } from "./mergeway.js";
+import { askFix, chooseMethod, closePulls, mergePulls, methodNow, openPull } from "./mergeway.js";
 import { planWaits } from "./planbar.js";
 import { webLink } from "./prrows.js";
 import { brokenSteps, openingSteps } from "./pullsteps.js";
@@ -115,6 +115,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     if (next === "opening" || busy === "open") return h("p.pl-now", { role: "status" }, working(), t("Opening…"));
     if (!mayOn(cardOf(id)).drive) return null;
     if (next === "reopen") return button(".primary", "open", () => act("open", () => openPull(id)), t("Try again|verb"));
+    if (next === "close") return button(".primary", "close", () => act("close", () => closePulls(id)), t("Close pull request"));
     if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) {
       const why = t("Answer the agent first");
       return h("button.btn", { type: "button", "data-focus": `pull:${next}`, "aria-disabled": "true", "aria-description": why, "data-tip": why, "data-side": "top" }, FIXES[next]());

@@ -23,7 +23,7 @@ export function nextOf(card) {
   if (!card || card.state !== "idle") return "open";
   const pull = card.pull;
   if (!pull) return card.added || card.removed ? "approve" : "none";
-  if (pull.state !== "OPEN") return "open";
+  if (pull.state !== "OPEN" || pull.files === 0) return "open";
   if (pull.mergeable === "CONFLICTING" || pull.checks === "failing") return "open";
   return pull.checks === "pending" || pull.mergeable === "UNKNOWN" ? "wait" : "merge";
 }

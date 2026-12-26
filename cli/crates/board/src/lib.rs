@@ -18,6 +18,7 @@ mod builds;
 mod card;
 mod catalog;
 mod clock;
+mod closing;
 mod company;
 mod concluding;
 mod console;
