@@ -44,9 +44,13 @@ pub(crate) fn lent(home: &str, services: &[Service]) -> Vec<String> {
     let Some(person) = personal() else {
         return Vec::new();
     };
-    let store = person.store(&local::files::Files, home);
+    unowned(&person, &person.store(&local::files::Files, home), services)
+}
+
+fn unowned(person: &Personal, store: &PersonalStore, services: &[Service]) -> Vec<String> {
     let named = services.iter().map(|each| each.name.clone());
-    let server = |name: &String| store.source("connectors", name) == Ok(Source::Server);
+    let server =
+        |name: &String| !person.tools || store.source("connectors", name) == Ok(Source::Server);
     named.filter(server).collect()
 }
 

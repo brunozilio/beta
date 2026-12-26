@@ -132,3 +132,18 @@ fn refusals_never_use_up_what_a_person_may_ask_and_two_people_never_share_an_ite
     assert_eq!(waiting.len(), 2);
     assert_ne!(text(&waiting[0], "key"), text(&waiting[1], "key"));
 }
+
+#[test]
+fn what_is_approved_for_one_person_stays_small_enough_to_hand_to_a_program() {
+    let folder = Scratch::new("granting-full");
+    let data = folder.0.as_path();
+    let url = format!("https://docs.test/{}", "a".repeat(280));
+    for at in 0..200 {
+        asks(data, "ana", &format!("docs{at}"), &url, at);
+        decide(data, (&format!("ana:docs{at}:{at}"), "root"), (true, false)).unwrap();
+    }
+    assert!(given(data, "ana").unwrap().to_json().len() < 100_000);
+    let another = wanted(&[], "more", &url).unwrap();
+    assert!(ask(data, &person("ana", Role::Operator), another, 300).is_err());
+    asks(data, "ana", "docs7", &url, 301);
+}
