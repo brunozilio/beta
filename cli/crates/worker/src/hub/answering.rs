@@ -12,6 +12,7 @@ const PIECE: usize = 2 * 1024 * 1024;
 const NAME: usize = 60;
 const LACKS: usize = 200;
 const KNOWS: usize = 16;
+const FURTHEST: u64 = 1 << 52;
 
 pub type Answer = (u16, Value);
 
@@ -76,6 +77,7 @@ impl Hub {
         if !plain(&id) || !plain(&boot) {
             return false;
         }
+        let heard = number(asked, "heard");
         let mut held = self.held();
         let known = held.links.get(&id).is_some_and(|each| each.boot == boot);
         if !known {
@@ -85,14 +87,15 @@ impl Hub {
                 boot,
                 gone: false,
                 at: Instant::now(),
-                next: 0,
+                next: heard.min(FURTHEST),
+                sent: heard.min(FURTHEST),
                 orders: VecDeque::new(),
             };
             held.links.insert(id.clone(), fresh);
         }
         if let Some(link) = held.links.get_mut(&id) {
-            let heard = number(asked, "heard");
-            link.orders.retain(|(at, _)| *at > heard);
+            let given = heard <= link.sent;
+            link.orders.retain(|(at, _)| !given || *at > heard);
             link.at = Instant::now();
             link.seen = seen;
         }
@@ -111,6 +114,7 @@ impl Hub {
                 return refused(410, "this worker was disconnected");
             };
             if !link.orders.is_empty() || Instant::now() >= until {
+                link.sent = link.next;
                 return (200, object(vec![("orders", Hub::listed(link))]));
             }
             held = self.woken(held, LOOK);

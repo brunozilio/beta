@@ -1,4 +1,5 @@
 use crate::program::line::PATIENCE;
+use crate::relay::random;
 use crate::spec::{DRAFT, Spec};
 use crate::value::{figure, object, string};
 use json::Value;
@@ -42,6 +43,7 @@ struct Link {
     gone: bool,
     at: Instant,
     next: u64,
+    sent: u64,
     orders: VecDeque<(u64, Value)>,
 }
 
@@ -50,6 +52,7 @@ struct Held {
     links: HashMap<String, Link>,
     runs: HashMap<String, Run>,
     count: u64,
+    boot: String,
 }
 
 #[derive(Clone, Default)]
@@ -130,8 +133,11 @@ impl Hub {
 
     pub fn open(&self, worker: &str, spec: &Spec) -> Result<Handle, Closed> {
         let mut held = self.held();
+        if held.boot.is_empty() {
+            held.boot = random().map_err(Closed::Old)?;
+        }
         held.count += 1;
-        let id = held.count.to_string();
+        let id = format!("{}-{}", held.boot, held.count);
         let link = held.links.get_mut(worker).filter(|link| link.alive());
         let link = link.ok_or(Closed::Gone)?;
         let knows = link.seen.knows.iter().any(|each| each == DRAFT);

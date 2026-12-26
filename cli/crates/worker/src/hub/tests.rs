@@ -160,3 +160,44 @@ fn a_worker_whose_request_waits_as_long_as_it_may_is_not_lost() {
     quiet(90);
     assert_eq!(handle.next(SOON), Some(Said::End(End::Lost)));
 }
+
+#[test]
+fn a_worker_that_outlived_the_server_gets_the_first_command_given_between_two_of_its_requests() {
+    let hub = Hub::default();
+    hub.arrived("l", &said("w", "b1", 57.0));
+    let _handle = hub.open("w", &spec()).unwrap();
+    let asked = orders(&hub, &said("w", "b1", 57.0));
+    assert_eq!(asked.len(), 1);
+    assert_eq!(text(order(&asked[0]), "do"), "run");
+    let heard = number(&asked[0], "at") as f64;
+    let _next = hub.open("w", &spec()).unwrap();
+    assert_eq!(orders(&hub, &said("w", "b1", heard)).len(), 1);
+}
+
+#[test]
+fn a_worker_that_says_it_heard_a_command_never_sent_loses_none() {
+    let hub = Hub::default();
+    assert!(hub.arrived("l", &said("w", "b1", 0.0)));
+    let _handle = hub.open("w", &spec()).unwrap();
+    assert_eq!(orders(&hub, &said("w", "b1", 1.0)).len(), 1);
+    assert!(hub.arrived("l", &said("w", "b1", 1.0)));
+    assert!(hub.held().links.get("w").unwrap().orders.is_empty());
+}
+
+#[test]
+fn a_worker_that_heard_more_than_can_be_counted_is_still_taken() {
+    let hub = Hub::default();
+    assert!(hub.arrived("l", &said("w", "b1", 1e19)));
+    let _handle = hub.open("w", &spec()).unwrap();
+    assert_eq!(orders(&hub, &said("w", "b1", 1e19)).len(), 1);
+}
+
+#[test]
+fn a_command_never_takes_the_number_one_had_before_the_server_started_again() {
+    let run = || {
+        let hub = Hub::default();
+        joined(&hub);
+        hub.open("w", &spec()).unwrap().id.clone()
+    };
+    assert_ne!(run(), run());
+}
