@@ -129,15 +129,27 @@ fn the_same_cause_is_one_case_that_counts() {
 fn a_loop_goes_first_and_a_command_that_failed_waits_for_a_second_task() {
     let exits = r#","exit":1,"input":{"command":"make"}"#;
     let mut found = cases(vec![failed("1", "Bash", "Exit code 1\nbroken", exits)]);
-    assert!(next(&found).is_none());
+    assert!(next(&found, NOW).is_none());
     set(&mut found[0], AHEAD, Value::Bool(true));
-    assert!(next(&found).is_some());
+    assert!(next(&found, NOW).is_some());
     let found = cases(vec![
         failed("1", "Edit", "not found", ""),
         failed("2", "Edit", "not found", ""),
         failed("3", "Bash", "blocked by the cycle guardrail: again", ""),
     ]);
-    assert_eq!(text(next(&found).unwrap(), "kind"), LOOP);
+    assert_eq!(text(next(&found, NOW).unwrap(), "kind"), LOOP);
+}
+
+#[test]
+fn a_failure_of_an_older_version_waits_to_come_back_unless_it_was_in_two_tasks() {
+    let mut found = cases(vec![failed("1", "Edit", "no match", "")]);
+    assert!(next(&found, NOW).is_some());
+    assert!(next(&found, NOW + 1).is_none());
+    set(&mut found[0], AHEAD, Value::Bool(true));
+    assert!(next(&found, NOW + 1).is_some());
+    set(&mut found[0], AHEAD, Value::Bool(false));
+    set(&mut found[0], "tasks", parsed(r#"[{"id":"a"},{"id":"b"}]"#));
+    assert!(next(&found, NOW + 1).is_some());
 }
 
 #[test]
@@ -339,7 +351,7 @@ fn past_the_day_s_limit_nothing_more_starts() {
     let later = board
         .flow
         .store
-        .look(|cards| held.due(cards, crate::machine::now() + day).is_some());
+        .look(|cards| held.due(cards, (crate::machine::now() + day, 0)).is_some());
     assert!(later);
     drop(held);
     board.stop();
