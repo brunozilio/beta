@@ -156,11 +156,23 @@ impl Bench<'_> {
     }
 
     fn stands_after_everything_is_sent_again(&self) {
+        assert_eq!(self.draft("echo same > /tmp/same"), Ok(0));
         let file = self.asked(Posture::Draft, "").file();
         Shelf::open(&file).unwrap().forget();
         let again = "echo 4 > .agents/prototype/d";
         assert_eq!(self.draft(again), Ok(0));
         assert_eq!(self.text(".agents/prototype/d"), "4\n");
+        assert_eq!(self.draft("test -f /tmp/same"), Ok(0));
+        let turned = "rm -rf .agents/prototype && echo no > .agents/prototype";
+        let open = self.asked(Posture::Open, turned);
+        let spec = Spec {
+            folders: Place::of(&self.root, Vec::new()).folders(),
+            ..open.spec.clone()
+        };
+        let status = open.carried(&spec, io::empty(), &mut io::sink());
+        assert_eq!(status.map_err(said), Ok(0));
+        Shelf::open(&file).unwrap().forget();
+        assert_eq!(self.draft("test -f .agents/prototype/d"), Ok(0));
     }
 
     fn is_captured(&self) {
