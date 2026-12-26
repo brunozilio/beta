@@ -6,8 +6,12 @@ use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::routes::{Call, Told, refuse};
 use crate::signing::Account;
+use crate::supervising::owns;
 use crate::value::{object, set, string, text};
+use access::Role;
 use json::Value;
+
+pub(crate) const LENDER: &str = "lender";
 
 impl Flow {
     fn github_of(&self, owner: &Owner) -> Result<Option<Programs>, String> {
@@ -20,8 +24,15 @@ impl Flow {
         Ok(own.unwrap_or_else(|| self.programs.with(hub::environment(&self.programs, None))))
     }
 
+    fn lent_by(&self, card: &Card) -> Option<Owner> {
+        let lender = card.0.get(LENDER).filter(|_| owns(card))?;
+        let role = Role::named(text(lender, "role"))?;
+        self.role_now((text(lender, "id"), role))?;
+        Owner::named(lender)
+    }
+
     pub fn programs_for(&self, card: &Card) -> Result<Programs, String> {
-        let owner = Owner::of(card);
+        let owner = Owner::of(card).or_else(|| self.lent_by(card));
         let own = owner.map_or(Ok(None), |owner| self.github_of(&owner))?;
         Ok(own.unwrap_or_else(|| hub::server(&self.programs)))
     }

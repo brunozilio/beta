@@ -1,5 +1,7 @@
 use crate::card::Card;
+use crate::hub;
 use crate::machine::Programs;
+use crate::owners::Owner;
 use crate::testing::{Folk, Scratch, environment};
 use crate::value::{object, string};
 use crate::{Board, Opening};
@@ -9,7 +11,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
 const GH: &str = r#"#!/bin/sh
-[ "$*" = "auth git-credential get" ] && printf 'username=server\npassword=signed\n'
+[ "$*" = "auth git-credential get" ] && printf 'username=%s\npassword=signed\n' "${GH_CONFIG_DIR:-server}"
 exit 0
 "#;
 const ID: &str = "0000000c-0000-4000-8000-000000000000";
@@ -74,6 +76,26 @@ fn git_signs_in_with_the_server_s_gh_when_the_owner_has_no_sign_in_of_their_own(
         let said = filled(&programs, &folder);
         assert!(said.contains("username=server\npassword=signed"), "{said}");
     }
+    board.stop();
+}
+
+#[test]
+fn a_maintenance_task_is_sent_with_the_sign_in_of_whose_task_failed_while_they_have_access() {
+    let folder = Scratch::new("lentsigned");
+    let board = opened(&folder);
+    let lent = |id: &str, kind: &str| {
+        let lender = object(vec![("id", string(id)), ("role", string("admin"))]);
+        let owner = Owner::of(&Card::blank(ID, vec![("owner", lender.clone())])).unwrap();
+        let at = hub::folder(&folder.0.join("home"), &owner);
+        fs::create_dir_all(&at).unwrap();
+        fs::write(at.join("who.json"), r#"{"login":"x","id":1}"#).unwrap();
+        let fields = vec![("engineer", string(kind)), ("lender", lender)];
+        let programs = board.flow.programs_for(&Card::blank(ID, fields)).unwrap();
+        !filled(&programs, &folder).contains("username=server")
+    };
+    assert!(lent("ana", "fail:Edit:x"));
+    assert!(!lent("gone", "fail:Edit:x"));
+    assert!(!lent("ana", ""));
     board.stop();
 }
 

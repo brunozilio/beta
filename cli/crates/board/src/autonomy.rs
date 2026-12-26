@@ -12,7 +12,6 @@ use crate::resuming::asking;
 use crate::reviewing::{FAILED, told};
 use crate::risk;
 use crate::starting::unheard;
-use crate::supervising::owns;
 use crate::syncing;
 use crate::tasks::{home_of, path_of, trees_of};
 use crate::threads::unsettled;
@@ -175,7 +174,7 @@ fn fits(card: &Card) -> bool {
 }
 
 pub fn merges(card: &Card) -> bool {
-    !owns(card) && rests(card) && fits(card) && !tried(card, &waiting(card))
+    rests(card) && fits(card) && !tried(card, &waiting(card))
 }
 
 impl Flow {

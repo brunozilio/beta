@@ -96,7 +96,11 @@ pub struct Owner {
 
 impl Owner {
     pub fn of(card: &Card) -> Option<Owner> {
-        let owner = card.0.get("owner").filter(|owner| holds(Some(owner)))?;
+        Owner::named(card.0.get("owner")?)
+    }
+
+    pub fn named(owner: &Value) -> Option<Owner> {
+        let owner = Some(owner).filter(|owner| holds(Some(owner)))?;
         let role = Role::named(text(owner, "role"));
         Some(Owner {
             id: text(owner, "id").to_string(),
