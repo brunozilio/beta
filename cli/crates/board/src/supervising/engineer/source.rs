@@ -5,8 +5,8 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::reviewing::{OFF, review_choice};
 use crate::supervising::signals::cost;
-use crate::tiers::REVIEW;
-use crate::value::{list, object, set, text};
+use crate::tiers::{REVIEW, laid};
+use crate::value::{list, object, text};
 use json::Value;
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
@@ -57,9 +57,8 @@ pub fn reviewed(from: &Card, cards: &[Card]) -> Card {
     let last = cards.iter().filter(chosen).max_by_key(at);
     let review = last.and_then(|card| card.0.get("tiers")?.get(REVIEW).cloned());
     if let Some(review) = review {
-        let tiers = from.0.get("tiers").filter(|tiers| **tiers != Value::Null);
-        let mut tiers = tiers.cloned().unwrap_or(object(Vec::new()));
-        set(&mut tiers, REVIEW, review);
+        let mut tiers = object(vec![(REVIEW, review)]);
+        laid(from.0.get("tiers").unwrap_or(&Value::Null), &mut tiers);
         from.set("tiers", tiers);
     }
     from

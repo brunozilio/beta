@@ -307,7 +307,7 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
 }
 
 #[test]
-fn a_fix_is_read_by_the_model_a_person_last_chose_when_its_source_named_none() {
+fn a_fix_is_read_by_the_model_of_the_newest_task_that_names_one_when_its_source_does_not() {
     let made = |id: &str, at: u64, fields: Vec<(&str, Value)>| {
         let mut card = Card::blank(id, fields);
         card.say("project", "shop");
@@ -336,6 +336,10 @@ fn a_fix_is_read_by_the_model_a_person_last_chose_when_its_source_named_none() {
     let bare = made("from", 9, Vec::new());
     assert_eq!(model(&bare, &cards), "new");
     assert_eq!(model(&bare, &[]), "");
+    let own = parsed(r#"{"execute":{"model":"x"},"review":{"effort":"high"}}"#);
+    let kept = super::source::reviewed(&made("from", 9, vec![("tiers", own)]), &cards);
+    let whole = r#"{"review":{"model":"new","effort":"high"},"execute":{"model":"x"}}"#;
+    assert_eq!(kept.0.get("tiers"), Some(&parsed(whole)));
     assert_eq!(model(&made("from", 9, tiers("off")), &cards), "off");
     assert_eq!(model(&made("from", 9, tiers("mine")), &cards), "mine");
 }
