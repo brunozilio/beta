@@ -50,12 +50,13 @@ export function waitsOn(card, wait, { me, may }) {
   return owns(card, me) && Boolean(DRIVEN.has(wait.kind) ? may.drive : may.approve);
 }
 
-export function inboxOf(cards, { me, may, marks, now }) {
+export function inboxOf(cards, { me, may, marks, now, asks = [] }) {
   const read = marks?.read || {};
   const until = marks?.snoozed || {};
   const waiting = new Map();
   for (const card of cards)
     for (const wait of waitsOf(card)) if (waitsOn(card, wait, { me, may })) waiting.set(wait.key, { ...wait, card, unread: !(wait.key in read) });
+  for (const item of asks) waiting.set(item.key, { ...item, unread: !(item.key in read) });
   const all = [...waiting.values()];
   const open = all.filter((item) => !(until[item.key] > now)).sort((one, two) => two.at - one.at);
   const snoozed = all

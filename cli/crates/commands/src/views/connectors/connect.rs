@@ -1,7 +1,7 @@
 use super::catalog::Preset;
 use super::listing::{offered, summary, told};
 use super::server::addressed;
-use super::{USAGE, save, text};
+use super::{USAGE, fits, save, text};
 use crate::app::App;
 use builtin::tools::connector::grant::{self, Grant};
 use builtin::tools::connector::kept::{self, Kept, Values};
@@ -235,6 +235,7 @@ fn joined(
 ) -> Result<String, String> {
     let (host, name) = (app.host, named.0);
     let (mut entry, probe) = prepared(app, named, given, &secret)?;
+    fits(app, &Value::Object(entry.clone()))?;
     let (said, about) = reached(app, named, &probe)?;
     entry.extend(about.map(|about| ("about".to_string(), text(&about))));
     let entry = Value::Object(entry);
@@ -274,6 +275,7 @@ pub fn session(
         .collect();
     entry.push(("headers".to_string(), Value::Object(sent)));
     let entry = Value::Object(entry);
+    fits(app, &entry)?;
     let env = Kept {
         env: app.host.env,
         values: values.clone(),

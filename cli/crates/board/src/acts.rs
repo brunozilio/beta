@@ -64,6 +64,15 @@ fn act(did: &'static str, fields: Vec<(&'static str, String)>) -> Act {
     Act { did, fields }
 }
 
+fn tooled(call: &Call) -> Act {
+    let (did, name) = match (call.route, text(&call.body, "act")) {
+        ("POST /api/tools", _) => ("tool ask", "tool"),
+        (_, "approve") => ("tool approve", "id"),
+        _ => ("tool deny", "id"),
+    };
+    act(did, vec![("tool", cut(text(&call.body, name), LONGEST))])
+}
+
 fn review(choice: &str) -> &'static str {
     match choice {
         "accept" | "auto" | "manual" | "bypass" => "plan accept",
@@ -209,6 +218,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             act(MERGE, vec![("method", method.to_string())])
         }
         "POST /api/inbox/read" => act("inbox read", Vec::new()),
+        "POST /api/tools" | "PUT /api/tools" => tooled(call),
         "POST /api/inbox/snooze" => act("inbox snooze", Vec::new()),
         "PUT /api/profile" => act("profile name", Vec::new()),
         "PUT /api/profile/photo" => act("profile photo", Vec::new()),

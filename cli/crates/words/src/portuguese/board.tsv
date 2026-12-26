@@ -1285,3 +1285,12 @@ Unblock access	Desbloquear acesso
 {} tasks	{} tarefas
 {} was deleted	{} foi deletado
 Prototype	Protótipo
+Ask for approval	Pedir aprovação
+Create and edit	Criar e editar
+Read|access	Ler
+Refuse	Recusar
+{} wants to connect {}	{} quer conectar {}
+asked to connect	pediu para conectar
+approved the connection of	aprovou a conexão de
+refused the connection of	recusou a conexão de
+Ask to create and edit	Pedir para criar e editar

@@ -199,7 +199,9 @@ fn opened<'a>(
     (given, trail): (&[(String, json::Value)], &Arc<Trail>),
 ) -> Result<Opened<'a>, String> {
     let services = connector::load(&config, host.env, host.lent.vault)?;
-    let services = connector::Shared::new(services).signed_by(loaded.signers);
+    let services = connector::Shared::new(services)
+        .signed_by(loaded.signers)
+        .granted_by(crate::app::machine::grants());
     let mode = builtin::modes::Current::default();
     let (mut parts, _languages, problems, signins) = startup::everything(
         (loaded.providers, &loaded.brought),

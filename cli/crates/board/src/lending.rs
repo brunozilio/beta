@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
+use crate::granting;
 use crate::hub;
 use crate::machine::Programs;
 use crate::owners::{self, Allowed, Owner};
@@ -26,7 +27,8 @@ impl Lender<'_> {
             return Ok(None);
         }
         let allowed = self.allowed(owner)?;
-        owner.lent(self.home, allowed).map(Some)
+        let given = granting::given(self.data, &owner.id)?;
+        owner.lent(self.home, allowed, given).map(Some)
     }
 
     pub fn github(&self, owner: &Owner) -> Result<Option<Vec<(String, String)>>, String> {
@@ -66,7 +68,8 @@ impl Flow {
             return Ok(None);
         };
         let (found, own) = self.issues_of(&owner)?;
-        let found = found.filter(|_| own);
+        let changes = own && granting::changes(&self.data, &owner, "jira")?;
+        let found = found.filter(|_| changes);
         if !account.is_empty() {
             return Ok(found);
         }

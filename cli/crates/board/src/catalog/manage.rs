@@ -175,6 +175,25 @@ pub const ALL: &[Action] = &[
         ],
     ),
     tool(
+        "PUT /api/tools",
+        "answer_tool_request",
+        SETS,
+        "Approve or deny a person's request to connect a tool of their own.",
+        &[
+            must(
+                "id",
+                Kind::Text,
+                "The request's id, from list_tool_requests",
+            ),
+            must("act", Kind::Pick(&["approve", "deny"]), "The answer"),
+            may(
+                "changes",
+                Kind::Flag,
+                "Whether it may create and change, not only read",
+            ),
+        ],
+    ),
+    tool(
         "GET /api/audit",
         "read_activity",
         READS,

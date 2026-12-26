@@ -17,6 +17,7 @@ export function menuOf(row, can, does) {
   return [
     can.again && { label: t("Connect again"), run: does.again },
     can.use && { label: t("Use mine"), run: does.use },
+    can.more && { label: t("Ask to create and edit"), run: does.more },
     can.share && { label: t("Connect for everyone"), run: does.share },
     can.author && { label: t("Commit author"), run: does.author },
     can.off && { label: t("Disconnect"), note: uses, sure: t("Confirm"), run: does.off },

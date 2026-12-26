@@ -1,4 +1,5 @@
 use crate::board::Board;
+use crate::granting;
 use crate::people::Person;
 use crate::profiles::{photo_of, shown};
 use crate::roster::Known;
@@ -183,6 +184,7 @@ impl Board {
                 let name = other((people, &met), call.person, &call.body)?;
                 people.remove(name).map_err(conflict)?;
                 self.flow.roster.forget(name)?;
+                granting::forget(&self.flow.data, name)?;
             }
             _ => {}
         }

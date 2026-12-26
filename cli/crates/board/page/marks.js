@@ -1,4 +1,5 @@
 import { api, attempt, render, state } from "./app.js";
+import { asksIn } from "./toolasks.js";
 import { inboxOf } from "./waiting.js";
 
 const kept = { marks: null, me: "", asking: null };
@@ -23,7 +24,7 @@ export function inboxNow(now = Date.now()) {
     fetchMarks();
     return { open: [], snoozed: [], ready: false };
   }
-  return { ...inboxOf(state.cards, { me: kept.me, may: state.may, marks: kept.marks, now }), ready: true };
+  return { ...inboxOf(state.cards, { me: kept.me, may: state.may, marks: kept.marks, now, asks: asksIn(state.allowed, state.may) }), ready: true };
 }
 
 export function markRead(keys) {

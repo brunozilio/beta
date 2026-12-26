@@ -39,6 +39,27 @@ pub const ALL: &[Action] = &[
         ],
     ),
     tool(
+        "GET /api/tools",
+        "list_tool_requests",
+        LOOKS,
+        "List the person's own requests to connect a tool or, for an administrator, those waiting for an answer.",
+        &[],
+    ),
+    tool(
+        "POST /api/tools",
+        "request_tool",
+        LINKS,
+        "Ask an administrator to let the person connect a tool of their own.",
+        &[
+            must("tool", Kind::Text, "The tool's name, such as notion"),
+            may(
+                "url",
+                Kind::Text,
+                "The https:// address of an MCP server outside the catalog",
+            ),
+        ],
+    ),
+    tool(
         "GET /api/profile",
         "get_profile",
         READS,

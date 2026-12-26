@@ -144,6 +144,24 @@ pub fn current(
     Ok(service)
 }
 
+pub fn reading(name: &str) -> String {
+    format!(
+        "{name} was approved only to read; ask the person to ask an administrator for more in Accounts"
+    )
+}
+
+pub fn changing(
+    ctx: &ToolCtx,
+    services: &Shared,
+    name: &str,
+    kind: Kind,
+) -> Result<Service, String> {
+    match services.grants().only_reads(name) {
+        true => Err(reading(name)),
+        false => current(ctx, services, name, kind),
+    }
+}
+
 pub fn widened(
     ctx: &ToolCtx,
     services: &Shared,

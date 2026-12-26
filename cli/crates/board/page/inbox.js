@@ -308,7 +308,7 @@ export function mountInbox(root) {
     if (!item || frozen) return;
     if (key === "Enter") {
       if (event.target?.closest?.("button, a, input, textarea") && !event.target.closest(".in-rows > .in-row")) return;
-      if (item.kind === "question" && ready(item)) return;
+      if (item.kind === "tool" || (item.kind === "question" && ready(item))) return;
       event.preventDefault();
       return open(item.kind === "review" ? reviewOf(item) : { name: "card", id: item.card.id });
     }
@@ -319,7 +319,8 @@ export function mountInbox(root) {
   update();
   return {
     get foot() {
-      return current() ? foot : null;
+      const item = current();
+      return item && item.kind !== "tool" ? foot : null;
     },
     update,
     destroy: () => {

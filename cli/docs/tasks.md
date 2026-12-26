@@ -54,6 +54,10 @@
   Such a program, when the person does not manage the server, refuses every slash command that reaches the whole server (`slash/limits.rs`).
   What people may do is `board/permissions.json` (`Allowed`: `tools`, `shared`; only an administrator lists and clones repositories for a squad);
   their own tools also need the sandbox on, since without it an agent reads what the server's account reads.
+  Each tool a person who does not manage the server connects is first approved (`granting.rs`, `approving.rs`, kept in `<home>/board/tools.json`):
+  `POST /api/tools` asks for one of the catalog by name or an MCP server by its `https://` address, an administrator finds it in the Inbox and answers with `PUT /api/tools` (`act`, and `changes`: it may create and change, not only read), and one request is answered once: asking again gives it another id. A refusal keeps what was approved before, and deleting the person forgets it all.
+  What was approved goes in `Owner::lent` as `grants` (the name, the address or, for one of the catalog, its sign-in `servers`, and `changes`), and the program holds the person to it (`tools::connector::granted::Grants`): `PersonalVault::put` and `PersonalStore::save_config` refuse a tool that was not approved or another address, one connected before stays while its address does,
+  and one approved only to read refuses `ConnectorPost`, `ConnectorAttach`, a `ConnectorCall` of a tool the server does not mark `readOnlyHint`, connecting through the browser and moving the person's Jira issues. GitHub (`/api/github`) needs no approval: it says who signs the commits.
   The server's owner (`Role::Owner`) has no accounts apart: theirs are the server's.
 - Issues are imported with the person's own tracker account when they connected one, otherwise with the server's when it is shared (`Flow::issues_of`).
   A card imported with an own account keeps that person in `account` and as its `owner`, is told apart by the address of its issue, is commented on and moved only with that account (`issues_for`), and works in a folder and a branch that also carry its id, since two people may import the same key.
