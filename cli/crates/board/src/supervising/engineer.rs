@@ -208,6 +208,9 @@ impl Board {
             let _ = own.save(&held);
             return;
         };
+        let known = |model: &str| self.chosen_model(model).is_ok();
+        let store = &self.flow.store;
+        let from = store.look(|cards| source::reviewed(&from, cards, known));
         let id = self.flow.random.uuid();
         if let Some(case) = held.case(text(&case, "key")) {
             set(case, CARD, string(&id));
