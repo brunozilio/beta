@@ -89,11 +89,11 @@ impl Held {
             || spent(cards, now) >= LIMIT
     }
 
-    fn due(&self, cards: &[Card], now: u64) -> Option<(Value, Card)> {
+    fn due(&self, cards: &[Card], (now, opened): (u64, u64)) -> Option<(Value, Card)> {
         if self.paused || self.full(cards, now) {
             return None;
         }
-        let case = cases::next(&self.cases)?;
+        let case = cases::next(&self.cases, opened)?;
         let mut tasks = list(case, "tasks").iter().rev();
         let from = tasks.find_map(|task| found(cards, text(task, "id")))?;
         Some((case.clone(), from.clone()))
@@ -202,7 +202,7 @@ impl Board {
         let mut held = own.held();
         let due = self.flow.store.look(|cards| {
             held.reads(cards, (now, own.opened));
-            held.due(cards, now)
+            held.due(cards, (now, own.opened))
         });
         let Some((case, from)) = due else {
             let _ = own.save(&held);

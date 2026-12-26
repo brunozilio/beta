@@ -145,9 +145,10 @@ pub fn trimmed(cases: &mut Vec<Value>) {
     cases.truncate(MOST);
 }
 
-fn ready(case: &Value) -> bool {
+fn ready(case: &Value, opened: u64) -> bool {
     let spread = list(case, "tasks").len() >= SPREAD;
-    holds(case.get(AHEAD)) || spread || !holds(case.get("exits"))
+    let fresh = whole(case, "last").unwrap_or(0).unsigned_abs() >= opened;
+    holds(case.get(AHEAD)) || spread || (fresh && !holds(case.get("exits")))
 }
 
 fn weight(case: &Value) -> (bool, bool, usize, i64) {
@@ -159,7 +160,7 @@ fn weight(case: &Value) -> (bool, bool, usize, i64) {
     )
 }
 
-pub fn next(cases: &[Value]) -> Option<&Value> {
-    let waits = |case: &&Value| phase(case, None) == Phase::Line && ready(case);
+pub fn next(cases: &[Value], opened: u64) -> Option<&Value> {
+    let waits = |case: &&Value| phase(case, None) == Phase::Line && ready(case, opened);
     cases.iter().filter(waits).max_by_key(|case| weight(case))
 }
