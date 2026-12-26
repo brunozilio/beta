@@ -414,6 +414,28 @@ esac
     }
 
     #[test]
+    fn a_reason_given_to_the_reader_never_reaches_the_checks_of_the_delivery() {
+        let delivery = unopened("reason");
+        let hooks = delivery.folder.join("hooks");
+        let seen = delivery.folder.join("seen");
+        std::fs::create_dir_all(&hooks).unwrap();
+        let hook = hooks.join("pre-commit");
+        std::fs::write(&hook, format!("#!/bin/sh\nenv >'{}'\n", seen.display())).unwrap();
+        let chmod = Command::new("chmod").arg("+x").arg(&hook).status();
+        assert!(chmod.unwrap().success());
+        let hooks = hooks.to_string_lossy();
+        delivery.git("main", &["config", "core.hooksPath", &hooks]);
+        let done = delivery.deliver_with(&[
+            ("DELIVER_MERGE", "no"),
+            ("DELIVER_WHY", "a copy"),
+            ("MAKEFLAGS", " -- DELIVER_WHY=a\\ copy"),
+        ]);
+        assert!(done.status.success(), "{done:?}");
+        let seen = std::fs::read_to_string(seen).unwrap();
+        assert!(!seen.contains("DELIVER_WHY"), "{seen}");
+    }
+
+    #[test]
     fn a_delivery_waits_for_the_one_running_on_this_machine() {
         let delivery = unopened("queued");
         let queue = delivery.folder.join("main/.git/deliver.lock");
