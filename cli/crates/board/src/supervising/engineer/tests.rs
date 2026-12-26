@@ -239,6 +239,7 @@ fn fails(board: &Board, tool: &str, output: &str) -> String {
         card.say("title", "Pay by card");
         card.say("language", "pt");
         card.say("model", "claude:one");
+        card.set("owner", parsed(r#"{"id":"ana","role":"admin"}"#));
         let mut item = failed(&format!("{id}-{tool}"), tool, output, "");
         set(&mut item, "at", figure(at));
         card.push(item);
@@ -280,6 +281,9 @@ fn each_cause_is_worked_on_once_one_at_a_time_and_never_the_engineer_s_own() {
     assert!(made[0].is("planState", "accepted") && made[0].is("column", "working"));
     assert!(made[0].text("title").starts_with("Descobrir por que"));
     assert_eq!(made[0].text("priority"), "medium");
+    let failed = board.flow.store.get(made[0].text("lender")).unwrap();
+    assert_eq!(text(failed.0.get("owner").unwrap(), "id"), "ana");
+    assert!(!made[0].0.to_json().contains("ana"));
     assert_eq!(made[0].text("description").matches("```").count(), 2);
     let told = call(&board, ("GET", ""), Role::Admin).1;
     let phases: Vec<&str> = list(&told, "cases")

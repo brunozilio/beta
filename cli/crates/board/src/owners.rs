@@ -106,10 +106,14 @@ impl Owner {
     }
 
     pub fn from(person: &Person) -> Owner {
+        Owner::with(&person.id, person.role)
+    }
+
+    pub fn with(id: &str, role: Role) -> Owner {
         Owner {
-            id: person.id.clone(),
-            manages: person.is_at_least(Role::Admin),
-            runs_it: person.role == Role::Owner,
+            id: id.to_string(),
+            manages: role >= Role::Admin,
+            runs_it: role == Role::Owner,
         }
     }
 
