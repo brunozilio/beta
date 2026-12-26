@@ -7,13 +7,14 @@ use crate::program::{Access, Worker};
 use crate::relay::listen;
 use crate::spec::Spec;
 use crate::spec::tests::spec;
-use crate::testing::{Folder, task};
+use crate::testing::{Folder, program, task};
 use local::capture::Shot;
 use local::sandbox::Posture;
+use local::timing::BEGINS;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::os::unix::fs::MetadataExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -59,13 +60,17 @@ fn said(stop: Stop) -> String {
     }
 }
 
-fn connected(hub: &Hub, home: &Folder, id: &str) -> thread::JoinHandle<Result<(), String>> {
+fn connected(
+    hub: &Hub,
+    home: &Folder,
+    (id, runtime): (&str, &str),
+) -> thread::JoinHandle<Result<(), String>> {
     listen(hub, &home.0).unwrap();
     let worker = Worker {
         address: bridged(hub).unwrap(),
         id: id.to_string(),
         name: "Mac".to_string(),
-        runtime: "docker".to_string(),
+        runtime: runtime.to_string(),
         access: Arc::new(Open),
         noted: |_| {},
     };
@@ -108,7 +113,7 @@ impl Bench<'_> {
     }
 
     fn ran(&self, posture: Posture, command: &str) -> Result<i32, String> {
-        self.asked(posture, command).done().map_err(said)
+        self.asked(posture, command).done(&|_| {}).map_err(said)
     }
 
     fn draft(&self, command: &str) -> Result<i32, String> {
@@ -185,6 +190,44 @@ impl Bench<'_> {
     }
 }
 
+fn noted(log: &Path, word: &str) {
+    let mut log = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)
+        .unwrap();
+    writeln!(log, "{word}").unwrap();
+}
+
+#[test]
+fn a_command_s_time_begins_once_its_files_went_and_ends_before_they_come_back() {
+    let (folder, home, hub) = (
+        Folder::new("marks"),
+        Folder::new("marks-home"),
+        Hub::default(),
+    );
+    let (runtime, log) = (folder.0.join("runtime"), folder.0.join("log"));
+    let script = format!(
+        "#!/bin/sh\ncase \"$*\" in\n*NCPU*) echo 2 1000000000 ;;\ninspect*) echo true ;;\nexec*S/late*) cat > /dev/null; echo went >> '{0}' ;;\nexec*S/members*) echo came >> '{0}'; exec tar -cf - -T /dev/null ;;\nexec*the-command*) echo ran >> '{0}' ;;\nesac\n",
+        log.display()
+    );
+    program(&runtime, &script);
+    let working = connected(&hub, &home, ("marks", &runtime.to_string_lossy()));
+    let bench = Bench {
+        home: &home,
+        root: task(&folder),
+        id: "marks".to_string(),
+        image: "image".to_string(),
+    };
+    let marks = |mark| noted(&log, if mark == BEGINS { "begins" } else { "ends" });
+    let done = bench.asked(Posture::Open, "the-command").done(&marks);
+    assert_eq!(done.map_err(said), Ok(0));
+    let told = fs::read_to_string(&log).unwrap();
+    assert_eq!(told, "went\nbegins\nran\nends\ncame\n");
+    hub.dismiss("marks");
+    assert!(working.join().unwrap().is_err());
+}
+
 #[test]
 fn a_draft_on_a_worker_serves_a_page_and_is_captured() {
     let Ok(image) = std::env::var(sys::brand::variable("DOCKER_IMAGE")) else {
@@ -193,7 +236,7 @@ fn a_draft_on_a_worker_serves_a_page_and_is_captured() {
     let (folder, home, hub) = (Folder::new("e2e"), Folder::new("home"), Hub::default());
     fs::create_dir_all(home.0.join("board/placed")).unwrap();
     let id = format!("test-{}", std::process::id());
-    let working = connected(&hub, &home, &id);
+    let working = connected(&hub, &home, (&id, "docker"));
     let root = task(&folder);
     folder.write("task/.agents/prototype/.gitignore", "node_modules/\n");
     folder.write("task/.agents/prototype/index.html", "<h1>Pedidos</h1>");

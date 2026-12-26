@@ -7,6 +7,7 @@ use crate::relay::{dial, random};
 use crate::scripts::{LARGE, STALE, STATE, brings, lays};
 use crate::spec::Spec;
 use local::sandbox::Posture;
+use local::timing::{BEGINS, ENDS};
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -232,7 +233,7 @@ impl Errand {
         shelf.write(&kept).map_err(Stop::Failed)
     }
 
-    fn done(&self) -> Done<i32> {
+    fn done(&self, marks: &dyn Fn(u8)) -> Done<i32> {
         let place = Place::of(&self.root, self.brought.clone());
         let file = self.file();
         let own = match self.spec.posture {
@@ -255,7 +256,9 @@ impl Errand {
             return errand.carried(&errand.spec, io::empty(), &mut io::stdout());
         }
         errand.laid(&place, &Shelf::open(&file).map_err(Stop::Failed)?, false)?;
+        marks(BEGINS);
         let status = errand.carried(&errand.spec, io::stdin(), &mut io::stdout())?;
+        marks(ENDS);
         if self.spec.posture != Posture::Frozen {
             errand.brings(&place, &Shelf::open(&file).map_err(Stop::Failed)?)?;
         }
@@ -267,7 +270,10 @@ impl Errand {
             let _ = writeln!(io::stdout(), "{text}");
             1
         };
-        match self.done() {
+        let marks = |mark: u8| {
+            let _ = io::stderr().write_all(&[mark]);
+        };
+        match self.done(&marks) {
             Ok(status) => status,
             Err(Stop::Failed(why)) => told(&why),
             Err(Stop::Lost) => {
