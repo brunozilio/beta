@@ -49,6 +49,7 @@ if [ "$(wc -c <"$work/diff")" -gt "$most" ]; then skipped "the change is over $m
 } >"$work/asked"
 
 began=$(date +%s)
+set +m
 apart=setsid
 if ! command -v setsid >/dev/null; then
   apart=
