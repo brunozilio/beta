@@ -1,4 +1,4 @@
-use super::field;
+use super::{Service, field};
 use json::Value;
 
 const BROWSER: &str = "browser";
@@ -41,9 +41,9 @@ fn granted(value: &Value) -> Granted {
 }
 
 impl Granted {
-    fn covers(&self, entry: &Value) -> bool {
-        let url = plain(field(entry, "url"));
-        match kind(entry) {
+    fn covers(&self, kind: &str, url: &str) -> bool {
+        let url = plain(url);
+        match kind {
             MCP if self.url.is_empty() => self.servers.iter().any(|each| each == url),
             MCP => self.url == url,
             BROWSER => self.url.is_empty() && self.changes,
@@ -84,7 +84,9 @@ impl Grants {
 
     pub fn fits(&self, entry: &Value, before: Option<&Value>) -> Result<(), String> {
         let name = field(entry, "name");
-        let covered = self.of(name).is_some_and(|each| each.covers(entry));
+        let covered = self
+            .of(name)
+            .is_some_and(|each| each.covers(kind(entry), field(entry, "url")));
         let kept = before.is_some_and(|before| same(before, entry));
         match !self.needed || covered || kept {
             true => Ok(()),
@@ -92,8 +94,10 @@ impl Grants {
         }
     }
 
-    pub fn only_reads(&self, name: &str) -> bool {
-        self.needed && self.of(name).is_some_and(|each| !each.changes)
+    pub fn only_reads(&self, service: &Service) -> bool {
+        let kind = service.kind.label().to_lowercase();
+        let writes = |each: &Granted| each.changes && each.covers(&kind, &service.url);
+        self.needed && self.of(&service.name).is_some_and(|each| !writes(each))
     }
 }
 

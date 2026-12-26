@@ -156,7 +156,7 @@ pub fn changing(
     name: &str,
     kind: Kind,
 ) -> Result<Service, String> {
-    match services.grants().only_reads(name) {
+    match services.only_reads(&found(services, name, kind)?) {
         true => Err(reading(name)),
         false => current(ctx, services, name, kind),
     }

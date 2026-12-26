@@ -119,6 +119,13 @@ fn refusals_never_use_up_what_a_person_may_ask_and_two_people_never_share_an_ite
         decide(data, (&id, "root"), (false, false)).unwrap();
     }
     assert!(seen(data, "ana", Role::Operator).len() <= 40);
+    for at in 60..101 {
+        asks(data, "ana", &docs(at), "https://docs.test/mcp", at);
+        let id = format!("ana:{}:{at}", docs(at));
+        decide(data, (&id, "root"), (true, false)).unwrap();
+    }
+    asks(data, "ana", &docs(60), "https://docs.test/mcp", 101);
+    decide(data, ("ana:docs60:101", "root"), (true, true)).unwrap();
     asks(data, "ana", "notion", "", 50);
     asks(data, "bia", "notion", "", 50);
     let waiting = seen(data, "root", Role::Admin);
