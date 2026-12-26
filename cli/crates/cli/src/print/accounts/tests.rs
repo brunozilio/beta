@@ -168,6 +168,6 @@ fn the_catalog_names_each_service_with_its_label_and_mark() {
     presets.presets = vec![preset("figma", "M0 0h1z"), preset("zephyr", "")];
     assert_eq!(
         catalog(&presets).to_json(),
-        r#"[{"name":"figma","label":"FIGMA","mark":"M0 0h1z"},{"name":"zephyr","label":"ZEPHYR","mark":""}]"#
+        r#"[{"name":"figma","label":"FIGMA","mark":"M0 0h1z","servers":[]},{"name":"zephyr","label":"ZEPHYR","mark":"","servers":[]}]"#
     );
 }

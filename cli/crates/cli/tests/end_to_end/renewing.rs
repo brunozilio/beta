@@ -236,6 +236,7 @@ fn a_person_s_task_and_the_server_renew_the_account_it_lends_once_and_where_it_l
         tools: true,
         shared: true,
         manages: false,
+        ..Personal::default()
     };
     let root = home.0.to_string_lossy().into_owned();
     let mut vaults: Vec<Box<dyn Vault>> = Vec::new();

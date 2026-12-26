@@ -1,7 +1,7 @@
 use super::catalog::{Preset, Signin};
 use super::connect::{self, Secret};
 use super::server::{self, addressed};
-use super::{app_session, connecting, filled, gh, handed, save, text};
+use super::{app_session, connecting, filled, fits, gh, handed, save, text};
 use crate::app::App;
 use crate::console::Step;
 use crate::views::{browser, panel};
@@ -275,6 +275,7 @@ fn through_browser(app: &mut App, preset: &Preset) -> Result<(), String> {
     ];
     let owned = |(key, value): &(&str, &str)| ((*key).to_string(), text(value));
     let entry = Value::Object(fields.iter().map(owned).collect());
+    fits(app, &entry)?;
     let service = connector::service(&entry, app.host.env)?;
     save(app, entry, service)?;
     let title = tr!("Connected {} through the browser", preset.label);

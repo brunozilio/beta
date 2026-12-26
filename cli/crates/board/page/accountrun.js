@@ -96,8 +96,9 @@ export function createRun({ server, changed, finished, closed }) {
     finished(made);
   }
 
-  function addServer(left) {
+  function addServer(left, address = "") {
     adding = mcpRow({
+      address,
       start: (line) => begin(line, { row: adding }),
       stop,
       answer,

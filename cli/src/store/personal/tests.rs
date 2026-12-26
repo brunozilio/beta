@@ -1,6 +1,7 @@
 use super::{Personal, Source};
 use crate::store::Store;
 use crate::store::Unlent;
+use crate::tools::connector::granted::Grants;
 use json::Value;
 use sdk::ports::{Environment, Files, Vault};
 use testkit::Memory;
@@ -22,6 +23,7 @@ fn ana() -> Personal {
         tools: true,
         shared: true,
         manages: false,
+        grants: Grants::default(),
     }
 }
 
@@ -191,4 +193,45 @@ fn an_account_of_the_same_name_at_another_address_never_gets_the_server_s_secret
     assert_eq!(files.read("/home/grants.json").unwrap(), GRANTS);
     assert!(vault.get("provider:claude").unwrap().is_some());
     assert_eq!(store.source("connectors", "jira"), Ok(Source::Own));
+}
+
+#[test]
+fn a_person_connects_only_what_an_administrator_approved_and_keeps_what_they_had() {
+    let files = files();
+    let had = r#"{"connectors":[{"name":"mail","url":"https://mail.test"}]}"#;
+    files.write("/home/accounts/ana/config.json", had).unwrap();
+    let given = r#"[{"name":"docs","url":"https://docs.test/mcp","servers":[],"changes":false}]"#;
+    let person = Personal {
+        grants: Grants::needed(Some(&parsed(given))),
+        ..ana()
+    };
+    let vault = person.vault(&files, "/home");
+    let key = parsed(r#"{"T":"ana"}"#);
+    for (name, fits) in [
+        ("docs", true),
+        ("mail", true),
+        ("jira", false),
+        ("chat", false),
+    ] {
+        assert_eq!(vault.put(name, Some(&key)).is_ok(), fits, "{name}");
+    }
+    let store = person.store(&files, "/home");
+    let saves = |more: &str| {
+        let all = r#"{"name":"mail","url":"https://mail.test"}"#;
+        store.save_config(&parsed(&format!(r#"{{"connectors":[{all}{more}]}}"#)))
+    };
+    assert!(saves("").is_ok());
+    assert!(saves(r#",{"name":"docs","kind":"mcp","url":"https://docs.test/mcp"}"#).is_ok());
+    assert!(saves(r#",{"name":"docs","kind":"mcp","url":"https://other.test"}"#).is_err());
+    assert!(saves(r#",{"name":"chat","url":"https://chat.test"}"#).is_err());
+}
+
+#[test]
+fn only_whoever_manages_the_server_is_read_as_needing_no_approval() {
+    let read = |manages: bool| {
+        let given = format!(r#"{{"id":"ana","folder":"/a","tools":true,"manages":{manages}}}"#);
+        Personal::read(&given).unwrap().grants
+    };
+    assert_eq!(read(true), Grants::default());
+    assert_eq!(read(false), Grants::needed(None));
 }

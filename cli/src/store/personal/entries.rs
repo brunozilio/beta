@@ -61,6 +61,10 @@ impl Entries {
         self.all.retain(|(name, value)| fits(name, value));
     }
 
+    pub fn each(&self, mut seen: impl FnMut(&str, &Value)) {
+        self.all.iter().for_each(|(name, value)| seen(name, value));
+    }
+
     pub fn value(self) -> Value {
         match self.listed {
             true => Value::Array(self.all.into_iter().map(|(_, value)| value).collect()),

@@ -4,7 +4,7 @@ use crate::app::plugins::Loaded;
 use builtin::signin::{Listed, Signins};
 use builtin::store::{JsonFiles, Source};
 use commands::Host;
-use commands::views::connectors::catalog::Catalog;
+use commands::views::connectors::catalog::{Catalog, Preset};
 use harness::{Parts, Session, Spent};
 use json::Value;
 use sdk::spend::{Call, Spend};
@@ -139,12 +139,18 @@ fn address(url: &str) -> String {
     }
 }
 
+fn servers(preset: &Preset) -> Value {
+    let all = preset.servers();
+    Value::Array(all.into_iter().map(text).collect())
+}
+
 fn catalog(catalog: &Catalog) -> Value {
     let each = catalog.presets.iter().map(|preset| {
         object(vec![
             ("name", text(&preset.name)),
             ("label", text(&preset.label)),
             ("mark", text(&preset.mark)),
+            ("servers", servers(preset)),
         ])
     });
     Value::Array(each.collect())
