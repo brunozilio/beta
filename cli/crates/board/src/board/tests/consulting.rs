@@ -164,6 +164,10 @@ fn the_engineer_s_own_task_reads_the_task_it_came_from_and_nothing_else() {
             "{tool}"
         );
     }
+    super::waited(|| {
+        let card = board.flow.store.get(&own).unwrap();
+        card.is("state", "waiting")
+    });
     asks(&board, &own, &person("left", Role::Admin, false));
     let gone = ask("read", "get_task", &from);
     assert!(gone.unwrap_err().contains("nobody"));

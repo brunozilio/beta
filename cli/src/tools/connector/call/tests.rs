@@ -63,7 +63,7 @@ fn each_kind_refuses_the_call_of_the_other_and_says_which_to_use() {
 fn a_service_approved_only_to_read_changes_nothing() {
     let given = r#"[{"name":"atlas","changes":false},{"name":"jira","changes":false}]"#;
     let grants = Grants::needed(Some(&args(given)));
-    let tools = tools(&Shared::new(loaded(CONFIG).unwrap()).granted_by(grants));
+    let tools = tools(&Shared::new(loaded(CONFIG).unwrap()).granted_by(grants.clone(), Vec::new()));
     let rig = Rig::new();
     let post = args(r#"{"service":"jira","path":"/x","body":"{}"}"#);
     let attach = args(r#"{"service":"jira","path":"/x","file":"a.txt"}"#);
@@ -72,6 +72,19 @@ fn a_service_approved_only_to_read_changes_nothing() {
         assert!(refused.contains("only to read"), "{refused}");
     }
     assert!(rig.http.calls.lock().unwrap().is_empty());
+    let shared = Shared::new(loaded(CONFIG).unwrap()).granted_by(grants, vec!["jira".into()]);
+    let rig = Rig::new().http_says(201, "{}");
+    assert!(
+        super::super::tools(&shared)[1]
+            .run(&rig.ctx(), &post)
+            .is_ok()
+    );
+    shared.brought("jira");
+    assert!(
+        super::super::tools(&shared)[1]
+            .run(&rig.ctx(), &post)
+            .is_err()
+    );
     let listed = r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get","annotations":{"readOnlyHint":true}},{"name":"make"}]}}"#;
     let make = args(r#"{"service":"atlas","tool":"make"}"#);
     let refused = tools[2].run(&mcp_rig(listed).ctx(), &make).unwrap_err();

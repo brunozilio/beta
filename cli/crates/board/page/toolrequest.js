@@ -38,7 +38,7 @@ export function requestRow(ask, service, { busy, connect, again }) {
       {},
       h("span.set-tile", {}, service ? markOf(service) : plug()),
       h("span.set-two", {}, h("strong", {}, ask.label), h("small", {}, SAID[ask.state]?.())),
-      act ? h("button.btn", { type: "button", disabled: busy, "data-keep": `ask:${ask.tool}`, onclick: act[1] }, act[0]) : null,
+      act ? h("button.btn", { type: "button", disabled: busy, "data-keep": `ask:${ask.key}`, onclick: act[1] }, act[0]) : null,
     ),
   );
 }

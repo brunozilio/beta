@@ -18,21 +18,21 @@ test("only who manages the server finds the requests in the inbox, unread until 
   assert.equal(shown({ snoozed: { [item.key]: 20 } }).snoozed.length, 1);
 });
 
-test("a person sees the last answer for each tool until it is connected", () => {
-  const allowed = { asks: [ask({ state: "approved" }), ask({ tool: "docs", at: 1, state: "approved" }), ask({ tool: "docs", at: 9, state: "refused" })] };
-  assert.deepEqual(mineOf(allowed, { tools: [] }).map((each) => [each.tool, each.state]), [["notion", "approved"], ["docs", "refused"]]);
-  assert.deepEqual(mineOf(allowed, { tools: [{ name: "notion", from: "own" }] }).map((each) => each.tool), ["docs"]);
-  assert.equal(mineOf(allowed, { tools: [{ name: "notion", from: "server" }] }).length, 2);
+test("a person sees what was approved until it is connected there, beside what was refused after it", () => {
+  const allowed = { asks: [ask({ state: "approved" }), ask({ at: 9, state: "refused" })] };
+  const states = (tools) => mineOf(allowed, { tools }).map((each) => each.state);
+  assert.deepEqual(states([]), ["approved", "refused"]);
+  assert.deepEqual(states([{ name: "notion", from: "own", approved: true }]), ["refused"]);
+  assert.deepEqual(states([{ name: "notion", from: "own", approved: false }]), ["approved", "refused"]);
+  assert.deepEqual(states([{ name: "notion", from: "server", approved: true }]), ["approved", "refused"]);
   assert.equal(approved(allowed, "notion"), true);
   assert.equal(approved(allowed, "jira"), false);
   assert.deepEqual(mineOf(undefined, null), []);
 });
 
-test("a new address waits to be connected although the old one still is, and more access is asked for once", () => {
+test("more access is asked for once", () => {
   const url = "https://new.test/mcp";
   const allowed = { asks: [ask({ tool: "docs", url, state: "approved" })] };
-  assert.equal(mineOf(allowed, { tools: [{ name: "docs", from: "own", address: "old.test/mcp" }] }).length, 1);
-  assert.equal(mineOf(allowed, { tools: [{ name: "docs", from: "own", address: "new.test/mcp" }] }).length, 0);
   assert.equal(onlyReads(allowed, "docs").url, url);
   assert.equal(onlyReads({ asks: [...allowed.asks, ask({ tool: "docs" })] }, "docs"), null);
   assert.equal(onlyReads({ asks: [ask({ state: "approved", changes: true })] }, "notion"), null);

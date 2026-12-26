@@ -10,6 +10,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 const FILE: &str = "tools.json";
 const ASKS: &str = "asks";
 const MOST: usize = 40;
+const HELD_MOST: usize = 200;
 const NAMED: usize = 64;
 const KEYED: usize = 32;
 const LONGEST: usize = 300;
@@ -93,8 +94,13 @@ pub fn ask(data: &Path, person: &Person, wanted: Wanted, now: u64) -> Result<(),
             .filter(|each| of(each, &person.id) && is(each, state));
         mine.count()
     };
-    if mine(WAITS) + mine(GIVEN) >= MOST {
-        return Err(format!("at most {MOST} tools for each person"));
+    if mine(GIVEN) >= HELD_MOST && !all.iter().any(again) {
+        return Err(format!(
+            "at most {HELD_MOST} approved tools for each person"
+        ));
+    }
+    if mine(WAITS) >= MOST {
+        return Err(format!("at most {MOST} requests waiting for each person"));
     }
     let mut left = (mine(REFUSED) + 1).saturating_sub(MOST);
     all.retain(|each| {

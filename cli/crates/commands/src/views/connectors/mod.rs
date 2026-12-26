@@ -98,6 +98,7 @@ pub fn save(app: &mut App, entry: Value, service: Service) -> Result<(), String>
     let mut saved = others(app, &service.name);
     saved.push(entry);
     crate::switches::set_connectors(&mut app.session, saved)?;
+    app.services.brought(&service.name);
     let mut services = app.services.held();
     services.retain(|each| each.name != service.name);
     services.push(service);
