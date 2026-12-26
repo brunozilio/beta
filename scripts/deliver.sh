@@ -34,7 +34,7 @@ if [ "${1:-}" != alone ]; then
 fi
 
 [ "${DELIVER_HEAD:-$(git rev-parse HEAD)}" = "$(git rev-parse HEAD)" ] || fail "$branch got a commit after it was read; run make deliver again"
-unset DELIVER_HEAD
+unset DELIVER_HEAD DELIVER_WHY DELIVER_REVIEW MAKEFLAGS MFLAGS MAKELEVEL
 
 fetch() {
   for _ in 1 2 3 4 5; do
