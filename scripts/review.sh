@@ -90,8 +90,13 @@ if [ "$(wc -c <"$work/diff")" -gt "$most" ]; then skipped "the change is over $m
 } >"$work/asked"
 
 began=$(date +%s)
-set -m
-sh -c "exec $reader" <"$work/asked" >"$work/answer" 2>"$work/errors" &
+set +m
+apart=setsid
+if ! command -v setsid >/dev/null; then
+  apart=
+  set -m
+fi
+$apart sh -c "exec $reader" <"$work/asked" >"$work/answer" 2>"$work/errors" &
 reading=$!
 set +m
 while kill -0 "$reading" 2>/dev/null; do
