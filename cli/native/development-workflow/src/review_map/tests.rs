@@ -1,5 +1,7 @@
 use super::ReviewMap;
+use super::checked::{LINE, NAME};
 use json::Value;
+use json::schema::Schema;
 use sdk::Tool;
 use testkit::{Rig, args};
 
@@ -96,6 +98,39 @@ fn a_cluster_names_the_steps_of_its_flows_it_changes_and_nothing_else() {
             .contains("two flows are named Checkout")
     );
     assert!(with(&twice, "").is_ok());
+}
+
+fn told(schema: &Schema, path: &[&str]) -> &'static str {
+    let inner = match schema {
+        Schema::List(inner, _, _) => inner,
+        other => other,
+    };
+    let Schema::Object(fields) = inner else {
+        panic!("{path:?} is not in an object");
+    };
+    let field = fields.iter().find(|field| field.name == path[0]).unwrap();
+    match &path[1..] {
+        [] => field.description,
+        rest => told(&field.schema, rest),
+    }
+}
+
+#[test]
+fn every_text_with_a_longest_length_says_it_before_the_call() {
+    let schema = ReviewMap.schema();
+    let limits: [(&[&str], usize); 6] = [
+        (&["clusters", "name"], NAME),
+        (&["clusters", "changes"], LINE),
+        (&["clusters", "flows", "name"], NAME),
+        (&["clusters", "flows", "steps"], LINE),
+        (&["clusters", "captures", "caption"], LINE),
+        (&["clusters", "uncaptured"], LINE),
+    ];
+    for (path, longest) in limits {
+        let said = told(&schema, path);
+        let limit = format!("{longest} characters at most");
+        assert!(said.contains(&limit), "{path:?}: {said}");
+    }
 }
 
 #[test]
