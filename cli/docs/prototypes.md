@@ -26,7 +26,7 @@ A change of a screen shown on the real front end while a task is planned, and th
   The session's open container ends before a draft starts and none starts meanwhile, so nothing swaps that folder while Docker resolves it.
   Only the `Prototype` tool marks its commands so.
   `local::capture` takes a picture of what is served there: `Shell::draft` gives the draft's sandbox and `Sandbox::captured(&Shot, cancelled)` answers a PNG of the size asked.
-  Chromium runs once per picture in a container of the station's image with no mount and no capability, in the network of the draft's container, and opens only a path of `127.0.0.1` at the port named; a port where nothing answers, a page of one flat color (its picture is as small as an empty page's of that size) and a server with less than 700 MB free are errors that say so.
+  Chromium runs once per picture in a container of the station's image with no mount and no capability, in the network of the draft's container, and opens only a path of `127.0.0.1` at the port named; `capture/takes.py` drives it over its DevTools pipe and takes the picture once the page settled (loaded, no request under way but event streams and sockets, fonts in, no finite animation running and the document still for a second, 12 seconds at most); a port where nothing answers, a page of one flat color (its picture is as small as an empty page's of that size) and a server with less than 700 MB free are errors that say so.
 
 ## On a worker
 

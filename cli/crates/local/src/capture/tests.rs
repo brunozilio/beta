@@ -78,11 +78,43 @@ fn a_server_short_of_memory_takes_no_picture() {
 
 #[test]
 fn a_page_not_served_yet_is_told_from_a_blank_one() {
-    let says = |start: &str| TAKES.contains(&format!("echo \"{start}"));
-    assert!(says(SILENT) && says(BLANK));
+    assert!(TAKES.contains(&format!("f\"{SILENT}")));
+    let says = |start: &str| TAKES.contains(&format!("\"{start}"));
+    assert!(says(BLANK));
     assert!(unanswered("nothing answers on port 5173 of the prototype"));
     assert!(blank("the page is blank: it drew one flat color"));
     assert!(!blank("cancelled") && !unanswered("cancelled"));
+}
+
+const LATE: &str = "<body><script>setTimeout(()=>fetch('/d.json').then(r=>r.json()).then(d=>document.body.textContent=location.search+d.n),1500)</script>";
+const LIVE: &str = "<style>@keyframes in{from{opacity:0}}h1{animation:in 1.2s 1.2s both}</style><body><script>new EventSource('/events');setTimeout(()=>fetch('/slow').then(()=>document.body.innerHTML='<h1>Ana</h1>'),300)</script>";
+const STILL: &str = "<body><h1>Ana</h1>";
+const SERVE: &str = r#"import http.server, time
+
+class Page(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path not in ("/events", "/slow"):
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.end_headers()
+        self.wfile.write(b": hi\n\n")
+        self.wfile.flush()
+        time.sleep(60 if self.path == "/events" else 2)
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 5173), Page).serve_forever()
+"#;
+
+fn pages(prototype: &str) {
+    for (name, text) in [
+        ("index.html", LATE),
+        ("flat.html", "<body bgcolor=navy>"),
+        ("live.html", LIVE),
+        ("still.html", STILL),
+        ("serve.py", SERVE),
+    ] {
+        fs::write(format!("{prototype}/{name}"), text).unwrap();
+    }
 }
 
 #[test]
@@ -112,9 +144,7 @@ fn a_page_served_in_the_draft_is_captured() {
     };
     assert_ne!(ran("echo no > kept").status, 0);
     assert_eq!(ran("echo \"[$TOKEN]\"").text, "[]\n");
-    let page = "<body><script>setTimeout(()=>fetch('/d.json').then(r=>r.json()).then(d=>document.body.textContent=location.search+d.n),1500)</script>";
-    fs::write(format!("{prototype}/index.html"), page).unwrap();
-    fs::write(format!("{prototype}/flat.html"), "<body bgcolor=navy>").unwrap();
+    pages(&prototype);
     assert_eq!(
         ran("echo '{\"n\":\"Ana\"}' > .agents/prototype/d.json").status,
         0
@@ -122,7 +152,7 @@ fn a_page_served_in_the_draft_is_captured() {
     let draft = shell.draft().unwrap();
     let nobody = draft.captured(&shot("/"), &|| false).unwrap_err();
     assert!(nobody.contains("port 5173"), "{nobody}");
-    let serve = "cd .agents/prototype && exec python3 -m http.server 5173 --bind 127.0.0.1";
+    let serve = "cd .agents/prototype && exec python3 serve.py";
     let job = shell.start_with(serve, &root, &[(&mark, "1")]).unwrap();
     let since = Instant::now();
     let first = loop {
@@ -135,6 +165,12 @@ fn a_page_served_in_the_draft_is_captured() {
     assert_ne!(first, second);
     let flat = draft.captured(&shot("/flat.html"), &|| false).unwrap_err();
     assert!(flat.contains("blank"), "{flat}");
+    let live = draft.captured(&shot("/live.html"), &|| false).unwrap();
+    let still = draft.captured(&shot("/still.html"), &|| false).unwrap();
+    assert!(
+        live == still,
+        "the picture was taken before the page settled"
+    );
     shell.stop(&job).unwrap();
     assert_eq!(fs::read_to_string(format!("{root}/kept")).unwrap(), "task");
     drop((shell, draft));
