@@ -352,4 +352,4 @@ at most {} approved tools for each person	{} outils approuvés au plus par perso
 the agent asks for something else now; read it and answer again	l’agent demande autre chose maintenant ; lisez et répondez de nouveau
 this task has no open pull request to close	cette tâche n'a pas de pull request ouverte à fermer
 pull request #{} has changes; review them first	la pull request #{} contient des changements ; relisez-les d'abord
-gh pr close #{} failed: {}; check gh auth status	gh pr close #{} a échoué : {} ; vérifiez gh auth status
+gh pr {} #{} failed: {}; check gh auth status	gh pr {} #{} a échoué : {} ; vérifiez gh auth status

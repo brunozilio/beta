@@ -31,6 +31,7 @@ mod dialogs;
 mod drawing;
 mod due;
 mod ending;
+mod errands;
 mod events;
 mod everyone;
 mod exits;

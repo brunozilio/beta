@@ -16,7 +16,9 @@ case "$2" in
   view) echo '{"url":"https://g/7","number":7,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":0,"deletions":0,"changedFiles":'$(cat "$LOG.files")',"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null)']}' ;;
   close)
     [ -f "$LOG.refuse" ] && { echo "not allowed to close" >&2; exit 1; }
-    echo CLOSED > "$LOG.state" ;;
+    echo CLOSED > "$LOG.state"
+    if [ -f "$LOG.then" ]; then . "$LOG.then"; fi ;;
+  reopen) echo OPEN > "$LOG.state" ;;
 esac
 "##;
 
@@ -176,9 +178,74 @@ fn a_close_github_refuses_leaves_the_task_in_review_and_says_why() {
     assert_eq!(held(&board), told("review", "OPEN"));
     fs::remove_file(folder.0.join("log.refuse")).unwrap();
     assert_eq!(closed(&board, Role::Operator).0, 200);
+    board
+        .flow
+        .store
+        .change(ID, |card| card.set("pull", Value::Null));
     let (status, refused) = closed(&board, Role::Operator);
     assert_eq!(status, 409);
     let why = "this task has no open pull request to close";
     assert_eq!(text(&refused, "error"), why);
+    board.stop();
+}
+
+#[test]
+fn a_push_that_lands_while_it_closes_has_the_pull_request_opened_again() {
+    let folder = Scratch::new("raced-close");
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.files", "0");
+    folder.write("log.then", r#"echo 2 > "$LOG.files""#);
+    assert_eq!(closed(&board, Role::Operator).0, 409);
+    assert!(folder.read("log").contains("gh pr reopen 7"));
+    assert_eq!(held(&board), told("review", "OPEN"));
+    board.stop();
+}
+
+#[test]
+fn a_task_with_a_repository_still_to_deliver_is_not_finished() {
+    let folder = Scratch::new("half-close");
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.files", "0");
+    board.flow.store.change(ID, |card| {
+        crate::reviewing::opens(card);
+        crate::reviewing::fails(card, "no access");
+    });
+    let (status, refused) = closed(&board, Role::Operator);
+    assert_eq!(status, 409);
+    assert_eq!(text(&refused, "error"), crate::concluding::MISSING);
+    assert_eq!(held(&board), told("review", "OPEN"));
+    board.stop();
+}
+
+#[test]
+fn a_pull_request_the_board_knew_as_closed_is_looked_at_again() {
+    let folder = Scratch::new("reopened-close");
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.files", "4");
+    board.flow.store.change(ID, |card| {
+        let pull = crate::value::within(&mut card.0, "pull").unwrap();
+        crate::value::set(pull, "state", string("CLOSED"));
+    });
+    assert_eq!(closed(&board, Role::Operator).0, 409);
+    assert_eq!(held(&board).0, "review");
+    board.stop();
+}
+
+#[test]
+fn a_close_the_server_stopped_in_the_middle_of_is_finished_when_it_opens_again() {
+    let folder = Scratch::new("cut-close");
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.files", "0");
+    folder.write("log.state", "CLOSED");
+    let which = board.flow.store.change(ID, crate::due::closing);
+    let which = which.flatten().unwrap();
+    board.flow.closes_again(ID, &which);
+    assert_eq!(held(&board), told("done", "CLOSED"));
+    let card = board.flow.store.get(ID).unwrap();
+    assert!(crate::due::due(&card).is_none());
     board.stop();
 }

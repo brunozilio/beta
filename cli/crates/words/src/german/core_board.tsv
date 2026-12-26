@@ -352,4 +352,4 @@ at most {} approved tools for each person	höchstens {} freigegebene Werkzeuge p
 the agent asks for something else now; read it and answer again	der Agent fragt jetzt etwas anderes; lies es und antworte erneut
 this task has no open pull request to close	diese Aufgabe hat keinen offenen Pull Request zum Schließen
 pull request #{} has changes; review them first	Pull Request #{} enthält Änderungen; prüfe sie zuerst
-gh pr close #{} failed: {}; check gh auth status	gh pr close #{} ist fehlgeschlagen: {}; prüfe gh auth status
+gh pr {} #{} failed: {}; check gh auth status	gh pr {} #{} ist fehlgeschlagen: {}; prüfe gh auth status
