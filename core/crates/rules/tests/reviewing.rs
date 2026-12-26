@@ -151,6 +151,37 @@ mod tests {
     }
 
     #[test]
+    fn open_points_hold_with_no_reader_and_against_a_clean_read_made_beside_them() {
+        if !has_jq() {
+            return;
+        }
+        let change = Change::open("beside");
+        std::fs::write(change.folder.join("answer"), CLEAN).unwrap();
+        let folder = change.folder.to_string_lossy();
+        let reader = format!(
+            "sh -c 'cat >/dev/null; printf \"1\\tchange\\t%s\\tserious\\t1\\t0\\t1\\n\" $(git rev-parse HEAD) >>.git/reviews.tsv; cat \"{folder}/answer\"'"
+        );
+        change.git("tree", &["config", "deliver.reviewer", &reader]);
+        assert!(!change.read());
+        assert_eq!(change.outcomes(), ["serious", "clean"]);
+        assert!(!change.read());
+        change.git("tree", &["config", "--unset", "deliver.reviewer"]);
+        assert!(!change.read());
+        assert!(
+            !change
+                .read_with(&[("DELIVER_REVIEW", "no")])
+                .status
+                .success()
+        );
+        assert!(
+            change
+                .read_with(&[("DELIVER_WHY", "a copy")])
+                .status
+                .success()
+        );
+    }
+
+    #[test]
     fn a_reason_lets_the_points_already_read_go_and_is_kept() {
         if !has_jq() {
             return;

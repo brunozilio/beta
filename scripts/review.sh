@@ -27,7 +27,7 @@ skipped() {
 
 outcome_of_head() {
   [ -f "$log" ] || return 0
-  awk -F '\t' -v head="$head" '$3 == head && ($4 == "clean" || $4 == "serious" || $4 == "dismissed") { last = $4 } END { print last }' "$log"
+  awk -F '\t' -v head="$head" '$3 == head { seen[$4] = 1 } END { print (("dismissed" in seen) ? "dismissed" : ("serious" in seen) ? "serious" : ("clean" in seen) ? "clean" : "") }' "$log"
 }
 
 stops() {
@@ -41,9 +41,12 @@ held() {
   exit 1
 }
 
-if [ "${DELIVER_REVIEW:-yes}" = no ]; then skipped "DELIVER_REVIEW is no" refused; fi
-if [ -z "$reader" ]; then skipped "no reader is set (git config deliver.reviewer <command>)" unset; fi
-command -v jq >/dev/null || skipped "jq is not installed" unset
+open_points() {
+  cat "$points" 2>/dev/null || true
+  say "this commit was read and its serious points are still open" >&2
+  held
+}
+
 case "$(outcome_of_head)" in
 clean | dismissed) exit 0 ;;
 serious)
@@ -52,11 +55,12 @@ serious)
     say "the serious points left are dismissed: $why"
     exit 0
   fi
-  cat "$points" 2>/dev/null || true
-  say "this commit was read and its serious points are still open" >&2
-  held
+  open_points
   ;;
 esac
+if [ "${DELIVER_REVIEW:-yes}" = no ]; then skipped "DELIVER_REVIEW is no" refused; fi
+if [ -z "$reader" ]; then skipped "no reader is set (git config deliver.reviewer <command>)" unset; fi
+command -v jq >/dev/null || skipped "jq is not installed" unset
 
 git fetch -q origin main 2>/dev/null || true
 work=$(mktemp -d)
@@ -111,6 +115,7 @@ cat "$work/points"
 
 if [ "$serious" -eq 0 ]; then
   noted clean 0 "$minor" "$took"
+  if [ "$(outcome_of_head)" = serious ]; then open_points; fi
   say "read in $took seconds, nothing serious"
   exit 0
 fi
