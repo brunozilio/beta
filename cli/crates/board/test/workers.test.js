@@ -85,6 +85,11 @@ test("the use of a worker comes with the list, so a change the board's news miss
   assert.equal(part.element.querySelector(".wk-use").textContent, "2 of 4 in use");
   assert.equal(state.lanes, told.lanes);
   part.destroy();
+  const newer = { workers: [{ id: "a", busy: 3 }] };
+  const late = crewPart({ api: async () => ((state.lanes = newer), told), ask: async () => told, toast() {}, saved: { say() {} }, visit() {} });
+  await settled();
+  late.destroy();
+  assert.equal(late.element.querySelector(".wk-use").textContent, "3 of 4 in use");
   state.lanes = {};
 });
 

@@ -42,18 +42,19 @@ export function crewPart({ api, ask, toast, saved, visit }) {
     add.setAttribute("aria-expanded", String(!adding.hidden));
   }
 
-  function take(told) {
+  function take(told, before) {
     workers = told.workers;
-    if (told.lanes) state.lanes = told.lanes;
+    if (told.lanes && state.lanes === before) state.lanes = told.lanes;
   }
 
   async function send(given) {
     if (sending) return;
     sending = true;
+    const before = state.lanes;
     const told = await ask("PUT", PAGE, given);
     sending = false;
     if (told && !gone) {
-      take(told);
+      take(told, before);
       saved.say();
     }
     paint();
@@ -95,10 +96,11 @@ export function crewPart({ api, ask, toast, saved, visit }) {
     clearTimeout(timer);
     if (gone) return;
     if (!document.hidden && !sending) {
+      const before = state.lanes;
       const told = await api("GET", PAGE).then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
       if (gone) return;
       if (told.value) {
-        take(told.value);
+        take(told.value, before);
         paint();
       } else if (!workers.length) return void replace(body, broken(told.problem, load));
     }
