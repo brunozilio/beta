@@ -88,6 +88,7 @@ impl Sandbox {
         for (name, value) in own.chain(env.iter().copied()) {
             line.args(["--env", name]).env(name, value);
         }
+        line.stderr(Stdio::piped());
         Ok(line)
     }
 

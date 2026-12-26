@@ -67,7 +67,7 @@ impl Tool for ConnectorCall {
             who: &service.name,
         };
         let mut conn = Conn::open(ctx.http, &service.url, &headers)?;
-        if self.services.grants().only_reads(&service.name) && !reads(&mut conn, tool)? {
+        if self.services.only_reads(&service) && !reads(&mut conn, tool)? {
             return Err(reading(&service.name));
         }
         let answer = conn.call(tool, arguments, &person);

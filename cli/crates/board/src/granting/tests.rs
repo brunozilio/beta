@@ -119,9 +119,31 @@ fn refusals_never_use_up_what_a_person_may_ask_and_two_people_never_share_an_ite
         decide(data, (&id, "root"), (false, false)).unwrap();
     }
     assert!(seen(data, "ana", Role::Operator).len() <= 40);
+    for at in 60..101 {
+        asks(data, "ana", &docs(at), "https://docs.test/mcp", at);
+        let id = format!("ana:{}:{at}", docs(at));
+        decide(data, (&id, "root"), (true, false)).unwrap();
+    }
+    asks(data, "ana", &docs(60), "https://docs.test/mcp", 101);
+    decide(data, ("ana:docs60:101", "root"), (true, true)).unwrap();
     asks(data, "ana", "notion", "", 50);
     asks(data, "bia", "notion", "", 50);
     let waiting = seen(data, "root", Role::Admin);
     assert_eq!(waiting.len(), 2);
     assert_ne!(text(&waiting[0], "key"), text(&waiting[1], "key"));
+}
+
+#[test]
+fn what_is_approved_for_one_person_stays_small_enough_to_hand_to_a_program() {
+    let folder = Scratch::new("granting-full");
+    let data = folder.0.as_path();
+    let url = format!("https://docs.test/{}", "a".repeat(280));
+    for at in 0..200 {
+        asks(data, "ana", &format!("docs{at}"), &url, at);
+        decide(data, (&format!("ana:docs{at}:{at}"), "root"), (true, false)).unwrap();
+    }
+    assert!(given(data, "ana").unwrap().to_json().len() < 100_000);
+    let another = wanted(&[], "more", &url).unwrap();
+    assert!(ask(data, &person("ana", Role::Operator), another, 300).is_err());
+    asks(data, "ana", "docs7", &url, 301);
 }

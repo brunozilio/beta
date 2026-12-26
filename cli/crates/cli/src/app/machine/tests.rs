@@ -1,6 +1,7 @@
-use super::reached;
+use super::{reached, unowned};
 use access::{Principal, Role};
 use builtin::store::Personal;
+use builtin::tools::connector::service;
 use remote::audit::By;
 
 fn by(id: &str, role: Role) -> By {
@@ -59,4 +60,28 @@ fn a_person_s_session_reaches_their_own_browser_and_never_the_server_owner_s() {
     assert_eq!(super::browser_home(Some(&unread), "/home"), None);
     let own = Some(browser::Home::own("/home".as_ref()));
     assert_eq!(super::browser_home(None, "/home"), own);
+}
+
+#[test]
+fn a_service_is_the_server_s_unless_the_person_s_own_is_the_one_in_use() {
+    let files = testkit::Memory::default();
+    let entry = r#"{"name":"jira","url":"https://jira.test"}"#;
+    let config = format!(r#"{{"connectors":[{entry}]}}"#);
+    sdk::ports::Files::write(&files, "/own/config.json", &config).unwrap();
+    let person = |tools: bool| Personal {
+        folder: "/own".to_string(),
+        tools,
+        ..Personal::default()
+    };
+    let jira = service(&json::parse(entry).unwrap(), &files).unwrap();
+    let lent = |tools: bool| {
+        let person = person(tools);
+        unowned(
+            &person,
+            &person.store(&files, "/home"),
+            std::slice::from_ref(&jira),
+        )
+    };
+    assert!(lent(true).is_empty());
+    assert_eq!(lent(false), ["jira"]);
 }

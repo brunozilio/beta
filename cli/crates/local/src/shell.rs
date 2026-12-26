@@ -3,6 +3,7 @@ use crate::process::Opened;
 use crate::sandbox::{Beyond, Postures, Sandbox};
 pub use crate::started::Grant;
 use crate::started::{Started, stop_group, timed_out};
+use crate::timing::Timing;
 use sdk::ports::{self, Job, Output, Printed, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
@@ -25,7 +26,7 @@ const STOPPED: i32 = 130;
 enum Ended {
     Exited(i32),
     Stopped,
-    TimedOut,
+    TimedOut(u64),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -85,7 +86,8 @@ impl Shell {
             .current_dir(folder)
             .env_clear()
             .envs(self.environment.iter().cloned())
-            .envs(env.iter().copied());
+            .envs(env.iter().copied())
+            .stderr(Stdio::null());
         Ok((line, None))
     }
 
@@ -111,7 +113,6 @@ impl Shell {
         let (mut line, beyond) = self.line((script, command), folder, env)?;
         line.stdin(stdin)
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
             .process_group(0)
             .spawn()
             .map(|child| Started::new(child, beyond))
@@ -167,7 +168,7 @@ impl Teller<'_> {
 }
 
 fn wait(child: &mut Started, timeout_ms: u64, watch: &Watch, heard: &Heard) -> Ended {
-    let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+    let mut timing = Timing::of(child, timeout_ms);
     let mut teller = Teller {
         watch,
         told: 0,
@@ -177,12 +178,14 @@ fn wait(child: &mut Started, timeout_ms: u64, watch: &Watch, heard: &Heard) -> E
         match child.try_wait() {
             Ok(Some(status)) => return Ended::Exited(status.code().unwrap_or(-1)),
             Ok(None) if (watch.stop)() => return Ended::Stopped,
-            Ok(None) if Instant::now() < deadline => {
-                teller.tell(heard);
-                thread::sleep(POLL);
-            }
-            _ => return Ended::TimedOut,
+            Ok(None) => {}
+            Err(_) => return Ended::TimedOut(timeout_ms),
         }
+        if let Some(most) = timing.over() {
+            return Ended::TimedOut(most);
+        }
+        teller.tell(heard);
+        thread::sleep(POLL);
     }
 }
 
@@ -210,7 +213,7 @@ impl Shell {
                 status: STOPPED,
                 text,
             }),
-            Ended::TimedOut => Err(timed_out(timeout_ms, &text)),
+            Ended::TimedOut(most) => Err(timed_out(most, &text)),
         }
     }
 }

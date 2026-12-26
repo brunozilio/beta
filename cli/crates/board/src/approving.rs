@@ -61,8 +61,9 @@ impl Board {
             _ => {}
         }
         if !call.route.starts_with("GET ") {
-            self.listeners
-                .tell(object(vec![("permissions", string("changed"))]));
+            let answered = Value::Bool(call.route.starts_with("PUT "));
+            let news = vec![("permissions", string("changed")), ("accounts", answered)];
+            self.listeners.tell(object(news));
         }
         Ok(object(vec![("asks", self.asks(call.person)?)]))
     }

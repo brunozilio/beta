@@ -343,8 +343,9 @@ its changes are over 1 MB	sus cambios superan 1 MB
 The prototype is still in the changes: {}	El prototipo sigue en los cambios: {}
 The prototype's code was not left to read: {}	El código del prototipo no quedó para leer: {}
 The changes could not be searched for what is left of the prototype; send a message to try again	No se pudo buscar en los cambios lo que queda del prototipo; envía un mensaje para intentarlo de nuevo
-at most {} tools for each person	como máximo {} herramientas por persona
+at most {} requests waiting for each person	como máximo {} solicitudes en espera por persona
 give the name of the tool and its https:// address	indica el nombre de la herramienta y su dirección https://
 send act as approve or deny	envía act como approve o deny
 that request was answered or asked again; look at the inbox again	esa solicitud ya se respondió o se repitió; mira la bandeja de nuevo
 you may connect it now; no approval is needed	ya puedes conectarla; no hace falta aprobación
+at most {} approved tools for each person	como máximo {} herramientas aprobadas por persona
