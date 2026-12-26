@@ -13,7 +13,8 @@ use std::sync::Arc;
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  view) echo '{"url":"https://g/7","number":7,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":0,"deletions":0,"changedFiles":'$(cat "$LOG.files")',"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null)']}' ;;
+  view) [ -f "$LOG.blind" ] && { rm "$LOG.blind"; exit 1; }
+    echo '{"url":"https://g/7","number":7,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":0,"deletions":0,"changedFiles":'$(cat "$LOG.files")',"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null)']}' ;;
   close)
     [ -f "$LOG.refuse" ] && { echo "not allowed to close" >&2; exit 1; }
     echo CLOSED > "$LOG.state"
@@ -247,5 +248,19 @@ fn a_close_the_server_stopped_in_the_middle_of_is_finished_when_it_opens_again()
     assert_eq!(held(&board), told("done", "CLOSED"));
     let card = board.flow.store.get(ID).unwrap();
     assert!(crate::due::due(&card).is_none());
+    board.stop();
+}
+
+#[test]
+fn a_close_that_worked_finishes_the_task_although_github_cannot_be_read_after_it() {
+    let folder = Scratch::new("blind-close");
+    let board = opened(&folder);
+    reviewed(&folder, &board);
+    folder.write("log.files", "0");
+    folder.write("log.then", r#": > "$LOG.blind""#);
+    let (status, card) = closed(&board, Role::Operator);
+    assert_eq!(status, 200, "{}", card.to_json());
+    assert!(!folder.0.join("log.blind").exists());
+    assert_eq!(held(&board), told("done", "CLOSED"));
     board.stop();
 }

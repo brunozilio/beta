@@ -87,7 +87,7 @@ fn close(programs: &Programs, pull: (&Path, &str)) -> Result<(), Refused> {
         return Ok(());
     }
     asked(programs, "close", pull)?;
-    if changes(&look(programs, pull)?) {
+    if look(programs, pull).is_ok_and(|seen| changes(&seen)) {
         asked(programs, "reopen", pull)?;
         return Err(refused(pull.1));
     }
