@@ -40,7 +40,7 @@ names() { cut -d'|' -f2- | sort -u; }
 
 const LAYS: &str = r##"if [ "$FRESH" = 1 ]; then
   set +f
-  printf '%s\n' "$FOLDERS" | while IFS= read -r f; do find "$f" -mindepth 1 ! -path "$PROTOTYPE" -delete 2>/dev/null; done
+  printf '%s\n' "$FOLDERS" | while IFS= read -r f; do find "$f" -mindepth 1 '(' ! -path "$PROTOTYPE" -o ! -type d ')' -delete 2>/dev/null; done
   rm -f "$S"/*
   : > "$S/seen"
 else
