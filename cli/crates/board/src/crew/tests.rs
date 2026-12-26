@@ -241,4 +241,9 @@ fn only_an_administrator_changes_the_limit_which_a_restart_keeps() {
         told.to_json()
             .starts_with(r#"{"workers":[{"id":"server","limit":3"#)
     );
+    let state = call(&board, "GET /api/state", "");
+    assert!(
+        told.get("lanes")
+            .is_some_and(|lanes| Some(lanes) == state.get("lanes"))
+    );
 }

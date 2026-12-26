@@ -65,7 +65,10 @@ impl Board {
         ];
         central.extend(self.usage.central());
         let all = std::iter::once(object(central)).chain(each);
-        object(vec![("workers", Value::Array(all.collect()))])
+        object(vec![
+            ("workers", Value::Array(all.collect())),
+            ("lanes", self.flow.lanes_told()),
+        ])
     }
 
     fn crew_limited(&self, body: &Value) -> Result<(), Refused> {
